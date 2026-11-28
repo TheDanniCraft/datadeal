@@ -19,6 +19,7 @@
 !packages/ui/package.json
 !packages/ai/*.ts
 !packages/collector/*.ts
+!packages/config/*.ts
 !packages/contracts/*.ts
 !packages/database/*.ts
 !packages/database/migrate.mjs

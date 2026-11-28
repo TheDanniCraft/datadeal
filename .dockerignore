@@ -34,6 +34,7 @@
 !apps/web/public/favicons/morgen.png
 !apps/web/public/favicons/thedannicraft.png
 !packages/ai/package.json
+!packages/collector/package.json
 !packages/config/package.json
 !packages/contracts/package.json
 !packages/database/package.json
