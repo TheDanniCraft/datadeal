@@ -50,6 +50,9 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+    # One-shot: hosts like Coolify otherwise add a restart policy and the
+    # web and worker never see it complete.
+    restart: "no"
 
   web:
     image: datadeal-web:local-check
