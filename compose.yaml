@@ -6,14 +6,16 @@ x-app-db: &app-db
 
 services:
   database:
-    image: postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    image: datadeal-database:local
+    build:
+      context: ./deploy
+      dockerfile: database.Dockerfile
     environment:
       POSTGRES_DB: datadeal
       POSTGRES_PASSWORD: ${DATADEAL_DB_ADMIN_PASSWORD:?Set the migration database password}
       DATADEAL_DB_PASSWORD: ${DATADEAL_DB_PASSWORD:?Set the application database password}
     volumes:
-      - postgres-data:/var/lib/postgresql/data
-      - ./deploy/init-db.sql:/docker-entrypoint-initdb.d/10-datadeal.sql:ro
+      - database-data:/var/lib/postgresql/data
     networks: [storage]
     healthcheck:
       test:
@@ -140,7 +142,7 @@ services:
     restart: unless-stopped
 
 volumes:
-  postgres-data:
+  database-data:
 
 networks:
   storage:
