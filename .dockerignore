@@ -45,6 +45,8 @@
 !packages/contracts/*.ts
 !packages/database/*.ts
 !packages/scoring/*.ts
+!packages/scanner/favicon.ts
+!packages/scanner/public-address.ts
 !packages/ui/index.ts
 !packages/ui/mouve.css
 
