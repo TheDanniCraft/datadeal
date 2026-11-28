@@ -360,7 +360,8 @@ export async function scan(
     signal,
     0,
     host.startsWith("www.") ? undefined : "https://www." + host,
-    2_000_000,
+    // Large news and streaming homepages inline several MB of markup.
+    10_000_000,
   );
   const $ = load(homepage.html);
   const icons = $("link[rel~='icon'][href],link[rel~='apple-touch-icon'][href]")
