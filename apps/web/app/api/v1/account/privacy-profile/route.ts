@@ -1,3 +1,4 @@
+import { appOrigin } from "@datadeal/config";
 import { privacyPreference } from "@datadeal/contracts";
 import { auth } from "../../../../../lib/auth";
 import { database } from "../../../../../lib/reports";
@@ -16,7 +17,7 @@ export async function GET(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  if (request.headers.get("origin") !== process.env.APP_ORIGIN)
+  if (request.headers.get("origin") !== appOrigin())
     return new Response(null, { status: 403, headers });
   const session = await auth?.api.getSession({ headers: request.headers });
   if (!session || !database)

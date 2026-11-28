@@ -1,3 +1,4 @@
+import { appOrigin } from "@datadeal/config";
 import { headers } from "next/headers";
 import { browserScanUpload } from "@datadeal/contracts/browser-scan";
 import { database } from "../../../../lib/reports";
@@ -6,7 +7,7 @@ import { auth } from "../../../../lib/auth";
 /** Same-origin only: the extension uploads through its bridge on our pages. */
 function sameOrigin(request: Request) {
   const incoming = new URL(request.url);
-  const configured = new URL(process.env.APP_ORIGIN ?? incoming.origin);
+  const configured = new URL(appOrigin());
   const origin = request.headers.get("origin");
   const loopback = (host: string) =>
     ["localhost", "127.0.0.1", "[::1]"].includes(host);

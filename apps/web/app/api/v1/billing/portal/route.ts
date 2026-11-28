@@ -1,3 +1,4 @@
+import { appOrigin } from "@datadeal/config";
 import { z } from "zod";
 import { auth } from "../../../../../lib/auth";
 import { creemConnection } from "../../../../../lib/billing";
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
       { status: 503, headers: privateHeaders },
     );
   }
-  if (request.headers.get("origin") !== process.env.APP_ORIGIN) {
+  if (request.headers.get("origin") !== appOrigin()) {
     return Response.json(
       { error: "Invalid origin" },
       { status: 403, headers: privateHeaders },

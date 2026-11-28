@@ -1,7 +1,7 @@
 // The disposable browser test uses its own store and makes no external payments.
 if (
   process.env.DATADEAL_CREDIT_CHECKOUT_TEST === "true" &&
-  process.env.CREEM_MODE === "test" &&
+  process.env.NODE_ENV !== "production" &&
   process.env.CREEM_API_KEY === "test-credit-checkout"
 ) {
   const originalFetch = globalThis.fetch;

@@ -1,3 +1,4 @@
+import { appOrigin } from "@datadeal/config";
 import { z } from "zod";
 import { auth } from "../../../../lib/auth";
 import { accountReturnPath } from "../../../../lib/account-return";
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
       { error: "Authentication unavailable" },
       { status: 503 },
     );
-  if (request.headers.get("origin") !== process.env.APP_ORIGIN) {
+  if (request.headers.get("origin") !== appOrigin()) {
     return Response.json({ error: "Invalid origin" }, { status: 403 });
   }
   if (!new URL(request.url).pathname.endsWith("/sign-in/magic-link"))

@@ -34,6 +34,7 @@ RUN bun install --frozen-lockfile --production --filter @datadeal/worker
 COPY apps/worker apps/worker
 COPY packages/ai packages/ai
 COPY packages/collector packages/collector
+COPY packages/config packages/config
 COPY packages/contracts packages/contracts
 COPY packages/database packages/database
 COPY packages/scanner packages/scanner

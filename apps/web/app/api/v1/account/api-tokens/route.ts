@@ -1,3 +1,4 @@
+import { appOrigin } from "@datadeal/config";
 import { z } from "zod";
 import { auth } from "../../../../../lib/auth";
 import {
@@ -24,7 +25,7 @@ export async function GET(request: Request) {
 }
 
 async function mutate(request: Request) {
-  const origin = process.env.APP_ORIGIN;
+  const origin = appOrigin();
   if (!origin || request.headers.get("origin") !== origin)
     return new Response(null, { status: 403, headers });
   const session = await auth?.api.getSession({ headers: request.headers });

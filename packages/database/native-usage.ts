@@ -1,3 +1,4 @@
+import { siteConfig } from "@datadeal/config";
 import type { Sql, TransactionSql } from "postgres";
 import { usageEventReceipt } from "@datadeal/contracts/creem-credits";
 import type { ApiCreditCharge } from "./api-credits";
@@ -54,7 +55,7 @@ export type SendUsageEvent = (event: {
   timestamp: string;
 }) => Promise<string[]>;
 export const sendCreemUsageEvent: SendUsageEvent = async (event) => {
-  if (process.env.CREEM_MODE !== "test" || !process.env.CREEM_API_KEY)
+  if (siteConfig().creem.mode !== "test" || !process.env.CREEM_API_KEY)
     throw Error("Creem test credentials required");
   const response = await fetch("https://test-api.creem.io/v1/events/ingest", {
     method: "POST",

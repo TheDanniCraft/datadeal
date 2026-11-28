@@ -13,6 +13,7 @@ import {
 import { setTimeout as delay } from "node:timers/promises";
 import { readMetaCookiePolicy } from "./meta-cookie-policy";
 import { alertMailer, connect, type ScanStage } from "@datadeal/database";
+import { siteConfig } from "@datadeal/config";
 import {
   configuredContentPageLimit,
   isRetryableScanFailure,
@@ -30,16 +31,29 @@ import {
   untestedConsentCoverage,
 } from "./consent-observation";
 
+/**
+ * Runs scans with the given analyzer. With `null` (no API key) scans are
+ * paused: the worker keeps pruning expired data but claims no scan jobs and
+ * starts no watch or monitor rechecks, so queued scans simply wait.
+ */
 export async function runWorker(
-  analyzer: EvidenceAnalyzer,
+  analyzer: EvidenceAnalyzer | null,
   { requireBrowser = false }: { requireBrowser?: boolean } = {},
 ) {
-  const pageLimit = configuredContentPageLimit(process.env.CONTENT_PAGE_LIMIT);
-  const compareIdentifiers =
-    process.env.DATADEAL_COMPARE_VISIT_IDENTIFIERS === "true";
+  const site = siteConfig();
+  const pageLimit = configuredContentPageLimit(
+    String(site.worker.contentPageLimit),
+  );
+  const compareIdentifiers = site.worker.compareVisitIdentifiers;
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error("DATABASE_URL is required");
-  const browserProxy = process.env.DATADEAL_BROWSER_PROXY?.trim();
+  // The local worker passes its own proxy; the deployed one uses the config.
+  const browserProxy =
+    (site.profile === "development"
+      ? process.env.DATADEAL_BROWSER_PROXY?.trim()
+      : undefined) ||
+    site.worker.browserProxy ||
+    undefined;
   const configuredDomains = process.env.DATADEAL_CONSENT_DOMAINS;
   const consentDomains = new Set(
     (configuredDomains ?? (browserProxy ? "*" : ""))
@@ -101,13 +115,17 @@ export async function runWorker(
             : "disabled",
       }),
     );
+    if (!analyzer)
+      console.info(
+        JSON.stringify({ event: "scans_paused", reason: "no_api_key" }),
+      );
     while (!stopping) {
       if (Date.now() >= nextCleanupAt) {
         nextCleanupAt = Date.now() + 60_000;
         try {
           if (
-            process.env.NODE_ENV !== "production" &&
-            process.env.DATADEAL_LOCAL_SAMPLE_ADS === "true" &&
+            site.profile !== "production" &&
+            site.points.localSampleAds &&
             ["localhost", "127.0.0.1", "[::1]"].includes(
               new URL(databaseUrl).hostname,
             )
@@ -122,6 +140,11 @@ export async function runWorker(
         } catch {
           console.warn(JSON.stringify({ event: "retention_cleanup_failed" }));
         }
+      }
+      if (!analyzer) {
+        // Paused: no rechecks are charged or queued while scans cannot run.
+        await delay(1500);
+        continue;
       }
       if (Date.now() >= nextMonitoringAt) {
         nextMonitoringAt = Date.now() + 15 * 60_000;

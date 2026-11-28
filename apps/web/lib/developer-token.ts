@@ -1,13 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
+import { siteConfig } from "@datadeal/config";
 import {
   defaultRefreshPointCost,
   defaultReportPointCost,
 } from "@datadeal/contracts/paper-plane";
 import { pointsEnabled } from "./local-reward";
 
-export const developerApiPreview =
-  process.env.NODE_ENV === "development" &&
-  process.env.DATADEAL_DEVELOPER_API_PREVIEW === "true";
+export const developerApiPreview = siteConfig().developerApiPreview;
 
 /**
  * API requests are paid in points: a saved report read costs the same as a

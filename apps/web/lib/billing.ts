@@ -1,19 +1,12 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { creditServiceAccessible } from "./credit-service-access";
-import {
-  developerApiPreview,
-  developerReportReadCost,
-  developerScanCost,
-} from "./developer-token";
+import { siteConfig, type SiteConfig } from "@datadeal/config";
 
-export function creemConnection() {
-  const {
-    CREEM_API_KEY: key,
-    CREEM_WEBHOOK_SECRET: secret,
-    CREEM_MODE: mode,
-  } = process.env;
-  if (!key || !secret || (mode !== "test" && mode !== "live")) return null;
+/** Creem API access: the mode comes from the site config, keys from env. */
+export function creemConnection(site: SiteConfig = siteConfig()) {
+  const { CREEM_API_KEY: key, CREEM_WEBHOOK_SECRET: secret } = process.env;
+  const { mode } = site.creem;
+  if (!key || !secret) return null;
   return {
     key,
     secret,
@@ -22,57 +15,13 @@ export function creemConnection() {
   };
 }
 
-export function billingConfig() {
-  const connection = creemConnection();
-  const { CREEM_MONTHLY_PRODUCT: monthly, CREEM_YEARLY_PRODUCT: yearly } =
-    process.env;
+/** Pro checkout, unavailable until both subscription products exist. */
+export function billingConfig(site: SiteConfig = siteConfig()) {
+  const connection = creemConnection(site);
+  const { monthlyProduct: monthly, yearlyProduct: yearly } = site.creem;
   return connection && monthly && yearly && monthly !== yearly
     ? { ...connection, monthly, yearly }
     : null;
-}
-
-/**
- * The earlier API credit pack. Kept so older signed checkouts verify and as
- * the fallback for CREEM_POINT_PACKS; new purchases are point packs.
- */
-export function creditPackConfig() {
-  const connection = creemConnection();
-  const {
-    CREEM_CREDIT_PACK_PRODUCT: product,
-    CREEM_CREDIT_PACK_CREDITS: credits,
-    CREEM_CREDIT_PACK_PRICE_CENTS: price,
-    CREEM_MONTHLY_PRODUCT,
-    CREEM_YEARLY_PRODUCT,
-  } = process.env;
-  if (
-    connection?.mode !== "test" ||
-    !product ||
-    product === CREEM_MONTHLY_PRODUCT ||
-    product === CREEM_YEARLY_PRODUCT ||
-    !/^[1-9]\d{0,8}$/.test(credits ?? "") ||
-    !/^[1-9]\d{2,8}$/.test(price ?? "")
-  )
-    return null;
-  return {
-    ...connection,
-    product,
-    credits: Number(credits),
-    price: Number(price),
-  };
-}
-/** Kept for history: credit packs are no longer offered (see point-packs). */
-export async function purchasableCreditPack() {
-  const origin = process.env.APP_ORIGIN;
-  if (
-    !developerApiPreview ||
-    (developerReportReadCost === null && developerScanCost === null) ||
-    !origin ||
-    !URL.canParse(origin) ||
-    !["localhost", "127.0.0.1", "[::1]"].includes(new URL(origin).hostname)
-  )
-    return null;
-  const config = creditPackConfig();
-  return config && (await creditServiceAccessible(config)) ? config : null;
 }
 
 export function signature(secret: string, payload: string | Uint8Array) {
@@ -238,13 +187,10 @@ export function purchasedCreditPack(object: unknown, secret: string) {
   const { product, metadata, request_id } = target.data;
   const { datadeal_pack_credits: credits, datadeal_price_cents: price } =
     metadata;
-  if ((credits === undefined) !== (price === undefined)) return null;
-  // Older checkouts signed the same inputs but only stored the signature in Creem.
-  const pack =
-    credits === undefined
-      ? creditPackConfig()
-      : { product, credits: Number(credits), price: Number(price) };
-  if (!pack || pack.product !== product) return null;
+  // The earliest checkouts stored only the signature; without the retired
+  // credit pack settings they can no longer be verified.
+  if (credits === undefined || price === undefined) return null;
+  const pack = { product, credits: Number(credits), price: Number(price) };
   const expected = creditPackBinding(
     secret,
     metadata.datadeal_user,

@@ -97,8 +97,10 @@ export default async function Layout({
           <Link href="/developers">API docs</Link>
           <Link href="/data-flow">Data flow</Link>
           <Link href="/privacy">Privacy</Link>
+          <Link href="/privacy#cookies">Cookies</Link>
           <Link href="/advertising-disclosure">Advertising disclosure</Link>
           <Link href="/terms">Terms</Link>
+          <Link href="/imprint">Imprint</Link>
           <PrivacySettingsLink hideWithoutAds />
         </footer>
         <ScanToastProvider />

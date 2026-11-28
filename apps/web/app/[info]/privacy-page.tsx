@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PrivacySettingsLink } from "../../lib/ads/privacy-settings";
 import { buttonVariants } from "@heroui/styles/components/button";
-import { z } from "zod";
+import { operator } from "@datadeal/config";
 import { umamiConfig } from "../../lib/umami";
 
 const sections = [
@@ -10,15 +10,12 @@ const sections = [
   ["account", "Your account"],
   ["payments", "Payments and points"],
   ["extension", "Browser extension"],
+  ["cookies", "Cookies and similar technologies"],
+  ["contact", "Controller and contact"],
 ] as const;
 
 export function PrivacyPage() {
-  const operator = process.env.DATADEAL_OPERATOR_NAME?.trim();
-  const email = z.email().safeParse(process.env.DATADEAL_PRIVACY_EMAIL?.trim());
-  const hasContact = Boolean(operator || email.success);
-  const topics = hasContact
-    ? [...sections, ["contact", "Privacy contact"]]
-    : sections;
+  const measured = Boolean(umamiConfig());
   return (
     <article className="mx-auto max-w-5xl space-y-9 py-10 md:space-y-12 md:py-16">
       <header className="max-w-2xl space-y-4">
@@ -38,7 +35,7 @@ export function PrivacyPage() {
         >
           <p className="mb-3 text-sm font-semibold">On this page</p>
           <ul className="space-y-1 text-sm">
-            {topics.map(([id, label]) => (
+            {sections.map(([id, label]) => (
               <li key={id}>
                 <a
                   href={"#" + id}
@@ -67,13 +64,15 @@ export function PrivacyPage() {
               Privacy settings. If you decline, you can still read the score,
               findings and sources.
             </p>
-            {umamiConfig() && (
+            {measured && (
               <p>
                 Our self-hosted Umami service counts visits to public page types
-                without cookies or local storage. All report domains appear as
-                one category. Umami receives your IP address and browser
-                information with each request. We omit search terms, referring
-                pages and account activity. With Global Privacy Control or Do
+                without cookies or local storage. Its script and counting
+                requests go through datadeal.app, and all report domains appear
+                as one category. Umami receives your IP address and browser
+                information with each request. We omit page titles, search
+                terms, referring pages and account activity, and record no
+                sessions, clicks or heatmaps. With Global Privacy Control or Do
                 Not Track on, your browser isn’t counted.
               </p>
             )}
@@ -120,11 +119,12 @@ export function PrivacyPage() {
           <section aria-labelledby="account">
             <h2 id="account">Your account</h2>
             <p>
-              We use your email address to send a one-time sign-in link. Resend
-              receives the address and email to deliver it. The link expires in
-              10 minutes. A session cookie keeps you signed in. Session records
-              include dates and may include your IP address and browser
-              information.
+              We use your email address to send a one-time sign-in link. Our
+              self-hosted mail service delivers it through Amazon Simple Email
+              Service (Amazon Web Services), which receives the address and the
+              email. The link expires in 10 minutes. A session cookie keeps you
+              signed in. Session records include dates and may include your IP
+              address and browser information.
             </p>
             <p>
               Your account stores the features you use, including saved sites,
@@ -181,27 +181,70 @@ export function PrivacyPage() {
               extension popup at any time.
             </p>
           </section>
-          {hasContact && (
-            <section aria-labelledby="contact">
-              <h2 id="contact">Privacy contact</h2>
-              {operator && <p>DataDeal is operated by {operator}.</p>}
-              {email.success && (
-                <p>
-                  For questions about how we handle your data, email{" "}
-                  <a
-                    className="inline-link"
-                    href={
-                      "mailto:" +
-                      encodeURIComponent(email.data).replace("%40", "@")
-                    }
-                  >
-                    {email.data}
-                  </a>
-                  .
-                </p>
-              )}
-            </section>
-          )}
+          <section aria-labelledby="cookies">
+            <h2 id="cookies">Cookies and similar technologies</h2>
+            <p>
+              DataDeal sets only the cookies it needs to work. Ad cookies come
+              from Google and depend on your choice in its consent message.
+            </p>
+            <ul className="mt-3 list-disc space-y-2 pl-5">
+              <li>
+                <code>better-auth.session_token</code> (on HTTPS with the{" "}
+                <code>__Secure-</code> prefix): keeps you signed in after you
+                open a sign-in link. Removed when you sign out or the session
+                ends.
+              </li>
+              <li>
+                <code>dd-test-reward-…</code>: opens one unlocked report in this
+                browser for 24 hours after a guest unlock.
+              </li>
+              <li>
+                <code>dd-reward-browser</code>: a random identifier, kept for 30
+                days, so the same browser can’t repeat a rewarded offer. We
+                store only a keyed hash of it.
+              </li>
+              <li>
+                <code>FCCDCF</code> and <code>FCNEC</code>: set by Google’s
+                consent message to remember your ad choice, on pages that show
+                ads.
+              </li>
+              <li>
+                Google ad cookies (such as <code>__gads</code>,{" "}
+                <code>__gpi</code> and <code>__eoi</code>): only when you agree
+                in the consent message. Without consent Google shows limited
+                ads.
+              </li>
+            </ul>
+            <p>
+              Dismissing the ad notice on a report saves that choice in this
+              tab’s session storage. Umami stores nothing in your browser.
+              Signed-in Pro members load no Google ad scripts.
+            </p>
+            <div className="mt-3">
+              <PrivacySettingsLink hideWithoutAds className="inline-link" />
+            </div>
+          </section>
+          <section aria-labelledby="contact">
+            <h2 id="contact">Controller and contact</h2>
+            <p>
+              The controller responsible for DataDeal is {operator.name},{" "}
+              {operator.street}, {operator.postalCode} {operator.city},{" "}
+              {operator.country}.
+            </p>
+            <p>
+              For questions about how we handle your data, or to exercise your
+              rights to access, correction, deletion, restriction, portability
+              or objection, email{" "}
+              <a className="inline-link" href={"mailto:" + operator.email}>
+                {operator.email}
+              </a>
+              . You can also complain to a data protection supervisory
+              authority.{" "}
+              <Link className="inline-link" href="/imprint">
+                Imprint
+              </Link>
+            </p>
+          </section>
         </div>
       </div>
     </article>

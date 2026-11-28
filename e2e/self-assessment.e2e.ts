@@ -7,13 +7,14 @@ import {
   type BrowserContext,
 } from "@playwright/test";
 import { checkoutBinding, signature } from "../apps/web/lib/billing";
+import { siteConfig } from "../packages/config";
 import { observeConsentWithCoverage } from "../apps/worker/consent-observation";
 import { isReportOrigin } from "../packages/contracts/content-page";
 
 const domain = process.env.DATADEAL_SELF_ASSESSMENT_DOMAIN;
 const secret = process.env.DATADEAL_BILLING_TEST_SECRET;
 const outbox = process.env.DATADEAL_AUTH_TEST_MAIL_FILE;
-const product = process.env.CREEM_MONTHLY_PRODUCT;
+const product = siteConfig().creem.monthlyProduct;
 const adDomain =
   /(^|\.)(adtrafficquality\.google|doubleclick\.net|googlesyndication\.com|googleadservices\.com|googletagservices\.com)$/;
 
@@ -85,8 +86,8 @@ test("measures the local DataDeal report before choice, after rejection and afte
     !secret ||
     !outbox ||
     !product ||
-    process.env.CREEM_MODE !== "test" ||
-    process.env.DATADEAL_LOCAL_SAMPLE_ADS !== "true" ||
+    siteConfig().creem.mode !== "test" ||
+    !siteConfig().points.localSampleAds ||
     !process.env.DATADEAL_TEST_DATABASE_URL
   )
     throw new Error(

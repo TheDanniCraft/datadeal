@@ -3,6 +3,10 @@ import { POST } from "../app/api/v1/billing/checkout/route";
 import { checkoutBinding } from "./billing";
 import { pointPackBinding } from "./point-packs";
 import { pointsEnabled } from "./local-reward";
+import {
+  resetSiteConfig,
+  setCreemProducts,
+} from "@datadeal/config/test-support";
 vi.mock("./local-reward", () => ({ pointsEnabled: vi.fn() }));
 
 const { getSession, billingSummary, recordSandboxCreditProduct } = vi.hoisted(
@@ -32,17 +36,14 @@ const checkoutUrl = "https://checkout.creem.io/ch_sandbox";
 
 function configure() {
   vi.mocked(pointsEnabled).mockReturnValue(true);
-  for (const [key, value] of Object.entries({
-    APP_ORIGIN: origin,
-    CREEM_MODE: "test",
-    CREEM_API_KEY: "sandbox-test-key",
-    CREEM_WEBHOOK_SECRET: secret,
-    CREEM_MONTHLY_PRODUCT: "prod_month",
-    CREEM_YEARLY_PRODUCT: "prod_year",
-    CREEM_POINT_PACKS: "10000:500:prod_small,25000:1100:prod_pack",
-  })) {
-    vi.stubEnv(key, value);
-  }
+  vi.stubEnv("APP_ORIGIN", origin);
+  vi.stubEnv("CREEM_API_KEY", "sandbox-test-key");
+  vi.stubEnv("CREEM_WEBHOOK_SECRET", secret);
+  setCreemProducts({
+    monthly: "prod_month",
+    yearly: "prod_year",
+    packs: "10000:500:prod_small,25000:1100:prod_pack",
+  });
   getSession.mockResolvedValue({ user });
   billingSummary.mockResolvedValue(null);
   const provider = vi
@@ -69,6 +70,7 @@ function request(plan: string, from = origin, pack = "prod_pack") {
 }
 
 afterEach(() => {
+  resetSiteConfig();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.resetAllMocks();
@@ -89,7 +91,11 @@ it("withholds point packs while points are off and rejects unknown packs", async
 
 it("never sells a point pack that shares a Pro product", async () => {
   const provider = configure();
-  vi.stubEnv("CREEM_POINT_PACKS", "10000:500:prod_month");
+  setCreemProducts({
+    monthly: "prod_month",
+    yearly: "prod_year",
+    packs: "10000:500:prod_month",
+  });
   expect((await POST(request("points", origin, "prod_month"))).status).toBe(
     503,
   );
@@ -175,9 +181,9 @@ it("does not create checkout for untrusted origins, guests, or an existing Pro s
 
 it("opens a live point checkout on a hosted origin", async () => {
   const provider = configure();
-  const deployed = "https://datadeal.example";
-  vi.stubEnv("APP_ORIGIN", deployed);
-  vi.stubEnv("CREEM_MODE", "live");
+  // The production profile: the committed origin and live Creem mode.
+  const deployed = "https://datadeal.app";
+  vi.stubEnv("NODE_ENV", "production");
   provider.mockImplementationOnce(() =>
     Promise.resolve(
       Response.json({ checkout_url: "https://checkout.creem.io/ch_live" }),

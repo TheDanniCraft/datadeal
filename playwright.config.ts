@@ -44,17 +44,11 @@ export default defineConfig({
             : "playwright",
           DATADEAL_DEMO: selfAssessment ? "false" : "true",
           DATABASE_URL: needsDatabase ? testDatabase! : "",
-          // Display ads in browser tests use Google's local sample units.
-          DATADEAL_LOCAL_SAMPLE_ADS:
-            rewardDomain || (!selfAssessment && adDomain)
-              ? "true"
-              : (process.env.DATADEAL_LOCAL_SAMPLE_ADS ?? "false"),
-          DATADEAL_ADSENSE: process.env.DATADEAL_ADSENSE ?? "",
-          ...(authOutbox && {
-            APP_ORIGIN: testOrigin,
-            DATADEAL_MAIL_MODE: "local",
-            DATADEAL_LOCAL_MAIL_FILE: authOutbox,
-          }),
+          // Everything else comes from the development profile in
+          // packages/config/site.ts (local sample ads on, AdSense off). The
+          // test server runs on its own port and outbox.
+          APP_ORIGIN: testOrigin,
+          ...(authOutbox && { DATADEAL_LOCAL_MAIL_FILE: authOutbox }),
         },
         timeout: 90000,
       },

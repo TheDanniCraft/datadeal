@@ -1,3 +1,4 @@
+import { siteConfig } from "@datadeal/config";
 import { Suspense } from "react";
 import { proIncludedWatches } from "@datadeal/contracts/paper-plane";
 import { RewardFromQuery } from "../../rewards/reward-modal";
@@ -357,8 +358,7 @@ export default async function ReportPage({
     !report.demo &&
     !pro &&
     process.env.NODE_ENV === "development" &&
-    (query["ad-test"] === "1" ||
-      process.env.DATADEAL_LOCAL_SAMPLE_ADS === "true"),
+    (query["ad-test"] === "1" || siteConfig().points.localSampleAds),
   );
   // Google's sample GPT unit in local development; AdSense units otherwise.
   const sampleAdUnit = testAd ? sampleDisplayUnit : undefined;
@@ -524,7 +524,7 @@ export default async function ReportPage({
                 pendingUploads:
                   (await database?.browserScanStatus(host))?.pendingUploads ??
                   0,
-                extensionUrl: process.env.DATADEAL_EXTENSION_URL,
+                extensionUrl: siteConfig().extensionUrl ?? undefined,
               }
             : undefined
         }

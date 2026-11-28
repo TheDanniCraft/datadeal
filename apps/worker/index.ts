@@ -1,13 +1,12 @@
-import { claudeAnalyzer, type ClaudeEffort } from "@datadeal/ai";
+import { claudeAnalyzer } from "@datadeal/ai";
+import { siteConfig } from "@datadeal/config";
 import { runWorker } from "./run";
 
 const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
-if (!apiKey) throw new Error("ANTHROPIC_API_KEY is required");
-const model = process.env.DATADEAL_CLAUDE_MODEL?.trim() || "claude-opus-5-5";
-const effort = (process.env.DATADEAL_CLAUDE_EFFORT?.trim() ||
-  "medium") as ClaudeEffort;
-if (!["low", "medium", "high"].includes(effort))
-  throw new Error("DATADEAL_CLAUDE_EFFORT must be low, medium or high");
-await runWorker(claudeAnalyzer(apiKey, model, effort), {
-  requireBrowser: true,
-});
+const { claudeModel, claudeEffort } = siteConfig().worker;
+// Without an API key the worker keeps doing maintenance but claims no scans:
+// queued scans wait until a key is configured.
+await runWorker(
+  apiKey ? claudeAnalyzer(apiKey, claudeModel, claudeEffort) : null,
+  { requireBrowser: true },
+);

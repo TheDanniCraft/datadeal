@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { creditPackBinding, signature } from "./billing";
+import {
+  resetSiteConfig,
+  setCreemProducts,
+} from "@datadeal/config/test-support";
 
 const { database } = vi.hoisted(() => ({
   database: {
@@ -32,16 +36,10 @@ import { POST as settleWebhook } from "../app/api/v1/billing/creem/route";
 const origin = "http://localhost:3000";
 
 beforeEach(() => {
-  for (const [name, value] of Object.entries({
-    APP_ORIGIN: origin,
-    CREEM_MODE: "test",
-    CREEM_API_KEY: "test-key",
-    CREEM_WEBHOOK_SECRET: "test-secret",
-    CREEM_MONTHLY_PRODUCT: "",
-    CREEM_YEARLY_PRODUCT: "",
-    CREEM_POINT_PACKS: "10000:500:prod_small,25000:1100:prod_pack",
-  }))
-    vi.stubEnv(name, value);
+  vi.stubEnv("APP_ORIGIN", origin);
+  vi.stubEnv("CREEM_API_KEY", "test-key");
+  vi.stubEnv("CREEM_WEBHOOK_SECRET", "test-secret");
+  setCreemProducts({ packs: "10000:500:prod_small,25000:1100:prod_pack" });
   database.settlePointPackPurchase.mockResolvedValue("applied");
   database.refundPointPackPurchase.mockResolvedValue("missing");
   database.reverseCreemCreditPurchase.mockResolvedValue("missing");
@@ -50,6 +48,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  resetSiteConfig();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.resetAllMocks();
@@ -180,7 +179,7 @@ it("grants a signed point pack checkout's points through the local ledger only",
   expect((await deliver(event)).status).toBe(503);
 
   // In live mode the same signed checkout settles, and a sandbox one does not.
-  vi.stubEnv("CREEM_MODE", "live");
+  vi.stubEnv("NODE_ENV", "production");
   database.settlePointPackPurchase.mockClear();
   expect((await deliver(event)).status).toBe(200);
   expect(database.settlePointPackPurchase).not.toHaveBeenCalled();
@@ -291,7 +290,7 @@ it("removes a refunded pack's points once and keeps earlier credit refunds as hi
 });
 
 it("removes a refunded live pack's points without touching earlier test credits", async () => {
-  vi.stubEnv("CREEM_MODE", "live");
+  vi.stubEnv("NODE_ENV", "production");
   vi.stubGlobal("fetch", vi.fn());
   const transaction = {
     id: "tran_live",

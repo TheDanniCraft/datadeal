@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createServer } from "node:http";
 import { once } from "node:events";
+import { siteConfig } from "../packages/config";
 import {
   observeConsent,
   observeConsentWithCoverage,
@@ -279,8 +280,8 @@ test("loads no Google script and hides Privacy settings while AdSense is off", a
   page,
 }) => {
   test.skip(
-    process.env.DATADEAL_ADSENSE === "true",
-    "Requires the server without AdSense",
+    siteConfig().adsense.enabled,
+    "Requires the server without AdSense (development profile)",
   );
   const google: string[] = [];
   page.on("request", (request) => {
@@ -308,8 +309,8 @@ test("opens Google's revocation message from Privacy settings", async ({
   page,
 }) => {
   test.skip(
-    process.env.DATADEAL_ADSENSE !== "true",
-    "Requires a server with DATADEAL_ADSENSE=true",
+    !siteConfig().adsense.enabled,
+    "Requires a server with AdSense on (production profile)",
   );
   await page.route(
     "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js**",

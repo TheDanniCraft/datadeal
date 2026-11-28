@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { resolve } from "node:path";
+import { umamiRewrites } from "./lib/umami";
 
 const config: NextConfig = {
   distDir:
@@ -40,6 +41,10 @@ const config: NextConfig = {
     return config;
   },
   agentRules: false,
+  // Umami in reduced mode: tracker and collect endpoint on our own origin.
+  async rewrites() {
+    return umamiRewrites();
+  },
   async headers() {
     return [
       {

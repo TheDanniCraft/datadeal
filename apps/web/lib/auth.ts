@@ -9,6 +9,8 @@ import { magicLink } from "better-auth/plugins";
 import { Pool } from "pg";
 import { z } from "zod";
 import { guestReportHolders, localRewardEnabled } from "./local-reward";
+import { appOrigin, siteConfig } from "@datadeal/config";
+import { escapeHtml, mailer } from "@datadeal/database";
 
 function rewardVerificationId(token: string) {
   return "report-unlocks:" + createHash("sha256").update(token).digest("hex");
@@ -22,69 +24,41 @@ const signInHolders = z.array(
 );
 
 function configureAuth() {
-  const {
-    DATABASE_URL,
-    BETTER_AUTH_SECRET,
-    APP_ORIGIN,
-    DATADEAL_MAIL_MODE,
-    DATADEAL_LOCAL_MAIL_FILE,
-    RESEND_API_KEY,
-    DATADEAL_MAIL_FROM,
-  } = process.env;
+  const { DATABASE_URL, BETTER_AUTH_SECRET } = process.env;
+  if (!DATABASE_URL || !BETTER_AUTH_SECRET) return null;
+  const site = siteConfig();
+  const origin = new URL(appOrigin());
   if (
-    !DATABASE_URL ||
-    !BETTER_AUTH_SECRET ||
-    !APP_ORIGIN ||
-    !DATADEAL_MAIL_MODE
-  )
-    return null;
-  const origin = new URL(APP_ORIGIN);
-  if (
-    origin.origin !== APP_ORIGIN ||
     BETTER_AUTH_SECRET.length < 32 ||
-    (process.env.NODE_ENV === "production" && origin.protocol !== "https:")
+    (site.profile === "production" && origin.protocol !== "https:")
   ) {
     throw new Error("Invalid authentication origin or secret");
   }
-  const local =
-    DATADEAL_MAIL_MODE === "local" &&
-    process.env.NODE_ENV === "development" &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname) &&
-    DATADEAL_LOCAL_MAIL_FILE;
-  if (
-    !local &&
-    (DATADEAL_MAIL_MODE !== "resend" || !RESEND_API_KEY || !DATADEAL_MAIL_FROM)
-  ) {
-    throw new Error("Invalid authentication mail configuration");
-  }
+  const transport = mailer();
+  if (!transport) throw new Error("Invalid authentication mail configuration");
+  const outbox = transport.transport === "local" ? transport.file : null;
+  const send = transport.transport === "usesend" ? transport.send : null;
   async function deliver(
     email: string,
     subject: string,
     message: string,
     url: string,
   ) {
-    if (local) {
-      await writeFile(local, url + "\n", { encoding: "utf8", mode: 0o600 });
+    if (outbox) {
+      // The local outbox holds only the newest link, for the browser tests.
+      await writeFile(outbox, url + "\n", { encoding: "utf8", mode: 0o600 });
       return;
     }
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + RESEND_API_KEY,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: DATADEAL_MAIL_FROM,
-        to: [email],
-        subject,
-        text: message + "\n\n" + url,
-      }),
-      signal: AbortSignal.timeout(8000),
+    if (!send) throw new Error("Account email delivery unavailable");
+    await send({
+      to: email,
+      subject,
+      text: message + "\n\n" + url,
+      html: `<p>${escapeHtml(message)}</p>\n<p><a href="${escapeHtml(url)}">${escapeHtml(subject)}</a></p>\n<p style="color:#666;font-size:13px">${escapeHtml(url)}</p>`,
     });
-    if (!response.ok) throw new Error("Account email delivery failed");
   }
 
-  const trustedIpHeader = process.env.DATADEAL_TRUSTED_CLIENT_IP_HEADER;
+  const trustedIpHeader = site.trustedClientIpHeader;
   return betterAuth({
     baseURL: origin.origin,
     secret: BETTER_AUTH_SECRET,

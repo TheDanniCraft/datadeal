@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { siteProfiles } from "@datadeal/config";
 import { alertMailer, alertMessage } from "./alert-mail";
 
 describe("alert mail", () => {
@@ -24,33 +25,69 @@ describe("alert mail", () => {
     expect(mail.html).toContain('<a href="https://datadeal.example/report/');
   });
 
-  it("uses the account mail transport and skips sending without one", () => {
-    expect(alertMailer({})).toBeNull();
-    expect(alertMailer({ APP_ORIGIN: "https://datadeal.example" })).toBeNull();
+  it("uses the configured mail transport and skips sending without one", async () => {
+    const production = siteProfiles.production;
+    const development = siteProfiles.development;
+    // useSend needs its API key and an HTTPS origin.
+    expect(alertMailer({}, production, "https://datadeal.app")).toBeNull();
     expect(
-      alertMailer({
-        APP_ORIGIN: "https://datadeal.example",
-        DATADEAL_MAIL_MODE: "resend",
-        RESEND_API_KEY: "test-key",
-      }),
+      alertMailer({ USESEND_API_KEY: "k" }, production, "http://datadeal.app"),
     ).toBeNull();
-    expect(
-      alertMailer({
-        APP_ORIGIN: "https://datadeal.example",
-        DATADEAL_MAIL_MODE: "resend",
-        RESEND_API_KEY: "test-key",
-        DATADEAL_MAIL_FROM: "DataDeal <alerts@datadeal.example>",
-      })?.origin,
-    ).toBe("https://datadeal.example");
-    // The local outbox works only in development on this computer.
-    const local = {
-      APP_ORIGIN: "http://localhost:3000",
-      DATADEAL_MAIL_MODE: "local",
-      DATADEAL_LOCAL_MAIL_FILE: "outbox.txt",
-    };
-    expect(alertMailer({ ...local, NODE_ENV: "production" })).toBeNull();
-    expect(alertMailer({ ...local, NODE_ENV: "development" })?.origin).toBe(
-      "http://localhost:3000",
+    const usesend = alertMailer(
+      { USESEND_API_KEY: "test-key" },
+      production,
+      "https://datadeal.app",
     );
+    expect(usesend?.origin).toBe("https://datadeal.app");
+    const post = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", post);
+    try {
+      await usesend!.send({
+        to: "reader@example.test",
+        subject: "Subject",
+        text: "Text",
+        html: "<p>Text</p>",
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(post).toHaveBeenCalledExactlyOnceWith(
+      "https://newsletter.cloud.thedannicraft.de/api/v1/emails",
+      expect.objectContaining({
+        method: "POST",
+        headers: {
+          Authorization: "Bearer test-key",
+          "Content-Type": "application/json",
+        },
+      }),
+    );
+    expect(
+      JSON.parse(
+        (post.mock.calls[0] as unknown as [string, RequestInit])[1]
+          .body as string,
+      ),
+    ).toEqual({
+      to: "reader@example.test",
+      from: "DataDeal <noreply@datadeal.app>",
+      subject: "Subject",
+      html: "<p>Text</p>",
+      text: "Text",
+    });
+    // The local outbox works only in development on this computer.
+    expect(alertMailer({}, development, "https://datadeal.example")).toBeNull();
+    expect(
+      alertMailer(
+        { DATADEAL_LOCAL_MAIL_FILE: "outbox.txt" },
+        development,
+        "http://localhost:3000",
+      )?.origin,
+    ).toBe("http://localhost:3000");
+    expect(
+      alertMailer(
+        {},
+        { ...production, mail: { ...production.mail, transport: "local" } },
+        "http://localhost:3000",
+      ),
+    ).toBeNull();
   });
 });

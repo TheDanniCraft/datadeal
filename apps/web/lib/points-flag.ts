@@ -1,5 +1,6 @@
-// Environment-only switches, free of server imports so account UI shared with
-// client components can read them.
+// Switches free of server imports so account UI shared with client components
+// can read them.
+import { siteConfig } from "@datadeal/config";
 
 /** Local development with a loopback database and a usable auth secret. */
 export function localRewardEnabled() {
@@ -20,15 +21,13 @@ export function localRewardEnabled() {
  * is no approved rewarded ad unit yet, so ad-driven points never reach production.
  */
 export function localPointsEnabled() {
-  return (
-    localRewardEnabled() && process.env.DATADEAL_LOCAL_SAMPLE_ADS === "true"
-  );
+  return localRewardEnabled() && siteConfig().points.localSampleAds;
 }
 
 /**
  * Points as a currency: balance, packs, unlocks, boosts, watches and API
- * prices. On locally with sample ads, or in production with DATADEAL_POINTS.
+ * prices. On locally with sample ads, or wherever the site config turns it on.
  */
 export function pointsEnabled() {
-  return localPointsEnabled() || process.env.DATADEAL_POINTS === "true";
+  return localPointsEnabled() || siteConfig().points.enabled;
 }

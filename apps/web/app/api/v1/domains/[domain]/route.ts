@@ -1,3 +1,4 @@
+import { appOrigin } from "@datadeal/config";
 import { domain, siteDomain } from "@datadeal/contracts";
 import { createHash } from "node:crypto";
 import { database } from "../../../../../lib/reports";
@@ -17,7 +18,7 @@ export async function GET(_request: Request, { params }: Context) {
 
 export async function POST(request: Request, { params }: Context) {
   const incoming = new URL(request.url);
-  const configured = new URL(process.env.APP_ORIGIN ?? incoming.origin);
+  const configured = new URL(appOrigin());
   const origin = request.headers.get("origin");
   const loopback = (host: string) =>
     ["localhost", "127.0.0.1", "[::1]"].includes(host);

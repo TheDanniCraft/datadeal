@@ -34,10 +34,6 @@ try {
   $env:DATADEAL_BILLING_TEST_SECRET = [guid]::NewGuid().ToString('N')
   $env:CREEM_WEBHOOK_SECRET = $env:DATADEAL_BILLING_TEST_SECRET
   $env:CREEM_API_KEY = 'self-assessment-fixture'
-  $env:CREEM_MODE = 'test'
-  $env:CREEM_MONTHLY_PRODUCT = 'self-assessment-monthly'
-  $env:CREEM_YEARLY_PRODUCT = 'self-assessment-yearly'
-  $env:DATADEAL_LOCAL_SAMPLE_ADS = 'true'
   if ($HistoryComparison) {
     $env:DATADEAL_HISTORY_TEST = 'true'
     & bun --no-env-file x --no-install playwright test e2e/history-comparison.e2e.ts --output (Join-Path $run 'results') --reporter=line

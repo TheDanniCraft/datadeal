@@ -1,33 +1,44 @@
-export function umamiConfig() {
-  const address = process.env.DATADEAL_UMAMI_ORIGIN?.trim();
-  const websiteId = process.env.DATADEAL_UMAMI_WEBSITE_ID?.trim();
-  if (
-    !address ||
-    !websiteId ||
-    !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(websiteId)
-  )
-    return;
-  const origin = URL.parse(address);
+import { siteConfig, umamiPaths } from "@datadeal/config";
+
+const websiteIdPattern = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
+
+/** The configured Umami origin, when it is a plain HTTPS origin. */
+function umamiOrigin() {
+  const umami = siteConfig().umami;
+  if (!umami || !websiteIdPattern.test(umami.websiteId)) return;
+  const origin = URL.parse(umami.origin);
   if (
     !origin ||
+    origin.protocol !== "https:" ||
     origin.username ||
     origin.password ||
     origin.href !== origin.origin + "/"
   )
     return;
-  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(
-    origin.hostname,
-  );
-  if (
-    origin.protocol !== "https:" &&
-    !(
-      loopback &&
-      origin.protocol === "http:" &&
-      process.env.NODE_ENV !== "production"
-    )
-  )
-    return;
-  return { endpoint: origin.origin + "/api/send", websiteId };
+  return { origin: origin.origin, websiteId: umami.websiteId };
+}
+
+/**
+ * Audience measurement in reduced mode: the tracker loads from a first-party
+ * path and reports to a first-party path; both are proxied to Umami by the
+ * rewrites below. No session recorder, heatmaps or replays.
+ */
+export function umamiConfig() {
+  const umami = umamiOrigin();
+  return umami
+    ? { scriptPath: umamiPaths.script, websiteId: umami.websiteId }
+    : undefined;
+}
+
+/** Next.js rewrites for the first-party tracker and collect endpoint. */
+export function umamiRewrites() {
+  const umami = umamiOrigin();
+  return umami
+    ? [
+        { source: umamiPaths.script, destination: umami.origin + "/script.js" },
+        { source: umamiPaths.send, destination: umami.origin + "/api/send" },
+      ]
+    : [];
 }
 
 const publicPages = new Set([
@@ -35,6 +46,7 @@ const publicPages = new Set([
   "/advertising-disclosure",
   "/compare",
   "/data-flow",
+  "/imprint",
   "/developers",
   "/learn",
   "/methodology",

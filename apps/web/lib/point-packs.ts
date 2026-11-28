@@ -7,6 +7,7 @@ import {
   signature,
 } from "./billing";
 import { pointsEnabled } from "./local-reward";
+import { siteConfig, type SiteConfig } from "@datadeal/config";
 
 export type PointPack = { points: number; price: number; product: string };
 
@@ -40,36 +41,22 @@ export function parsePointPacks(value: string | undefined) {
   return packs.sort((a, b) => a.points - b.points);
 }
 
-/** The single earlier credit pack, sold as points (1 credit = 100 points). */
-function legacyCreditPack(env: NodeJS.ProcessEnv) {
-  const {
-    CREEM_CREDIT_PACK_PRODUCT: product,
-    CREEM_CREDIT_PACK_CREDITS: credits,
-    CREEM_CREDIT_PACK_PRICE_CENTS: price,
-  } = env;
-  if (
-    !product ||
-    !productPattern.test(product) ||
-    !/^[1-9]\d{0,6}$/.test(credits ?? "") ||
-    !pricePattern.test(price ?? "")
-  )
-    return null;
-  return [{ points: Number(credits) * 100, price: Number(price), product }];
-}
-
 /** Point packs for either Creem mode, never sharing a Pro product. */
-export function pointPackConfig(env: NodeJS.ProcessEnv = process.env) {
-  const connection = creemConnection();
+export function pointPackConfig(site: SiteConfig = siteConfig()) {
+  const connection = creemConnection(site);
   if (!connection) return null;
-  const packs = env.CREEM_POINT_PACKS?.trim()
-    ? parsePointPacks(env.CREEM_POINT_PACKS)
-    : legacyCreditPack(env);
+  const { pointPacks, monthlyProduct, yearlyProduct } = site.creem;
+  const listed = pointPacks.map(({ points, price, product }) =>
+    product ? `${points}:${price}:${product}` : "",
+  );
+  // A pack without its Creem product withholds every pack.
+  if (!listed.length || listed.includes("")) return null;
+  const packs = parsePointPacks(listed.join(","));
   if (
     !packs?.length ||
     packs.some(
       (pack) =>
-        pack.product === env.CREEM_MONTHLY_PRODUCT ||
-        pack.product === env.CREEM_YEARLY_PRODUCT,
+        pack.product === monthlyProduct || pack.product === yearlyProduct,
     )
   )
     return null;

@@ -1,18 +1,36 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { publicPageCategory, umamiConfig } from "./umami";
+import {
+  changeSiteConfig,
+  resetSiteConfig,
+} from "@datadeal/config/test-support";
+import { publicPageCategory, umamiConfig, umamiRewrites } from "./umami";
 
-const website = "771f3e63-35df-4fa1-8724-b4809dab2d0f";
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  resetSiteConfig();
+  vi.unstubAllEnvs();
+});
 
-test("Umami requires a configured origin and a website ID", () => {
-  vi.stubEnv("DATADEAL_UMAMI_ORIGIN", "https://analytics.example");
-  vi.stubEnv("DATADEAL_UMAMI_WEBSITE_ID", "");
-  expect(umamiConfig()).toBeUndefined();
-  vi.stubEnv("DATADEAL_UMAMI_WEBSITE_ID", website);
+test("Umami runs first-party with the profile's website ID", () => {
+  vi.stubEnv("NODE_ENV", "production");
   expect(umamiConfig()).toEqual({
-    endpoint: "https://analytics.example/api/send",
-    websiteId: website,
+    scriptPath: "/insights/script.js",
+    websiteId: "eeb2ddca-3ee8-4c41-aac9-db53f26b57da",
   });
+  expect(umamiRewrites()).toEqual([
+    {
+      source: "/insights/script.js",
+      destination: "https://umami.cloud.thedannicraft.de/script.js",
+    },
+    {
+      source: "/insights/api/send",
+      destination: "https://umami.cloud.thedannicraft.de/api/send",
+    },
+  ]);
+  vi.stubEnv("NODE_ENV", "development");
+  expect(umamiConfig()?.websiteId).toBe("8f552bfd-2bb7-4c53-93a0-ff339c45d74c");
+});
+
+test("Umami requires an HTTPS origin and a valid website ID", () => {
   for (const origin of [
     "",
     "http://analytics.example",
@@ -21,13 +39,22 @@ test("Umami requires a configured origin and a website ID", () => {
     "https://analytics.example/?key=secret",
     "https://analytics.example/#private",
   ]) {
-    vi.stubEnv("DATADEAL_UMAMI_ORIGIN", origin);
+    changeSiteConfig("development", (config) => {
+      config.umami = {
+        origin,
+        websiteId: "771f3e63-35df-4fa1-8724-b4809dab2d0f",
+      };
+    });
     expect(umamiConfig()).toBeUndefined();
+    expect(umamiRewrites()).toEqual([]);
   }
-  vi.stubEnv("DATADEAL_UMAMI_ORIGIN", "http://localhost:3012");
-  vi.stubEnv("NODE_ENV", "development");
-  expect(umamiConfig()?.endpoint).toBe("http://localhost:3012/api/send");
-  vi.stubEnv("NODE_ENV", "production");
+  changeSiteConfig("development", (config) => {
+    config.umami = { origin: "https://analytics.example", websiteId: "" };
+  });
+  expect(umamiConfig()).toBeUndefined();
+  changeSiteConfig("development", (config) => {
+    config.umami = null;
+  });
   expect(umamiConfig()).toBeUndefined();
 });
 

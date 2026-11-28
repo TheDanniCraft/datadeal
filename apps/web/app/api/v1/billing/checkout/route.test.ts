@@ -1,6 +1,10 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { checkoutBinding } from "../../../../../lib/billing";
 import { POST } from "./route";
+import {
+  resetSiteConfig,
+  setCreemProducts,
+} from "@datadeal/config/test-support";
 
 vi.mock("../../../../../lib/auth", () => ({
   auth: {
@@ -20,13 +24,15 @@ vi.mock("../../../../../lib/reports", () => ({
 }));
 
 afterEach(() => {
+  resetSiteConfig();
   billingSummary.mockReset();
   recordProCheckout.mockReset();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
 
-const origin = "https://datadeal.example";
+// The production origin, also passed to the development profile.
+const origin = "https://datadeal.app";
 const checkout = (plan: "monthly" | "yearly" = "monthly") =>
   POST(
     new Request(`${origin}/api/v1/billing/checkout`, {
@@ -38,11 +44,9 @@ const checkout = (plan: "monthly" | "yearly" = "monthly") =>
 
 function mockProvider(checkoutUrl: string) {
   vi.stubEnv("APP_ORIGIN", origin);
-  vi.stubEnv("CREEM_MODE", "test");
   vi.stubEnv("CREEM_API_KEY", "test-key");
   vi.stubEnv("CREEM_WEBHOOK_SECRET", "test-secret");
-  vi.stubEnv("CREEM_MONTHLY_PRODUCT", "prod_monthly");
-  vi.stubEnv("CREEM_YEARLY_PRODUCT", "prod_yearly");
+  setCreemProducts({ monthly: "prod_monthly", yearly: "prod_yearly" });
   const provider = vi
     .fn<typeof fetch>()
     .mockResolvedValue(
@@ -126,6 +130,6 @@ it.each([
   "https://test-checkout.creem.io/ch_example",
 ])("rejects sandbox-only destination %s in live mode", async (url) => {
   mockProvider(url);
-  vi.stubEnv("CREEM_MODE", "live");
+  vi.stubEnv("NODE_ENV", "production");
   expect((await checkout()).status).toBe(502);
 });

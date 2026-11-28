@@ -2,6 +2,10 @@ import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { afterAll, afterEach, expect, it, vi } from "vitest";
 import { signature } from "./billing";
+import {
+  resetSiteConfig,
+  setCreemProducts,
+} from "@datadeal/config/test-support";
 
 vi.mock("./reports", async () => ({
   database: process.env.DATADEAL_TEST_DATABASE_URL
@@ -17,6 +21,7 @@ import { POST as checkout } from "../app/api/v1/billing/checkout/route";
 import { POST as webhook } from "../app/api/v1/billing/creem/route";
 
 afterEach(() => {
+  resetSiteConfig();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -49,11 +54,9 @@ it.skipIf(!process.env.DATADEAL_TEST_DATABASE_URL).each([false, true])(
         APP_ORIGIN: origin,
         CREEM_API_KEY: "local-test",
         CREEM_WEBHOOK_SECRET: secret,
-        CREEM_MODE: "test",
-        CREEM_MONTHLY_PRODUCT: product,
-        CREEM_YEARLY_PRODUCT: "prod_year",
       }))
         vi.stubEnv(k, v);
+      setCreemProducts({ monthly: product, yearly: "prod_year" });
       getSession.mockResolvedValue({
         user: { id: buyer, email, emailVerified: true },
       });

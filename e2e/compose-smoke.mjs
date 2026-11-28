@@ -27,6 +27,7 @@ const synthetic = {
   BETTER_AUTH_SECRET: secret(),
   DATADEAL_SCAN_LIMIT_SECRET: secret(),
   ANTHROPIC_API_KEY: "unused-" + secret(),
+  USESEND_API_KEY: "unused-" + secret(),
 };
 function check(condition, message) {
   if (!condition) throw new Error(message);
@@ -153,6 +154,7 @@ function verifyIsolation() {
     BETTER_AUTH_SECRET: ["web"],
     DATADEAL_SCAN_LIMIT_SECRET: ["web"],
     ANTHROPIC_API_KEY: ["worker"],
+    USESEND_API_KEY: ["web", "worker"],
   };
   for (const [service, networks] of Object.entries(topology)) {
     const { Config, HostConfig, NetworkSettings } = inspect(service);
@@ -175,8 +177,8 @@ function verifyIsolation() {
     );
     if (service !== "web") {
       check(
-        !env.some((x) => /^(CREEM_|RESEND_API_KEY=)/.test(x)),
-        "Billing or mail settings present on " + service,
+        !env.some((x) => /^CREEM_/.test(x)),
+        "Billing settings present on " + service,
       );
       check(
         Object.keys(HostConfig.PortBindings ?? {}).length === 0,
@@ -275,7 +277,6 @@ async function verifyWeb() {
 try {
   const testConfig = {
     ...synthetic,
-    APP_ORIGIN: "https://compose-smoke.example",
     DATADEAL_WEB_PORT: "0",
   };
   writeFileSync(

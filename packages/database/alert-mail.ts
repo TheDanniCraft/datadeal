@@ -1,90 +1,37 @@
 import { writeFile } from "node:fs/promises";
 import type { Sql } from "postgres";
+import { siteConfig, type SiteConfig } from "@datadeal/config";
+import { escapeHtml as escape, mailer, type OutgoingMail } from "./mail";
 import { watchlistAlerts } from "./watchlist-alerts";
 
-export type AlertMail = {
-  to: string;
-  subject: string;
-  text: string;
-  html: string;
-};
+export type AlertMail = OutgoingMail;
 export type AlertMailer = (mail: AlertMail) => Promise<void>;
 
 /**
- * The account mail transport (the same one the sign-in link uses): Resend in
- * production, the local outbox file in development. Null when mail is not
- * configured, so alerts are skipped instead of failing a scan.
+ * The account mail transport (the same one the sign-in link uses): useSend in
+ * production, the local outbox file in development. Null when mail cannot be
+ * sent, so alerts are skipped instead of failing a scan.
  */
 export function alertMailer(
   env: Record<string, string | undefined> = process.env,
+  site: SiteConfig = siteConfig(),
+  origin?: string,
 ): { origin: string; send: AlertMailer } | null {
-  const {
-    APP_ORIGIN,
-    NODE_ENV,
-    DATADEAL_MAIL_MODE,
-    DATADEAL_LOCAL_MAIL_FILE,
-    RESEND_API_KEY,
-    DATADEAL_MAIL_FROM,
-  } = env;
-  if (!APP_ORIGIN || !URL.canParse(APP_ORIGIN)) return null;
-  const origin = new URL(APP_ORIGIN);
-  if (origin.origin !== APP_ORIGIN) return null;
-  if (
-    DATADEAL_MAIL_MODE === "local" &&
-    NODE_ENV === "development" &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname) &&
-    DATADEAL_LOCAL_MAIL_FILE
-  ) {
-    const file = DATADEAL_LOCAL_MAIL_FILE;
-    return {
-      origin: origin.origin,
-      send: async (mail) => {
-        await writeFile(
-          file,
-          `To: ${mail.to}\nSubject: ${mail.subject}\n\n${mail.text}\n`,
-          { encoding: "utf8", mode: 0o600 },
-        );
-      },
-    };
-  }
-  if (
-    DATADEAL_MAIL_MODE !== "resend" ||
-    !RESEND_API_KEY ||
-    !DATADEAL_MAIL_FROM ||
-    (NODE_ENV === "production" && origin.protocol !== "https:")
-  )
-    return null;
+  const transport = mailer(env, site, origin);
+  if (!transport) return null;
+  if (transport.transport === "usesend") return transport;
+  const { file } = transport;
   return {
-    origin: origin.origin,
+    origin: transport.origin,
     send: async (mail) => {
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + RESEND_API_KEY,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: DATADEAL_MAIL_FROM,
-          to: [mail.to],
-          subject: mail.subject,
-          text: mail.text,
-          html: mail.html,
-        }),
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!response.ok) throw new Error("Alert email delivery failed");
+      await writeFile(
+        file,
+        `To: ${mail.to}\nSubject: ${mail.subject}\n\n${mail.text}\n`,
+        { encoding: "utf8", mode: 0o600 },
+      );
     },
   };
 }
-
-const escape = (value: string) =>
-  value.replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ]!,
-  );
 
 export function alertMessage(
   origin: string,

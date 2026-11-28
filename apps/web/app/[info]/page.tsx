@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { MethodologyPage } from "./methodology-page";
 import { PrivacyPage } from "./privacy-page";
+import { ImprintPage } from "./imprint-page";
 import { getPricing } from "@datadeal/config";
 import { PrivacySettingsLink } from "../../lib/ads/privacy-settings";
 import { AdvertisingFaq, AdvertisingPrivacyHelp } from "./advertising-faq";
@@ -49,6 +50,7 @@ export default async function InfoPage({
   const { info } = await params;
   if (info === "explore" || info === "history") redirect("/#recent-reports");
   if (info === "privacy") return <PrivacyPage />;
+  if (info === "imprint") return <ImprintPage />;
   if (!Object.hasOwn(pages, info)) notFound();
   if (info === "methodology") return <MethodologyPage />;
   const [title, summary] = pages[info as keyof typeof pages];

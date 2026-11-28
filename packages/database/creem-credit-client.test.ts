@@ -6,7 +6,6 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 function sandbox() {
-  vi.stubEnv("CREEM_MODE", "test");
   vi.stubEnv("CREEM_API_KEY", "sandbox-fixture");
   const fetcher = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", fetcher);

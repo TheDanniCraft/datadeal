@@ -18,11 +18,8 @@ afterEach(() => {
 it("uses the current session's customer and returns only a private provider link", async () => {
   for (const [key, value] of Object.entries({
     APP_ORIGIN: "https://datadeal.app",
-    CREEM_MODE: "test",
     CREEM_API_KEY: "test",
     CREEM_WEBHOOK_SECRET: "test",
-    CREEM_MONTHLY_PRODUCT: "",
-    CREEM_YEARLY_PRODUCT: "",
   }))
     vi.stubEnv(key, value);
   mocks.getSession.mockResolvedValue({ user: { id: "self" } });

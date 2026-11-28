@@ -1,3 +1,4 @@
+import { siteConfig } from "@datadeal/config";
 import { createHash } from "node:crypto";
 import {
   accountBalance,
@@ -22,7 +23,7 @@ export class CreemCreditError extends Error {
 
 export function creemCreditsClient() {
   const key = process.env.CREEM_API_KEY;
-  if (process.env.CREEM_MODE !== "test" || !key) return null;
+  if (siteConfig().creem.mode !== "test" || !key) return null;
   const api = "https://test-api.creem.io/v1/customer-credits/";
   const request = async (path: string, body?: object): Promise<unknown> => {
     const result = await fetch(api + path, {

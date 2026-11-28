@@ -7,7 +7,6 @@ afterEach(() => {
 });
 
 function provider(...replies: (string | number | object)[]) {
-  vi.stubEnv("CREEM_MODE", "test");
   vi.stubEnv("CREEM_API_KEY", "test");
   vi.stubEnv("CREEM_WEBHOOK_SECRET", "secret");
   const call = vi.fn<typeof fetch>().mockImplementation(async () => {

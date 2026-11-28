@@ -11,7 +11,6 @@ import {
 
 const url = process.env.DATADEAL_TEST_DATABASE_URL;
 it("validates the provider receipt before completing event delivery", async () => {
-  vi.stubEnv("CREEM_MODE", "test");
   vi.stubEnv("CREEM_API_KEY", "unit-test-only");
   const event = {
     name: "datadeal_scan_requested",
@@ -60,7 +59,6 @@ it("submits one native count event with the accepted timestamp and no domain dat
       Response.json({ accepted: 1, event_ids: ["unique"] }, { status: 202 }),
     )
     .mockResolvedValueOnce(new Response(null, { status: 422 }));
-  vi.stubEnv("CREEM_MODE", "test");
   vi.stubEnv("CREEM_API_KEY", "unit-test-only");
   vi.stubGlobal("fetch", post);
   const event = {
@@ -76,7 +74,7 @@ it("submits one native count event with the accepted timestamp and no domain dat
     );
     expect(JSON.parse(post.mock.calls[0][1].body)).toEqual({ events: [event] });
     await expect(sendCreemUsageEvent(event)).rejects.toThrow();
-    vi.stubEnv("CREEM_MODE", "live");
+    vi.stubEnv("NODE_ENV", "production");
     await expect(sendCreemUsageEvent(event)).rejects.toThrow();
     expect(post).toHaveBeenCalledTimes(2);
   } finally {

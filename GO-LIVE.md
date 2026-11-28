@@ -16,18 +16,32 @@ account and hosting steps.
 Deploy `compose.yaml` from `TheDanniCraft/datadeal` (`master`). Build secret:
 `HEROUI_AUTH_TOKEN` (HeroUI Pro installer).
 
-Required environment:
+Settings that are not secret (origin, points, AdSense, Creem mode and product
+ids, Umami, mail sender and transport, Claude model, worker limits, operator
+and legal details, trusted client IP header `CF-Connecting-IP`) are committed
+in `packages/config/site.ts` under the **production** profile. Change them
+there and redeploy; they are not environment variables.
 
-| Variable                                                     | Value                                |
-| ------------------------------------------------------------ | ------------------------------------ |
-| `APP_ORIGIN`                                                 | `https://datadeal.app`               |
-| `BETTER_AUTH_SECRET`                                         | 32+ random characters                |
-| `DATADEAL_SCAN_LIMIT_SECRET`                                 | 32+ random characters                |
-| `DATADEAL_DB_PASSWORD` / `DATADEAL_DB_ADMIN_PASSWORD`        | strong, different                    |
-| `ANTHROPIC_API_KEY`                                          | Claude API key (worker)              |
-| `DATADEAL_MAIL_MODE`, `DATADEAL_MAIL_FROM`, `RESEND_API_KEY` | sign-in links and watch alert emails |
-| `DATADEAL_OPERATOR_NAME`, `DATADEAL_PRIVACY_EMAIL`           | legal pages                          |
-| `DATADEAL_TRUSTED_CLIENT_IP_HEADER`                          | `CF-Connecting-IP` behind Cloudflare |
+Environment (secrets only):
+
+| Variable                                              | Value                                         |
+| ----------------------------------------------------- | --------------------------------------------- |
+| `BETTER_AUTH_SECRET`                                  | 32+ random characters                         |
+| `DATADEAL_SCAN_LIMIT_SECRET`                          | 32+ random characters                         |
+| `DATADEAL_DB_PASSWORD` / `DATADEAL_DB_ADMIN_PASSWORD` | strong, different                             |
+| `USESEND_API_KEY`                                     | useSend API key (sign-in links, watch alerts) |
+| `ANTHROPIC_API_KEY`                                   | Claude API key (worker; optional, see below)  |
+| `CREEM_API_KEY`, `CREEM_WEBHOOK_SECRET`               | live Creem credentials                        |
+
+Without `ANTHROPIC_API_KEY` the worker starts, logs
+`{"event":"scans_paused","reason":"no_api_key"}` and keeps pruning expired
+data, but claims no scans and starts no watch or monitor rechecks. Requested
+scans stay queued and run once the key is set.
+
+Mail goes through the self-hosted useSend at
+`https://newsletter.cloud.thedannicraft.de` (Amazon SES) from
+`DataDeal <noreply@datadeal.app>`. Verify `datadeal.app` as a sending domain
+in useSend/SES first.
 
 Billing (Creem, **live** mode):
 
@@ -37,18 +51,18 @@ Billing (Creem, **live** mode):
       abandoned-cart emails off).
 - [ ] Live webhook → `https://datadeal.app/api/v1/billing/creem` with
       `checkout.completed`, `refund.created` and the `subscription.*` events.
-- [ ] `CREEM_MODE=live`, `CREEM_API_KEY`, `CREEM_WEBHOOK_SECRET`,
-      `CREEM_MONTHLY_PRODUCT`, `CREEM_YEARLY_PRODUCT`,
-      `CREEM_POINT_PACKS=10000:500:<id>,25000:1100:<id>,50000:2000:<id>`.
+- [ ] Put the live product ids into `siteProfiles.production.creem` in
+      `packages/config/site.ts` (`monthlyProduct`, `yearlyProduct` and each
+      `pointPacks[].product`). Until then checkout and point packs are simply
+      unavailable.
 
-Features:
+Features (production profile): points on, sample ads off, Developer API off,
+Umami website `eeb2ddca-3ee8-4c41-aac9-db53f26b57da` proxied through
+`/insights/*`. Set `extensionUrl` once the extension is in the stores.
 
-- `DATADEAL_POINTS=true` turns on points (balance, buying packs, unlocks,
-  watching, skipping the queue). Earning points with ads stays off until
-  rewarded ads exist (see 4).
-- `DATADEAL_DEVELOPER_API_PREVIEW=true` opens the paid API (optional).
-- `DATADEAL_UMAMI_ORIGIN`, `DATADEAL_UMAMI_WEBSITE_ID` for cookieless analytics.
-- `DATADEAL_EXTENSION_URL` once the extension is in the stores.
+Legal: `/imprint` (§ 5 DDG) and the controller block on `/privacy` read the
+`operator` details in `packages/config/site.ts`; `/privacy#cookies` lists the
+cookies. Footer links: Privacy, Cookies, Terms, Imprint.
 
 ## 3. Google AdSense
 
@@ -62,13 +76,15 @@ Features:
   - publish it once the site is live.
 - [ ] Optionally publish the US state regulations message.
 - [ ] After approval: create two display ad units (responsive banner, vertical
-      rail) and set `DATADEAL_ADSENSE=true`,
-      `DATADEAL_ADSENSE_SLOT_BANNER=<id>`, `DATADEAL_ADSENSE_SLOT_RAIL=<id>`.
-      Leave Auto ads off.
+      rail) and put their ids into `siteProfiles.production.adsense.slots`
+      (`banner`, `rail`) in `packages/config/site.ts`. The AdSense tag and
+      consent message already load in production. Leave Auto ads off.
 
 How consent works: the AdSense tag loads Google's certified consent message
 (IAB TCF) for non-Pro visitors; "Privacy settings" in the footer reopens it.
-Pro visitors load no Google script. Umami is cookieless and skips GPC/DNT.
+Pro visitors load no Google script. Umami is cookieless, runs first-party
+(`/insights/script.js`, `/insights/api/send`) without recorder or heatmaps,
+and skips GPC/DNT.
 
 ## 4. Later
 

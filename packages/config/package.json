@@ -2,7 +2,10 @@
   "type": "module",
   "name": "@datadeal/config",
   "dependencies": {},
-  "exports": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./test-support": "./test-support.ts"
+  },
   "private": true,
   "scripts": {
     "typecheck": "tsc"

@@ -6,28 +6,22 @@ import {
   purchasablePointPacks,
 } from "./point-packs";
 import { pointsEnabled } from "./local-reward";
+import {
+  resetSiteConfig,
+  setCreemProducts,
+} from "@datadeal/config/test-support";
 vi.mock("./local-reward", () => ({ pointsEnabled: vi.fn() }));
 
 afterEach(() => {
+  resetSiteConfig();
   vi.unstubAllEnvs();
   vi.resetAllMocks();
 });
 
-function sandbox(env: Record<string, string>) {
-  for (const [key, value] of Object.entries({
-    CREEM_MODE: "test",
-    CREEM_API_KEY: "test-key",
-    CREEM_WEBHOOK_SECRET: "secret",
-    CREEM_MONTHLY_PRODUCT: "prod_month",
-    CREEM_YEARLY_PRODUCT: "prod_year",
-    CREEM_POINT_PACKS: "",
-    CREEM_CREDIT_PACK_PRODUCT: "",
-    CREEM_CREDIT_PACK_CREDITS: "",
-    CREEM_CREDIT_PACK_PRICE_CENTS: "",
-    APP_ORIGIN: "http://localhost:3000",
-    ...env,
-  }))
-    vi.stubEnv(key, value);
+function sandbox(packs: string) {
+  vi.stubEnv("CREEM_API_KEY", "test-key");
+  vi.stubEnv("CREEM_WEBHOOK_SECRET", "secret");
+  setCreemProducts({ monthly: "prod_month", yearly: "prod_year", packs });
 }
 
 it("parses packs sorted by points and tolerates spacing", () => {
@@ -57,43 +51,43 @@ it.each([
   expect(parsePointPacks(value)).toBeNull();
 });
 
-it("derives one pack from the earlier credit pack only when no point packs are set", () => {
-  sandbox({
-    CREEM_CREDIT_PACK_PRODUCT: "prod_credit",
-    CREEM_CREDIT_PACK_CREDITS: "100",
-    CREEM_CREDIT_PACK_PRICE_CENTS: "500",
-  });
+it("sells the configured packs and withholds all of them when one lacks a product", () => {
+  sandbox("25000:1100:prod_m,10000:500:prod_s");
   expect(pointPackConfig()?.packs).toEqual([
-    { points: 10000, price: 500, product: "prod_credit" },
-  ]);
-  vi.stubEnv("CREEM_POINT_PACKS", "25000:1100:prod_m");
-  expect(pointPackConfig()?.packs).toEqual([
+    { points: 10000, price: 500, product: "prod_s" },
     { points: 25000, price: 1100, product: "prod_m" },
   ]);
-  // A malformed list never falls back to the old pack.
-  vi.stubEnv("CREEM_POINT_PACKS", "25000:1100");
+  // Production sells the three live packs.
+  vi.stubEnv("NODE_ENV", "production");
+  resetSiteConfig();
+  expect(pointPackConfig()?.packs.map((pack) => pack.points)).toEqual([
+    10000, 25000, 50000,
+  ]);
+  vi.unstubAllEnvs();
+  sandbox("25000:1100");
+  expect(pointPackConfig()).toBeNull();
+  // Without the Creem API key nothing is sold.
+  sandbox("10000:500:prod_s");
+  vi.stubEnv("CREEM_API_KEY", "");
   expect(pointPackConfig()).toBeNull();
 });
 
 it("sells packs in either Creem mode while points are on, never a Pro product", () => {
-  sandbox({ CREEM_POINT_PACKS: "10000:500:prod_s" });
+  sandbox("10000:500:prod_s");
   vi.mocked(pointsEnabled).mockReturnValue(true);
   expect(purchasablePointPacks()?.packs).toHaveLength(1);
   vi.mocked(pointsEnabled).mockReturnValue(false);
   expect(purchasablePointPacks()).toBeNull();
   vi.mocked(pointsEnabled).mockReturnValue(true);
-  // A deployed origin and live mode both sell packs now.
-  vi.stubEnv("APP_ORIGIN", "https://datadeal.example");
-  vi.stubEnv("CREEM_MODE", "live");
+  // The production profile sells packs in live mode once products exist.
+  vi.stubEnv("NODE_ENV", "production");
   expect(purchasablePointPacks()).toMatchObject({
     mode: "live",
     api: "https://api.creem.io",
     packs: [{ points: 10000, price: 500, product: "prod_s" }],
   });
-  vi.stubEnv("CREEM_MODE", "unknown");
-  expect(purchasablePointPacks()).toBeNull();
-  vi.stubEnv("CREEM_MODE", "test");
-  vi.stubEnv("CREEM_POINT_PACKS", "10000:500:prod_s,25000:1100:prod_year");
+  vi.stubEnv("NODE_ENV", "test");
+  sandbox("10000:500:prod_s,25000:1100:prod_year");
   expect(purchasablePointPacks()).toBeNull();
 });
 

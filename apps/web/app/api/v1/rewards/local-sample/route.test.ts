@@ -5,6 +5,10 @@ import {
   localRewardHolder,
 } from "../../../../../lib/local-reward";
 import { POST } from "./route";
+import {
+  changeSiteConfig,
+  resetSiteConfig,
+} from "@datadeal/config/test-support";
 
 const lookup = vi.hoisted(() => vi.fn(async () => false));
 vi.mock("../../../../../lib/reports", () => ({
@@ -12,6 +16,7 @@ vi.mock("../../../../../lib/reports", () => ({
 }));
 vi.mock("../../../../../lib/auth", () => ({ auth: null }));
 afterEach(() => {
+  resetSiteConfig();
   vi.unstubAllEnvs();
   vi.clearAllMocks();
 });
@@ -20,7 +25,6 @@ it("requires enabled sample inventory for new completions and preserves an exist
   vi.stubEnv("NODE_ENV", "development");
   vi.stubEnv("DATABASE_URL", "postgres://localhost/example");
   vi.stubEnv("BETTER_AUTH_SECRET", "s".repeat(40));
-  vi.stubEnv("DATADEAL_LOCAL_SAMPLE_ADS", "true");
   const completionId = randomUUID(),
     scanId = randomUUID();
   const value = createLocalRewardHolder(completionId);
@@ -35,13 +39,13 @@ it("requires enabled sample inventory for new completions and preserves an exist
         body: JSON.stringify({ host: "example.com", completionId, scanId }),
       }),
     );
-  for (const setting of ["false", undefined]) {
-    vi.stubEnv("DATADEAL_LOCAL_SAMPLE_ADS", setting);
-    expect((await submit()).status).toBe(404);
-    expect(lookup).not.toHaveBeenCalled();
-    expect(localRewardHolder(scanId, value)).toEqual(holder);
-  }
-  vi.stubEnv("DATADEAL_LOCAL_SAMPLE_ADS", "true");
+  changeSiteConfig("development", (config) => {
+    config.points.localSampleAds = false;
+  });
+  expect((await submit()).status).toBe(404);
+  expect(lookup).not.toHaveBeenCalled();
+  expect(localRewardHolder(scanId, value)).toEqual(holder);
+  resetSiteConfig();
   await submit();
   expect(lookup).toHaveBeenCalledExactlyOnceWith(completionId);
   vi.clearAllMocks();

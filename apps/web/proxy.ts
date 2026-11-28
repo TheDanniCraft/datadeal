@@ -1,7 +1,8 @@
+import { appOrigin } from "@datadeal/config";
 import { NextResponse, type NextRequest } from "next/server";
 
 export function proxy(request: NextRequest) {
-  const origin = process.env.APP_ORIGIN;
+  const origin = appOrigin();
   if (
     process.env.NODE_ENV !== "development" ||
     !origin ||

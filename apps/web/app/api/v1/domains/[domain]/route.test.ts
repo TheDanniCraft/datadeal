@@ -11,7 +11,8 @@ const { database, lookup } = vi.hoisted(() => ({
 vi.mock("../../../../../lib/reports", () => ({ database, lookup }));
 vi.mock("../../../../../lib/auth", () => ({ auth: null }));
 
-const origin = "https://datadeal.example";
+// The production origin, also passed to the development profile.
+const origin = "https://datadeal.app";
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -31,7 +32,6 @@ const requestScan = (headers: Record<string, string> = {}) =>
 
 it("keeps production guest scans out of the queue without a trusted client IP", async () => {
   vi.stubEnv("NODE_ENV", "production");
-  vi.stubEnv("DATADEAL_TRUSTED_CLIENT_IP_HEADER", "x-datadeal-client-ip");
   vi.stubEnv("DATADEAL_SCAN_LIMIT_SECRET", "s".repeat(32));
   const response = await requestScan();
   expect(response.status).toBe(503);
@@ -40,10 +40,9 @@ it("keeps production guest scans out of the queue without a trusted client IP", 
 
 it("uses separate hourly and daily limits for a verified production guest", async () => {
   vi.stubEnv("NODE_ENV", "production");
-  vi.stubEnv("DATADEAL_TRUSTED_CLIENT_IP_HEADER", "x-datadeal-client-ip");
   vi.stubEnv("DATADEAL_SCAN_LIMIT_SECRET", "s".repeat(32));
   database.requestScan.mockResolvedValue({ code: "accepted", id: "queued" });
-  const response = await requestScan({ "x-datadeal-client-ip": "192.0.2.1" });
+  const response = await requestScan({ "CF-Connecting-IP": "192.0.2.1" });
   expect(response.status).toBe(202);
   expect(database.requestScan).toHaveBeenCalledWith(
     "example.com",

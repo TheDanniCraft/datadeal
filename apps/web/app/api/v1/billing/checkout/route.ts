@@ -1,3 +1,4 @@
+import { appOrigin } from "@datadeal/config";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { auth } from "../../../../../lib/auth";
@@ -48,7 +49,7 @@ function allowedCheckoutUrl(value: string, mode: string, product: string) {
 }
 
 export async function POST(request: Request) {
-  const origin = process.env.APP_ORIGIN;
+  const origin = appOrigin();
   if (!origin || !auth || !database)
     return Response.json({ error: "Checkout unavailable" }, { status: 503 });
   if (request.headers.get("origin") !== origin)

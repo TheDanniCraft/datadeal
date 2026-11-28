@@ -1,3 +1,5 @@
+import { siteConfig } from "@datadeal/config";
+
 // Public seller identifier supplied by the DataDeal publisher in AdSense.
 export const adsensePublisher = "pub-6207651722352023";
 export const adsenseClient = `ca-${adsensePublisher}`;
@@ -6,24 +8,25 @@ export const adsenseScriptUrl = `https://pagead2.googlesyndication.com/pagead/js
 
 export const adsenseScriptId = "datadeal-adsense";
 
-/** AdSense is opt-in so local development stays free of Google requests. */
+/** Off in development so local work stays free of Google requests. */
 export function adsenseEnabled() {
-  return process.env.DATADEAL_ADSENSE === "true";
+  return siteConfig().adsense.enabled;
 }
 
-function slot(value: string | undefined) {
+function slot(value: string | null) {
   const id = value?.trim();
   return id && /^[0-9]{5,20}$/.test(id) ? id : undefined;
 }
 
 export type AdSenseSlots = { banner?: string; rail?: string };
 
-/** Ad unit ids from AdSense. A placement without one renders nothing. */
+/** Ad unit ids from the site config. A placement without one renders nothing. */
 export function adsenseSlots(): AdSenseSlots | undefined {
   if (!adsenseEnabled()) return;
+  const configured = siteConfig().adsense.slots;
   const slots = {
-    banner: slot(process.env.DATADEAL_ADSENSE_SLOT_BANNER),
-    rail: slot(process.env.DATADEAL_ADSENSE_SLOT_RAIL),
+    banner: slot(configured.banner),
+    rail: slot(configured.rail),
   };
   return slots.banner || slots.rail ? slots : undefined;
 }

@@ -67,6 +67,7 @@ import { pointRefreshStorage, refundPointRefresh } from "./point-refresh";
 import { watchlistAlerts } from "./watchlist-alerts";
 import { sendScanAlerts, type AlertMailer } from "./alert-mail";
 export { alertMailer, alertMessage, type AlertMailer } from "./alert-mail";
+export { escapeHtml, mailer, type Mailer, type OutgoingMail } from "./mail";
 
 export type { ApiTokenRecord } from "./api-tokens";
 export type { ScanStage } from "@datadeal/contracts";

@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { checkoutBinding, signature } from "../../../../../lib/billing";
 import { POST } from "./route";
+import {
+  resetSiteConfig,
+  setCreemProducts,
+} from "@datadeal/config/test-support";
 
 const { applyBillingEvent, completeProCheckout } = vi.hoisted(() => ({
   applyBillingEvent: vi.fn(),
@@ -17,11 +21,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("CREEM_API_KEY", "placeholder-test-key");
   vi.stubEnv("CREEM_WEBHOOK_SECRET", secret);
-  vi.stubEnv("CREEM_MONTHLY_PRODUCT", "monthly");
-  vi.stubEnv("CREEM_YEARLY_PRODUCT", "yearly");
-  vi.stubEnv("CREEM_MODE", "test");
+  setCreemProducts({ monthly: "monthly", yearly: "yearly" });
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  resetSiteConfig();
+  vi.unstubAllEnvs();
+});
 
 it("links a signed completed Pro checkout once to the issued request without granting access itself", async () => {
   const requestId = "c14a2e16-f39a-49bc-be19-d10b600d44e5";
@@ -126,8 +131,7 @@ it("passes a signed, account-bound test event to entitlement processing", async 
 it.each([true, false])(
   "processes subscriptions after both checkout products rotate (bound = %s)",
   async (bound) => {
-    vi.stubEnv("CREEM_MONTHLY_PRODUCT", "");
-    vi.stubEnv("CREEM_YEARLY_PRODUCT", "");
+    setCreemProducts({});
     const body = JSON.stringify({
       id: "event-rotation",
       eventType: "subscription.paid",

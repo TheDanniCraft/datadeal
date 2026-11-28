@@ -4,6 +4,7 @@
   "dependencies": {
     "postgres": "^3",
     "drizzle-orm": "0.45.4",
+    "@datadeal/config": "workspace:*",
     "@datadeal/contracts": "workspace:*",
     "@datadeal/scoring": "workspace:*"
   },

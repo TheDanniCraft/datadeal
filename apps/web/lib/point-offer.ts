@@ -1,3 +1,4 @@
+import { appOrigin } from "@datadeal/config";
 import { randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
@@ -41,7 +42,7 @@ export function localPointsRequest(request: Request) {
 export function pointsRequest(request: Request) {
   if (!pointsEnabled()) return 404;
   if (localPointsEnabled()) return localPointsRequest(request);
-  const configured = process.env.APP_ORIGIN;
+  const configured = appOrigin();
   const origin = request.headers.get("origin");
   if (!configured || !URL.canParse(configured)) return 404;
   if (!origin || origin !== new URL(configured).origin) return 403;

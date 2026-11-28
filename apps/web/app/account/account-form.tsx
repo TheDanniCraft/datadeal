@@ -83,8 +83,8 @@ export function AccountForm({
             {localOutbox && notice.includes("local outbox") && (
               <Alert.Description className="wrap-anywhere">
                 Open <code>{localOutbox}</code> on this computer, then open the
-                link inside. Find its path in the web server environment under{" "}
-                <code>DATADEAL_LOCAL_MAIL_FILE</code>.
+                link inside. It is in the web server&rsquo;s working directory
+                unless <code>DATADEAL_LOCAL_MAIL_FILE</code> points elsewhere.
               </Alert.Description>
             )}
           </Alert.Content>

@@ -6,6 +6,7 @@ import {
   creditPackBinding,
   signature,
 } from "../apps/web/lib/billing";
+import { siteConfig } from "../packages/config";
 
 const outbox = process.env.DATADEAL_AUTH_TEST_MAIL_FILE;
 const watchDomain = process.env.DATADEAL_WATCH_TEST_DOMAIN;
@@ -89,8 +90,8 @@ test("creates, rotates, and revokes an account API token without resurfacing sec
       !body.includes(replacement) &&
       !body.includes('"hash"'),
   ).toBe(true);
-  // Scan tokens need points on (DATADEAL_POINTS or local sample ads).
-  if (process.env.DATADEAL_POINTS === "true") {
+  // Scan tokens need points on (site config).
+  if (siteConfig().points.enabled) {
     await page.getByLabel("Token name").fill("Scan requester");
     await page.getByRole("button", { name: "Create scan token" }).click();
     await expect(reveal).toBeVisible();

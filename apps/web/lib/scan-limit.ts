@@ -1,11 +1,12 @@
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
+import { siteConfig } from "@datadeal/config";
 
 export function scanClientKey(
   request: Request,
   window: "hour" | "day" = "hour",
 ) {
-  const header = process.env.DATADEAL_TRUSTED_CLIENT_IP_HEADER;
+  const header = siteConfig().trustedClientIpHeader;
   const secret = process.env.DATADEAL_SCAN_LIMIT_SECRET;
   if (
     !header ||

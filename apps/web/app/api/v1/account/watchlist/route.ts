@@ -1,3 +1,4 @@
+import { appOrigin } from "@datadeal/config";
 import { domain } from "@datadeal/contracts";
 import { z } from "zod";
 import { auth } from "../../../../../lib/auth";
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
 }
 
 async function change(request: Request, operation: "save" | "remove") {
-  if (request.headers.get("origin") !== process.env.APP_ORIGIN) {
+  if (request.headers.get("origin") !== appOrigin()) {
     return Response.json(
       { error: "Invalid origin" },
       { status: 403, headers: privateHeaders },

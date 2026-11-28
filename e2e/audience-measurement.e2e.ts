@@ -1,50 +1,72 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type BrowserContext } from "@playwright/test";
+import { siteConfig, umamiPaths } from "../packages/config";
 
-const origin = process.env.DATADEAL_UMAMI_ORIGIN;
-const website = process.env.DATADEAL_UMAMI_WEBSITE_ID;
-test.skip(
-  !origin || !website,
-  "Requires a test server configured with a dedicated Umami origin and website ID.",
-);
+const website = siteConfig().umami?.websiteId;
+test.skip(!website, "Requires a site profile with Umami configured.");
 
-test("counts public page types without a consent prompt and skips GPC visitors", async ({
+/**
+ * Serves a stand-in for Umami's tracker on the first-party path, so the test
+ * checks what DataDeal asks the tracker to send without reaching Umami.
+ */
+async function fakeUmami(context: BrowserContext) {
+  const requests: {
+    path: string;
+    body: unknown;
+    cookie?: string;
+  }[] = [];
+  const scripts: string[] = [];
+  await context.route("**" + umamiPaths.script, async (route) => {
+    scripts.push(route.request().url());
+    await route.fulfill({
+      contentType: "application/javascript",
+      body: `(() => {
+        const script = document.currentScript;
+        const host = script.dataset.hostUrl;
+        const defaults = () => ({
+          website: script.dataset.websiteId,
+          hostname: location.hostname,
+          language: "en-US",
+          screen: "1280x720",
+          title: document.title,
+          url: location.pathname + location.search,
+          referrer: document.referrer,
+        });
+        window.umami = {
+          track: (make) => fetch(host + "/api/send", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ type: "event", payload: make(defaults()) }),
+            credentials: "omit",
+          }),
+        };
+      })();`,
+    });
+  });
+  await context.route("**" + umamiPaths.send, async (route) => {
+    const request = route.request();
+    const headers = await request.allHeaders();
+    requests.push({
+      path: new URL(request.url()).pathname,
+      body: request.postDataJSON(),
+      cookie: headers.cookie,
+    });
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: "{}",
+    });
+  });
+  return { requests, scripts };
+}
+
+test("counts public page types first-party without a consent prompt and skips GPC visitors", async ({
   page,
   context,
   browser,
   baseURL,
 }) => {
   test.setTimeout(60_000);
-  const requests: {
-    path: string;
-    body: unknown;
-    cookie?: string;
-    referer?: string;
-  }[] = [];
-  await context.addCookies([
-    { name: "measurement-test-cookie", value: "unused", url: origin! },
-  ]);
-  await context.route(new URL(origin!).origin + "/**", async (route) => {
-    const request = route.request();
-    const headers = await request.allHeaders();
-    if (request.method() !== "OPTIONS") {
-      requests.push({
-        path: new URL(request.url()).pathname,
-        body: request.postDataJSON(),
-        cookie: headers.cookie,
-        referer: headers.referer,
-      });
-    }
-    await route.fulfill({
-      status: 200,
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "POST,OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type",
-      },
-      contentType: "application/json",
-      body: "{}",
-    });
-  });
+  const { requests, scripts } = await fakeUmami(context);
   await page.goto(
     "/report/private-lookup.example?email=private%40example.org#evidence-1",
   );
@@ -68,17 +90,27 @@ test("counts public page types without a consent prompt and skips GPC visitors",
     .getByRole("link", { name: "Privacy", exact: true })
     .click();
   await expect.poll(() => requests.length).toBe(4);
+  const hostname = new URL(page.url()).hostname;
   expect(requests).toEqual(
     ["/report", "/developers", "/terms", "/privacy"].map((url) => ({
-      path: "/api/send",
+      path: umamiPaths.send,
       body: {
         type: "event",
-        payload: { website, hostname: new URL(page.url()).hostname, url },
+        payload: {
+          website,
+          hostname,
+          language: "en-US",
+          screen: "1280x720",
+          url,
+        },
       },
       cookie: undefined,
-      referer: undefined,
     })),
   );
+  // The tracker is loaded from our own origin, once.
+  expect(scripts.map((url) => new URL(url).origin)).toEqual([
+    new URL(baseURL!).origin,
+  ]);
 
   // Global Privacy Control opts the browser out of counting.
   const signaled = await browser.newContext({
@@ -86,11 +118,7 @@ test("counts public page types without a consent prompt and skips GPC visitors",
     extraHTTPHeaders: { "Sec-GPC": "1" },
   });
   try {
-    let gpcRequests = 0;
-    await signaled.route(new URL(origin!).origin + "/**", (route) => {
-      gpcRequests++;
-      return route.fulfill({ status: 200, body: "{}" });
-    });
+    const gpc = await fakeUmami(signaled);
     await signaled.addInitScript(() =>
       Object.defineProperty(navigator, "globalPrivacyControl", { value: true }),
     );
@@ -98,7 +126,8 @@ test("counts public page types without a consent prompt and skips GPC visitors",
     await gpcPage.goto("/developers");
     await gpcPage.locator("footer").waitFor();
     await gpcPage.waitForTimeout(1000);
-    expect(gpcRequests).toBe(0);
+    expect(gpc.scripts).toEqual([]);
+    expect(gpc.requests).toEqual([]);
   } finally {
     await signaled.close();
   }
