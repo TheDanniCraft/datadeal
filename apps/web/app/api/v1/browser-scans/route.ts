@@ -1,24 +1,8 @@
-import { appOrigin } from "@datadeal/config";
 import { headers } from "next/headers";
 import { browserScanUpload } from "@datadeal/contracts/browser-scan";
 import { database } from "../../../../lib/reports";
 import { auth } from "../../../../lib/auth";
-
-/** Same-origin only: the extension uploads through its bridge on our pages. */
-function sameOrigin(request: Request) {
-  const incoming = new URL(request.url);
-  const configured = new URL(appOrigin());
-  const origin = request.headers.get("origin");
-  const loopback = (host: string) =>
-    ["localhost", "127.0.0.1", "[::1]"].includes(host);
-  return (
-    origin === configured.origin ||
-    (process.env.NODE_ENV === "development" &&
-      origin === incoming.origin &&
-      loopback(incoming.hostname) &&
-      loopback(configured.hostname))
-  );
-}
+import { sameOrigin, singleBrowserScan } from "../../../../lib/same-origin";
 
 /**
  * A scan measured in a visitor's private browser window, for a site that
@@ -36,14 +20,10 @@ export async function POST(request: Request) {
   );
   if (!parsed.success)
     return Response.json({ code: "invalid" }, { status: 400 });
-  // Locally one upload is enough to see the whole flow.
-  const single =
-    process.env.NODE_ENV !== "production" &&
-    process.env.DATADEAL_BROWSER_SCAN_SINGLE === "true";
   const result = await database.submitBrowserScan(
     session.user.id,
     parsed.data,
-    single,
+    singleBrowserScan(),
   );
   return Response.json(result, {
     status: result.status === "duplicate" ? 409 : 202,

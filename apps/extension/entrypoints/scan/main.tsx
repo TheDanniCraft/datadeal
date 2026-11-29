@@ -1,12 +1,20 @@
-import { Button } from "@heroui/react";
+import "../../lib/zod-setup";
+import { Alert, Button, Label, ProgressBar, Spinner } from "@heroui/react";
 import { createRoot } from "react-dom/client";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { browser } from "wxt/browser";
 import { siteDomain } from "@datadeal/contracts";
 import {
   browserScanPermissions,
-  otherPrivateWindows,
+  containersAvailable,
   runBrowserScan,
+  scanFailures,
   type ScanProgress,
 } from "../../lib/browser-scan";
 import "./style.css";
@@ -14,12 +22,24 @@ import "./style.css";
 const params = new URLSearchParams(location.search);
 const domain = siteDomain.safeParse(params.get("domain")).data;
 const returnTab = Number(params.get("tab"));
+// Work mode: started by the DataDeal work page, one job after another.
+const work = params.get("work") === "1";
+
+/** Tells the work page that this job produced no upload, and why. */
+async function reportProblem(problem: "blocked" | "unavailable" | "setup") {
+  await browser.tabs
+    .sendMessage(returnTab, {
+      type: "datadeal-browser-scan-result",
+      problem,
+      detail: scanFailures.join(" · ") || undefined,
+    })
+    .catch(() => {});
+}
 
 type Stage =
   | { kind: "checking" }
   | { kind: "permissions" }
   | { kind: "private" }
-  | { kind: "close-private"; count: number }
   | { kind: "ready" }
   | { kind: "scanning"; progress: ScanProgress }
   | { kind: "sent" }
@@ -45,12 +65,24 @@ function App() {
   const check = useCallback(async () => {
     if (!(await browser.permissions.contains(browserScanPermissions)))
       return setStage({ kind: "permissions" });
-    if (!(await browser.extension.isAllowedIncognitoAccess()))
-      return setStage({ kind: "private" });
-    const open = await otherPrivateWindows();
-    if (open) return setStage({ kind: "close-private", count: open });
+    // Containers keep each visit apart; only without them does the scan need
+    // a private window of its own.
+    if (!(await containersAvailable())) {
+      if (!(await browser.extension.isAllowedIncognitoAccess()))
+        return setStage({ kind: "private" });
+    }
     setStage({ kind: "ready" });
   }, []);
+  // In work mode a setup step needs the person: show this tab and pause.
+  useEffect(() => {
+    if (work && ["permissions", "private"].includes(stage.kind)) {
+      void reportProblem("setup");
+      void browser.tabs.getCurrent().then((tab) => {
+        if (tab?.id !== undefined)
+          void browser.tabs.update(tab.id, { active: true });
+      });
+    }
+  }, [stage.kind]);
   useEffect(() => {
     void check();
   }, [check]);
@@ -58,25 +90,37 @@ function App() {
   const start = async () => {
     if (!domain) return;
     try {
-      const upload = await runBrowserScan(domain, (progress) =>
-        setStage({ kind: "scanning", progress }),
+      const upload = await runBrowserScan(
+        domain,
+        (progress) => setStage({ kind: "scanning", progress }),
+        { keepWindow: work },
       );
       const { blocked, ...result } = upload;
-      if (!result.visits.length)
+      if (!result.visits.length) {
+        if (work) {
+          await reportProblem(blocked ? "blocked" : "unavailable");
+          return window.close();
+        }
         return setStage({
           kind: "failed",
           message: blocked
             ? `${domain} showed this browser a bot check as well, so there is nothing to measure. Try again later or from another browser.`
             : `${domain} did not load in the private window. Try again in a moment.`,
         });
+      }
       await browser.tabs.sendMessage(returnTab, {
         type: "datadeal-browser-scan-result",
         upload: result,
       });
       setStage({ kind: "sent" });
+      if (work) return window.close();
       await browser.tabs.update(returnTab, { active: true }).catch(() => {});
       setTimeout(() => window.close(), 1500);
     } catch {
+      if (work) {
+        await reportProblem("unavailable");
+        return window.close();
+      }
       setStage({
         kind: "failed",
         message:
@@ -85,11 +129,25 @@ function App() {
     }
   };
 
+  // Work mode starts on its own once the browser is ready.
+  const started = useRef(false);
+  useEffect(() => {
+    if (work && stage.kind === "ready" && !started.current) {
+      started.current = true;
+      void start();
+    }
+  });
+
   if (!domain)
     return <Shell title="Nothing to scan">This link is missing a site.</Shell>;
   return (
     <Shell title={`Scan ${domain} from your browser`}>
-      {stage.kind === "checking" && <p>Checking your browser…</p>}
+      {stage.kind === "checking" && (
+        <div className="flex items-center gap-2">
+          <Spinner size="sm" aria-hidden />
+          <p className="m-0">Checking your browser…</p>
+        </div>
+      )}
       {stage.kind === "permissions" && (
         <>
           <p>
@@ -109,49 +167,39 @@ function App() {
         </>
       )}
       {stage.kind === "private" && (
-        <>
-          <p>
-            The scan runs in a private window so it starts clean and never
-            touches your own logins. Browsers only let you switch this on
-            yourself:
-          </p>
-          <ol className="list-decimal space-y-1 ps-5">
-            <li>Open the DataDeal extension&apos;s details page.</li>
-            <li>
-              Turn on <strong>Allow in Incognito</strong> (Chrome, Edge) or{" "}
-              <strong>Run in Private Windows</strong> (Firefox).
-            </li>
-            <li>Come back to this tab.</li>
-          </ol>
-          <div className="flex flex-wrap gap-2">
-            {/Chrome|Edg/.test(navigator.userAgent) && (
-              <Button
-                variant="secondary"
-                onPress={() =>
-                  void browser.tabs.create({
-                    url: "chrome://extensions/?id=" + browser.runtime.id,
-                  })
-                }
-              >
-                Open extension details
-              </Button>
-            )}
-            <Button onPress={() => void check()}>I switched it on</Button>
-          </div>
-        </>
-      )}
-      {stage.kind === "close-private" && (
-        <>
-          <p>
-            Please close your{" "}
-            {stage.count === 1
-              ? "private window"
-              : `${stage.count} private windows`}{" "}
-            first. Private windows share one cookie jar, so the scan would not
-            start clean.
-          </p>
-          <Button onPress={() => void check()}>Done, check again</Button>
-        </>
+        <Alert status="warning">
+          <Alert.Indicator />
+          <Alert.Content className="gap-2">
+            <Alert.Description>
+              The scan runs in a private window so it starts clean and never
+              touches your own logins. Browsers only let you switch this on
+              yourself:
+            </Alert.Description>
+            <ol className="m-0 list-decimal space-y-1 ps-5">
+              <li>Open the DataDeal extension&apos;s details page.</li>
+              <li>
+                Turn on <strong>Allow in Incognito</strong> (Chrome, Edge) or{" "}
+                <strong>Run in Private Windows</strong> (Firefox).
+              </li>
+              <li>Come back to this tab.</li>
+            </ol>
+            <div className="flex flex-wrap gap-2">
+              {/Chrome|Edg/.test(navigator.userAgent) && (
+                <Button
+                  variant="secondary"
+                  onPress={() =>
+                    void browser.tabs.create({
+                      url: "chrome://extensions/?id=" + browser.runtime.id,
+                    })
+                  }
+                >
+                  Open extension details
+                </Button>
+              )}
+              <Button onPress={() => void check()}>I switched it on</Button>
+            </div>
+          </Alert.Content>
+        </Alert>
       )}
       {stage.kind === "ready" && (
         <>
@@ -165,31 +213,32 @@ function App() {
         </>
       )}
       {stage.kind === "scanning" && (
-        <div className="grid gap-3">
-          <div className="h-1.5 overflow-hidden rounded-full bg-default">
-            <div
-              className="h-full rounded-full bg-accent transition-[width] duration-500"
-              style={{
-                width:
-                  (stage.progress.index / stage.progress.total) * 100 + "%",
-              }}
-            />
-          </div>
-          <p className="m-0">
+        <ProgressBar
+          size="sm"
+          value={stage.progress.index}
+          maxValue={stage.progress.total}
+        >
+          <Label>
             {stage.progress.scenario
               ? scenarioLabel[stage.progress.scenario] + "…"
               : "Finishing…"}
-          </p>
-        </div>
+          </Label>
+          <ProgressBar.Track>
+            <ProgressBar.Fill />
+          </ProgressBar.Track>
+        </ProgressBar>
       )}
       {stage.kind === "sent" && (
         <p>Done. The results are on their way to your DataDeal report tab.</p>
       )}
       {stage.kind === "failed" && (
-        <>
-          <p>{stage.message}</p>
-          <Button onPress={() => void check()}>Try again</Button>
-        </>
+        <Alert status="danger">
+          <Alert.Indicator />
+          <Alert.Content className="gap-2">
+            <Alert.Title>{stage.message}</Alert.Title>
+            <Button onPress={() => void check()}>Try again</Button>
+          </Alert.Content>
+        </Alert>
       )}
     </Shell>
   );

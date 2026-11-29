@@ -1,4 +1,6 @@
-import { Accordion, Button } from "@heroui/react";
+"use client";
+
+import { Accordion, Alert, Button } from "@heroui/react";
 import { scenarioLabel } from "@datadeal/contracts";
 import { useState } from "react";
 import {
@@ -224,7 +226,14 @@ export function ContextFindings({ rows }: { rows: PracticeTakeaway[] }) {
                             : first.significance}
                       </p>
                       {first.mismatch && (
-                        <p className="m-0! text-warning">{first.mismatch}</p>
+                        <Alert status="warning">
+                          <Alert.Indicator />
+                          <Alert.Content>
+                            <Alert.Description>
+                              {first.mismatch}
+                            </Alert.Description>
+                          </Alert.Content>
+                        </Alert>
                       )}
                       {choice
                         ? choiceEvidence(observations)

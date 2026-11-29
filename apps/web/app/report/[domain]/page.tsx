@@ -9,6 +9,8 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { domain, scanReport, siteDomain } from "@datadeal/contracts";
 import { database, demoMode, lookup } from "../../../lib/reports";
 import { ReportContent } from "./report-content";
+import { ReportProblem, ReportTrust } from "./report-trust";
+import { flagStake } from "@datadeal/database";
 import {
   evaluate,
   evaluateHeadline,
@@ -430,6 +432,11 @@ export default async function ReportPage({
       ] as const;
     }),
   );
+  // Visitors' browsers that agreed with this report through check runs.
+  const communityChecks =
+    report && !report.demo && database
+      ? await database.communityChecks(report.id)
+      : 0;
   return (
     <article className="privacy-report mx-auto w-full max-w-[50rem] py-6 sm:py-9">
       {localPointsEnabled() && (
@@ -552,6 +559,16 @@ export default async function ReportPage({
         minimizeData={minimizeData}
         archived={scan !== undefined && report?.id !== latest?.id}
         comparison={comparison}
+        reportProblem={
+          report && !report.demo ? (
+            <ReportProblem
+              scanId={report.id}
+              host={host}
+              signedIn={Boolean(session)}
+              stake={points ? flagStake : 0}
+            />
+          ) : undefined
+        }
         changes={
           showHistory && report && previous
             ? documentChanges(previous, report)
@@ -568,6 +585,13 @@ export default async function ReportPage({
             : []
         }
       />
+      {report && !report.demo && (
+        <ReportTrust
+          host={host}
+          communityChecks={communityChecks}
+          visitorOnly={report.collectedBy === "visitor_browser"}
+        />
+      )}
       {pro && report && !report.demo && (
         <div className="mt-6">
           <a

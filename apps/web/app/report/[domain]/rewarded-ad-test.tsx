@@ -1,7 +1,16 @@
 "use client";
 import { useTcfConsent } from "../../../lib/ads/use-tcf-consent";
 import { PrivacySettingsLink } from "../../../lib/ads/privacy-settings";
-import { Button, Modal, Spinner, buttonVariants, toast } from "@heroui/react";
+import {
+  Alert,
+  Button,
+  Card,
+  Modal,
+  Separator,
+  Spinner,
+  buttonVariants,
+  toast,
+} from "@heroui/react";
 import { ReportIcon } from "./report-icon";
 import { useCallback, useState } from "react";
 import { RewardModal } from "../../rewards/reward-modal";
@@ -155,12 +164,11 @@ function TestOffer({
                         `Collect before it flies away for 1–${flightCap} points, or miss and get nothing. Points unlock any report later.`,
                       ],
                     ].map(([title, text]) => (
-                      <li
-                        key={title}
-                        className="rounded-xl border border-separator p-3"
-                      >
-                        <p className="m-0 font-medium">{title}</p>
-                        <p className="m-0 text-sm text-muted">{text}</p>
+                      <li key={title}>
+                        <Card variant="secondary" className="gap-0 p-3">
+                          <p className="m-0 font-medium">{title}</p>
+                          <p className="m-0 text-sm text-muted">{text}</p>
+                        </Card>
                       </li>
                     ))}
                   </ul>
@@ -173,7 +181,10 @@ function TestOffer({
                 </div>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <section className="grid content-between gap-4 rounded-xl border border-separator p-4">
+                  <Card
+                    variant="secondary"
+                    className="grid content-between gap-4"
+                  >
                     <div>
                       <h3 className="m-0 text-base font-semibold">
                         Continue as guest
@@ -191,8 +202,8 @@ function TestOffer({
                     >
                       <ReportIcon name="play" /> Watch as guest
                     </Button>
-                  </section>
-                  <section className="grid content-between gap-4 rounded-xl border border-accent/40 bg-accent/5 p-4">
+                  </Card>
+                  <Card className="grid content-between gap-4">
                     <div>
                       <h3 className="m-0 text-base font-semibold">
                         Sign in to keep it
@@ -211,7 +222,7 @@ function TestOffer({
                     >
                       Sign in with email
                     </a>
-                  </section>
+                  </Card>
                 </div>
               )}
             </Modal.Body>
@@ -287,66 +298,72 @@ export function RewardedAdTest({
         : "Watch a short ad for 24-hour access, including rescans.";
 
   return (
-    <div className="grid min-w-0 gap-y-2 border-t border-separator px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-6 sm:gap-y-0 sm:px-8">
-      <div className="min-w-0 self-center sm:col-start-1 sm:row-span-2">
-        <h3 className="m-0 text-base font-semibold">One-domain access</h3>
-        <p className="mt-1 mb-0 max-w-prose text-sm leading-relaxed text-muted">
-          {description}
-        </p>
-        {points && !canSpend && (
-          <p className="mt-1 mb-0 text-xs text-muted">
-            You have {pointBalance.toLocaleString("en")} of the{" "}
-            {defaultReportPointCost} points that unlock a scan
-            {ads ? " without an ad" : ""}.{" "}
-            <a className="inline-link" href="/account/rewards">
-              {ads ? "My points" : "Get points"}
-            </a>
+    <div className="min-w-0">
+      <Separator />
+      <div className="grid min-w-0 gap-y-2 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-6 sm:gap-y-0 sm:px-8">
+        <div className="min-w-0 self-center sm:col-start-1 sm:row-span-2">
+          <h3 className="m-0 text-base font-semibold">One-domain access</h3>
+          <p className="mt-1 mb-0 max-w-prose text-sm leading-relaxed text-muted">
+            {description}
           </p>
+          {points && !canSpend && (
+            <p className="mt-1 mb-0 text-xs text-muted">
+              You have {pointBalance.toLocaleString("en")} of the{" "}
+              {defaultReportPointCost} points that unlock a scan
+              {ads ? " without an ad" : ""}.{" "}
+              <a className="inline-link" href="/account/rewards">
+                {ads ? "My points" : "Get points"}
+              </a>
+            </p>
+          )}
+        </div>
+        <div className="grid min-w-0 gap-2 sm:col-start-2 sm:row-start-1 sm:w-60 sm:self-center [&>button]:w-full">
+          {canSpend && (
+            <Button
+              size="sm"
+              className="min-h-11 w-full gap-2 sm:w-auto"
+              isDisabled={spending}
+              onPress={() => void spend()}
+            >
+              {spending && (
+                <Spinner size="sm" color="current" aria-hidden="true" />
+              )}
+              Unlock for {defaultReportPointCost} points
+            </Button>
+          )}
+          {adsEligible &&
+            (adsReady ? (
+              <TestOffer
+                game={game}
+                signedIn={signedIn}
+                host={host}
+                scanId={scanId}
+                label={canSpend ? "Watch an ad instead" : undefined}
+              />
+            ) : (
+              !canSpend &&
+              consent === "denied" && (
+                <PrivacySettingsLink
+                  className={buttonVariants({
+                    variant: "secondary",
+                    size: "sm",
+                    className: "min-h-11 w-full sm:w-auto",
+                  })}
+                >
+                  Review advertising consent
+                </PrivacySettingsLink>
+              )
+            ))}
+        </div>
+        {spendMessage && (
+          <Alert status="default" className="sm:col-span-2">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>{spendMessage}</Alert.Title>
+            </Alert.Content>
+          </Alert>
         )}
       </div>
-      <div className="grid min-w-0 gap-2 sm:col-start-2 sm:row-start-1 sm:w-60 sm:self-center [&>button]:w-full">
-        {canSpend && (
-          <Button
-            size="sm"
-            className="min-h-11 w-full gap-2 sm:w-auto"
-            isDisabled={spending}
-            onPress={() => void spend()}
-          >
-            {spending && (
-              <Spinner size="sm" color="current" aria-hidden="true" />
-            )}
-            Unlock for {defaultReportPointCost} points
-          </Button>
-        )}
-        {adsEligible &&
-          (adsReady ? (
-            <TestOffer
-              game={game}
-              signedIn={signedIn}
-              host={host}
-              scanId={scanId}
-              label={canSpend ? "Watch an ad instead" : undefined}
-            />
-          ) : (
-            !canSpend &&
-            consent === "denied" && (
-              <PrivacySettingsLink
-                className={buttonVariants({
-                  variant: "secondary",
-                  size: "sm",
-                  className: "min-h-11 w-full sm:w-auto",
-                })}
-              >
-                Review advertising consent
-              </PrivacySettingsLink>
-            )
-          ))}
-      </div>
-      {spendMessage && (
-        <p role="status" className="m-0 text-sm sm:col-span-2">
-          {spendMessage}
-        </p>
-      )}
     </div>
   );
 }

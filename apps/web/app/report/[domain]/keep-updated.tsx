@@ -1,6 +1,18 @@
 "use client";
 
-import { Button, Modal, Spinner } from "@heroui/react";
+import {
+  Alert,
+  Button,
+  Card,
+  Description,
+  FieldError,
+  Input,
+  Modal,
+  Spinner,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+} from "@heroui/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import cronstrue from "cronstrue";
@@ -180,7 +192,7 @@ export function WatchButton({
               </p>
 
               {mode === "pro" ? (
-                <div className="grid gap-1 rounded-xl bg-default/60 p-3">
+                <Card variant="secondary" className="gap-1 p-3">
                   <span className="font-medium">
                     Included with Pro · every week
                   </span>
@@ -190,85 +202,75 @@ export function WatchButton({
                       use. More sites can be watched with points.
                     </span>
                   )}
-                </div>
+                </Card>
               ) : (
                 <>
                   <fieldset className="m-0 grid gap-2 border-0 p-0">
                     <legend className="mb-2 p-0 font-medium">
                       How often should it be rechecked?
                     </legend>
-                    <div
-                      role="radiogroup"
+                    <ToggleButtonGroup
                       aria-label="Recheck interval"
+                      selectionMode="single"
+                      disallowEmptySelection
+                      isDetached
+                      fullWidth
+                      selectedKeys={[choice]}
+                      onSelectionChange={(keys) => {
+                        const [next] = keys;
+                        if (next !== undefined)
+                          setChoice(next as number | "custom");
+                      }}
                       className="grid grid-cols-3 gap-2"
                     >
-                      {watchIntervals.map((option) => {
-                        const selected = choice === option;
-                        return (
-                          <button
-                            key={option}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            onClick={() => setChoice(option)}
-                            className={
-                              "h-10 rounded-xl border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-focus " +
-                              (selected
-                                ? "border-accent bg-accent/10 font-medium text-accent"
-                                : "border-separator hover:bg-default/60")
-                            }
-                          >
-                            {option === 1
-                              ? "Every day"
-                              : `Every ${option} days`}
-                          </button>
-                        );
-                      })}
-                      {choice === "custom" ? (
-                        // Same box as the other choices, so nothing moves.
-                        <input
-                          autoFocus
-                          aria-label="Cron schedule"
-                          value={cron}
-                          onChange={(event) => setCron(event.target.value)}
+                      {watchIntervals.map((option) => (
+                        <ToggleButton key={option} id={option}>
+                          {option === 1 ? "Every day" : `Every ${option} days`}
+                        </ToggleButton>
+                      ))}
+                      <ToggleButton id="custom" className="font-mono">
+                        Cron
+                      </ToggleButton>
+                    </ToggleButtonGroup>
+                    {choice === "custom" ? (
+                      <TextField
+                        autoFocus
+                        aria-label="Cron schedule"
+                        value={cron}
+                        onChange={setCron}
+                        isInvalid={!!scheduleError}
+                        validationBehavior="aria"
+                        className="min-h-10"
+                      >
+                        <Input
                           placeholder="0 6 * * 1"
                           spellCheck={false}
                           autoCapitalize="none"
                           autoComplete="off"
-                          aria-invalid={scheduleError ? true : undefined}
-                          aria-describedby="watch-meaning"
-                          className={
-                            "h-10 w-full min-w-0 rounded-xl border bg-accent/10 px-2 text-center font-mono text-sm text-foreground outline-none focus-visible:outline-2 focus-visible:outline-focus " +
-                            (scheduleError ? "border-danger" : "border-accent")
-                          }
+                          className="w-full font-mono"
                         />
-                      ) : (
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={false}
-                          onClick={() => setChoice("custom")}
-                          className="h-10 rounded-xl border border-separator px-3 font-mono text-sm transition-colors hover:bg-default/60 focus-visible:outline-2 focus-visible:outline-focus"
-                        >
-                          Cron
-                        </button>
-                      )}
-                    </div>
-                    <p
-                      id="watch-meaning"
-                      aria-live="polite"
-                      className={
-                        "m-0 min-h-10 text-xs " +
-                        (scheduleError ? "text-danger" : "text-muted")
-                      }
-                    >
-                      {scheduleError
-                        ? (meaning ? meaning + " · " : "") + scheduleError
-                        : meaning}
-                    </p>
+                        {scheduleError ? (
+                          <FieldError id="watch-meaning" aria-live="polite">
+                            {(meaning ? meaning + " · " : "") + scheduleError}
+                          </FieldError>
+                        ) : (
+                          <Description id="watch-meaning" aria-live="polite">
+                            {meaning}
+                          </Description>
+                        )}
+                      </TextField>
+                    ) : (
+                      <p
+                        id="watch-meaning"
+                        aria-live="polite"
+                        className="m-0 min-h-10 text-xs text-muted"
+                      >
+                        {meaning}
+                      </p>
+                    )}
                   </fieldset>
 
-                  <div className="grid gap-1 rounded-xl bg-default/60 p-3">
+                  <Card variant="secondary" className="gap-1 p-3">
                     {cost ? (
                       <>
                         <span className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -295,7 +297,7 @@ export function WatchButton({
                       You have {balance} points. Points are taken at each
                       recheck; watching stops when they run out.
                     </span>
-                  </div>
+                  </Card>
                 </>
               )}
 
@@ -335,9 +337,12 @@ export function WatchButton({
                 )}
               </div>
               {message && (
-                <p role="status" className="m-0 text-xs text-danger">
-                  {message}
-                </p>
+                <Alert status="danger">
+                  <Alert.Indicator />
+                  <Alert.Content>
+                    <Alert.Title>{message}</Alert.Title>
+                  </Alert.Content>
+                </Alert>
               )}
             </Modal.Body>
           </Modal.Dialog>

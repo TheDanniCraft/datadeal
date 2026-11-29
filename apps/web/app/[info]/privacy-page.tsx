@@ -115,6 +115,12 @@ export function PrivacyPage() {
               available, expire after 30 days. The published reports have a
               separate history.
             </p>
+            <p>
+              When you report a problem with a report, we store the reason, your
+              note and your account ID. Without an account we store a keyed hash
+              of your network range instead, to limit repeated reports.
+              Moderators see the reports; they are not published.
+            </p>
           </section>
           <section aria-labelledby="account">
             <h2 id="account">Your account</h2>
@@ -179,6 +185,23 @@ export function PrivacyPage() {
               It can show the score on the toolbar and near sign-in,
               registration or checkout forms. Turn automatic ratings off in the
               extension popup at any time.
+            </p>
+            <p>
+              To show a site&rsquo;s score on the toolbar icon, the extension
+              downloads the list of published ratings every few hours and
+              matches the open tab against it on your device. The sites you
+              visit are not sent to DataDeal for this.
+            </p>
+            <p>
+              If you turn on work mode, your browser measures sites from
+              DataDeal&rsquo;s scan queue in a separate scan window or
+              container, with its own empty cookie jar. DataDeal stores the
+              results with your account, a random identifier for this
+              browser&rsquo;s extension, and a keyed hash of your network range.
+              Your IP address itself is not stored. Results are compared with
+              other measurements to check their reliability and prevent abuse;
+              unreliable results earn no points. Turning work mode off revokes
+              the browser&rsquo;s identifier.
             </p>
           </section>
           <section aria-labelledby="cookies">

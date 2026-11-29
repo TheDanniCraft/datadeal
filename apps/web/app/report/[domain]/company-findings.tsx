@@ -1,6 +1,12 @@
 "use client";
 
-import { Accordion, Button } from "@heroui/react";
+import {
+  Accordion,
+  Avatar,
+  Button,
+  ToggleButton,
+  ToggleButtonGroup,
+} from "@heroui/react";
 import { useState } from "react";
 import type {
   CompanyFinding,
@@ -14,12 +20,15 @@ const purposeLabels: Record<CompanyPurpose, string> = {
   needed: "Needed for the site",
   unknown: "Unidentified",
 };
-const purposeTone: Record<CompanyPurpose, string> = {
-  advertising: "bg-danger/12 text-danger",
-  analytics: "bg-warning/15 text-warning",
-  hosting: "bg-default text-foreground",
-  needed: "bg-success/12 text-success",
-  unknown: "bg-default text-muted",
+const purposeTone: Record<
+  CompanyPurpose,
+  "danger" | "warning" | "default" | "success"
+> = {
+  advertising: "danger",
+  analytics: "warning",
+  hosting: "default",
+  needed: "success",
+  unknown: "default",
 };
 const timingLabels = {
   after_reject: "Even after you reject",
@@ -87,18 +96,18 @@ function costTone(cost: number) {
 
 function Monogram({ company }: { company: CompanyFinding }) {
   return (
-    <span
+    <Avatar
       aria-hidden="true"
-      className={
-        "grid size-9 shrink-0 place-items-center rounded-xl text-sm font-semibold " +
-        purposeTone[company.purpose]
-      }
+      color={purposeTone[company.purpose]}
+      variant="soft"
     >
-      {company.name
-        .replace(/^www\./, "")
-        .charAt(0)
-        .toUpperCase()}
-    </span>
+      <Avatar.Fallback className="font-semibold">
+        {company.name
+          .replace(/^www\./, "")
+          .charAt(0)
+          .toUpperCase()}
+      </Avatar.Fallback>
+    </Avatar>
   );
 }
 
@@ -137,7 +146,7 @@ function Details({
   if (company.domains.length)
     rows.push(["Domains", company.domains.slice(0, 6).join(", ")]);
   return (
-    <div className="grid gap-3 ps-12 pb-4 text-sm">
+    <div className="grid gap-3 ps-13 pb-4 text-sm">
       <p className="m-0! leading-relaxed text-muted">{company.reason}</p>
       <dl className="m-0! grid gap-x-6 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)]">
         {rows.map(([label, value]) => (
@@ -213,77 +222,72 @@ export function CompanyFindings({
         </span>
       </div>
       {tabs.length > 2 && (
-        <div
-          role="group"
+        <ToggleButtonGroup
           aria-label="Filter by purpose"
+          selectionMode="single"
+          disallowEmptySelection
+          isDetached
+          size="sm"
+          selectedKeys={[filter]}
+          onSelectionChange={(keys) => {
+            const [next] = keys;
+            if (next === undefined) return;
+            setFilter(next as CompanyPurpose | "all");
+            setShowAll(false);
+          }}
           className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
         >
           {tabs.map(([value, label, count]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={filter === value}
-              onClick={() => {
-                setFilter(value);
-                setShowAll(false);
-              }}
-              className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-separator px-3 text-sm text-muted transition-colors hover:text-foreground aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background focus-visible:outline-2 focus-visible:outline-focus"
-            >
+            <ToggleButton key={value} id={value} className="shrink-0 gap-1.5">
               {label}
               <span className="tabular-nums opacity-70">{count}</span>
-            </button>
+            </ToggleButton>
           ))}
-        </div>
+        </ToggleButtonGroup>
       )}
-      <div className="overflow-hidden rounded-2xl border border-separator">
-        <Accordion className="w-full" hideSeparator>
-          {visible.map((company) => (
-            <Accordion.Item
-              key={company.key}
-              id={company.key}
-              className="border-b border-separator last:border-b-0"
-            >
-              <Accordion.Heading>
-                <Accordion.Trigger className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-3 text-left hover:bg-default/50 sm:px-5">
-                  <Monogram company={company} />
-                  <span className="grid min-w-0 gap-0.5">
-                    <span className="truncate font-medium">{company.name}</span>
-                    <span className="text-xs leading-snug text-muted">
-                      {purposeLabels[company.purpose]} · {headline(company)}
-                      {company.outsideEu && " · outside the EU"}
-                      {company.purpose !== "needed" &&
-                      company.purpose !== "hosting" &&
-                      (company.timing === "before_choice" ||
-                        company.timing === "after_reject")
-                        ? " · " + timingLabels[company.timing].toLowerCase()
-                        : ""}
-                    </span>
+      <Accordion className="w-full" variant="surface">
+        {visible.map((company) => (
+          <Accordion.Item key={company.key} id={company.key}>
+            <Accordion.Heading>
+              <Accordion.Trigger className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-3 text-left sm:px-5">
+                <Monogram company={company} />
+                <span className="grid min-w-0 gap-0.5">
+                  <span className="truncate font-medium">{company.name}</span>
+                  <span className="text-xs leading-snug text-muted">
+                    {purposeLabels[company.purpose]} · {headline(company)}
+                    {company.outsideEu && " · outside the EU"}
+                    {company.purpose !== "needed" &&
+                    company.purpose !== "hosting" &&
+                    (company.timing === "before_choice" ||
+                      company.timing === "after_reject")
+                      ? " · " + timingLabels[company.timing].toLowerCase()
+                      : ""}
                   </span>
-                  <span
-                    className={
-                      "text-sm font-semibold tabular-nums " +
-                      costTone(company.cost)
-                    }
-                    aria-label={
-                      company.cost
-                        ? `Costs ${Math.round(company.cost)} points`
-                        : "Costs no points"
-                    }
-                  >
-                    {company.cost ? "−" + Math.round(company.cost) : "0"}
-                  </span>
-                  <Accordion.Indicator className="shrink-0" />
-                </Accordion.Trigger>
-              </Accordion.Heading>
-              <Accordion.Panel>
-                <Accordion.Body className="px-4 sm:px-5">
-                  <Details company={company} evidence={evidence} />
-                </Accordion.Body>
-              </Accordion.Panel>
-            </Accordion.Item>
-          ))}
-        </Accordion>
-      </div>
+                </span>
+                <span
+                  className={
+                    "text-sm font-semibold tabular-nums " +
+                    costTone(company.cost)
+                  }
+                  aria-label={
+                    company.cost
+                      ? `Costs ${Math.round(company.cost)} points`
+                      : "Costs no points"
+                  }
+                >
+                  {company.cost ? "−" + Math.round(company.cost) : "0"}
+                </span>
+                <Accordion.Indicator className="shrink-0" />
+              </Accordion.Trigger>
+            </Accordion.Heading>
+            <Accordion.Panel>
+              <Accordion.Body className="px-4 sm:px-5">
+                <Details company={company} evidence={evidence} />
+              </Accordion.Body>
+            </Accordion.Panel>
+          </Accordion.Item>
+        ))}
+      </Accordion>
       {filtered.length > 6 && (
         <Button
           size="sm"

@@ -12,4 +12,5 @@ export const pointOperations: Record<string, string> = {
   api_scan: "API scan request",
   api_scan_refund: "API scan refund",
   credit_conversion: "API credits converted",
+  volunteer_scan: "Work mode scan confirmed",
 };

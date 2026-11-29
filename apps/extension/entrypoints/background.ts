@@ -1,9 +1,17 @@
+import "../lib/zod-setup";
 import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
 import { exactReminderSites, reminderSite } from "../lib/reminder-site";
 import { getDomain } from "tldts";
 import { domainLookup, siteDomain } from "@datadeal/contracts";
 import { gradeColors, publishedRating, type Rating } from "../lib/popup-rating";
+import { scoreIcon, tileColors } from "../lib/score-icon";
+import {
+  browserScanPermissions,
+  containersAvailable,
+  restoreBorrowedJar,
+} from "../lib/browser-scan";
+import { resumeWork, startWork, stopWork, workStatus } from "../lib/work-mode";
 
 declare const DATADEAL_REPORT_ORIGIN: string;
 
@@ -28,11 +36,43 @@ async function clearOpenReminders(revoked: string[]) {
 }
 
 export default defineBackground(() => {
+  // A scan that broke off still owes the person their private cookies.
+  void restoreBorrowedJar().then(() => resumeWork());
   // DataDeal's report page asks for a browser scan through the bridge
   // content script; the scan runs on an extension page so it can request
   // permissions and open a private window.
-  browser.runtime.onMessage.addListener((message: unknown, sender) => {
-    const data = message as { type?: string; domain?: unknown };
+  browser.runtime.onMessage.addListener((message: unknown, sender, respond) => {
+    const data = message as {
+      type?: string;
+      domain?: unknown;
+      token?: unknown;
+    };
+    const fromSite =
+      !!sender.url &&
+      new URL(sender.url).origin === new URL(DATADEAL_REPORT_ORIGIN).origin;
+    const fromPopup = sender.url === browser.runtime.getURL("/popup.html");
+    // Work mode: whether this browser can run scans, and whether it does.
+    if (data?.type === "datadeal-work-status" && (fromSite || fromPopup)) {
+      void (async () => ({
+        permissions: await browser.permissions.contains(browserScanPermissions),
+        containers: await containersAvailable(),
+        privateWindows: await browser.extension.isAllowedIncognitoAccess(),
+        work: await workStatus(),
+      }))().then(respond, () => respond(null));
+      return true;
+    }
+    if (
+      data?.type === "datadeal-work-start" &&
+      fromSite &&
+      typeof data.token === "string"
+    ) {
+      void startWork(data.token).then(() => respond(true));
+      return true;
+    }
+    if (data?.type === "datadeal-work-stop" && (fromSite || fromPopup)) {
+      void stopWork().then(() => respond(true));
+      return true;
+    }
     if (data?.type !== "datadeal-open-browser-scan") return;
     const domain = siteDomain.safeParse(data.domain);
     const tabId = sender.tab?.id;
@@ -53,30 +93,45 @@ export default defineBackground(() => {
       index: (sender.tab?.index ?? 0) + 1,
     });
   });
+
   const action = browser.action ?? browser.browserAction;
   const activeUpdates = new Map<number, symbol>();
   const popupResults = new Map<
     number,
     { domain: string; rating: Rating | null }
   >();
-  function changeBadge(tabId: number, domain: string, rating: Rating | null) {
-    const updates = [
-      action.setBadgeText({ tabId, text: rating ? String(rating.score) : "" }),
-      action.setTitle({
+  // The icon itself becomes the score: a tile in the grade's color. If the
+  // browser refuses a drawn icon, the score shows as a colored badge instead.
+  async function changeBadge(
+    tabId: number,
+    domain: string,
+    rating: Rating | null,
+  ) {
+    await action.setTitle({
+      tabId,
+      title: rating
+        ? `DataDeal · ${domain} · ${rating.score}/100 · ${rating.grade}`
+        : "DataDeal",
+    });
+    if (!rating) {
+      await action.setBadgeText({ tabId, text: "" });
+      await action.setIcon({
         tabId,
-        title: rating
-          ? `DataDeal · ${domain} · ${rating.score}/100 · ${rating.grade}`
-          : "DataDeal",
-      }),
-    ];
-    if (rating)
-      updates.push(
-        action.setBadgeBackgroundColor({
-          tabId,
-          color: gradeColors[rating.grade],
-        }),
-      );
-    return Promise.all(updates);
+        path: { 16: "/icon/16.png", 32: "/icon/32.png" },
+      });
+      return;
+    }
+    try {
+      await action.setIcon({ tabId, imageData: scoreIcon(rating) });
+      await action.setBadgeText({ tabId, text: "" });
+    } catch (error) {
+      console.error("DataDeal score icon failed", error);
+      await action.setBadgeText({ tabId, text: String(rating.score) });
+      await action.setBadgeBackgroundColor({
+        tabId,
+        color: tileColors[rating.grade],
+      });
+    }
   }
   browser.tabs.onUpdated.addListener((tabId, change) => {
     if (change.status !== "loading") return;
@@ -88,6 +143,82 @@ export default defineBackground(() => {
   browser.tabs.onRemoved.addListener((tabId) => {
     activeUpdates.delete(tabId);
     popupResults.delete(tabId);
+  });
+
+  // The rating on the icon for every site. The list of published ratings is
+  // downloaded and matched here, so the sites a person visits never leave
+  // the browser.
+  let ratings: Promise<Map<string, Rating>> | undefined;
+  let ratingsFetchedAt = 0;
+  function ratingList() {
+    if (!ratings || Date.now() - ratingsFetchedAt > 6 * 3600_000) {
+      ratingsFetchedAt = Date.now();
+      const stored = browser.storage.local.get("ratingList").then(
+        ({ ratingList }) =>
+          ratingList as
+            | {
+                fetchedAt: number;
+                sites: { domain: string; score: number; grade: string }[];
+              }
+            | undefined,
+      );
+      ratings = stored.then(async (saved) => {
+        let sites = saved?.sites;
+        if (!saved || Date.now() - saved.fetchedAt > 6 * 3600_000) {
+          try {
+            const response = await fetch(
+              DATADEAL_REPORT_ORIGIN + "/api/v1/ratings",
+              {
+                credentials: "omit",
+                redirect: "error",
+                referrerPolicy: "no-referrer",
+                signal: AbortSignal.timeout(10_000),
+              },
+            );
+            if (!response.ok) throw Error("Ratings unavailable");
+            sites = ((await response.json()) as { sites: typeof sites }).sites;
+            await browser.storage.local.set({
+              ratingList: { fetchedAt: Date.now(), sites },
+            });
+          } catch {
+            // Keep the saved list; try again on a later page load.
+            ratingsFetchedAt = 0;
+          }
+        }
+        return new Map(
+          (sites ?? []).flatMap((site) =>
+            Number.isInteger(site.score) &&
+            Object.hasOwn(gradeColors, site.grade)
+              ? [
+                  [
+                    site.domain,
+                    { score: site.score, grade: site.grade as Rating["grade"] },
+                  ] as const,
+                ]
+              : [],
+          ),
+        );
+      });
+    }
+    return ratings;
+  }
+  async function showListedRating(tabId: number, url: string | undefined) {
+    if (!url || !/^https?:/.test(url)) return;
+    const host = new URL(url).hostname.replace(/^www\./, "");
+    const site = getDomain(host) ?? host;
+    const list = await ratingList();
+    const domain = list.has(host) ? host : site;
+    const rating = list.get(domain);
+    if (!rating) return;
+    const tab = await browser.tabs.get(tabId).catch(() => undefined);
+    // Private tabs too: the list is matched here and nothing is sent.
+    if (!tab || tab.url !== url) return;
+    popupResults.set(tabId, { domain, rating });
+    await changeBadge(tabId, domain, rating);
+  }
+  browser.tabs.onUpdated.addListener((tabId, change, tab) => {
+    if (change.status === "complete")
+      void showListedRating(tabId, tab.url).catch(() => {});
   });
 
   async function registeredScoreSite(url: string | undefined) {
@@ -251,8 +382,7 @@ export default defineBackground(() => {
       void browser.tabs
         .get(tabId)
         .then(async (tab) => {
-          if (!tab.url || tab.incognito || activeUpdates.get(tabId) !== update)
-            return;
+          if (!tab.url || activeUpdates.get(tabId) !== update) return;
           const url = new URL(tab.url);
           if (
             !["http:", "https:"].includes(url.protocol) ||

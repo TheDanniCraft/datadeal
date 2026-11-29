@@ -77,7 +77,9 @@ export async function GET(
     {
       domain: report?.domain ?? parsed.data,
       scanId: report?.id ?? null,
-      favicon: report?.favicon,
+      favicon: report
+        ? `/api/v1/domains/${encodeURIComponent(report.domain)}/favicon`
+        : undefined,
       references,
       destinations: Array.from(destinations, ([label, citation]) => ({
         label,

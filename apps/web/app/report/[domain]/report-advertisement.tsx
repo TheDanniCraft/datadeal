@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@heroui/react";
+import { Alert, Button, Card } from "@heroui/react";
 import Link from "next/link";
 import {
   useEffect,
@@ -46,30 +46,41 @@ function FundingNotice() {
       onKeyDown={(event) => {
         if (event.key === "Escape") dismiss();
       }}
-      className="fixed inset-auto end-3 bottom-3 z-40 m-0 w-[min(24rem,calc(100vw-1.5rem))] rounded-2xl bg-surface p-5 text-sm text-foreground shadow-lg ring-1 ring-border sm:end-6 sm:bottom-6"
+      className="fixed inset-auto end-3 bottom-3 z-40 m-0 w-[min(24rem,calc(100vw-1.5rem))] bg-transparent p-0 text-sm sm:end-6 sm:bottom-6"
     >
-      <h2 id={title} className="mb-1 text-base! font-semibold!">
-        Help fund the next scan
-      </h2>
-      <p className="m-0 leading-relaxed">
-        The ad could not load. If you use an ad blocker, you can allow DataDeal
-        to help cover browser scans and analysis. The free report is still
-        available.
-      </p>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Link
-          className="inline-link"
-          href="/advertising-disclosure#browser-privacy"
-        >
-          Ad settings
-        </Link>
-        <Link className="inline-link" href="/pricing">
-          Ad-free Pro
-        </Link>
-        <Button size="sm" variant="secondary" onPress={dismiss}>
-          Close
-        </Button>
-      </div>
+      <Card className="p-2 shadow-lg">
+        <Alert className="bg-transparent shadow-none">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title
+              id={title}
+              render={(props) => <h2 {...props} />}
+              className="m-0! text-base! font-semibold!"
+            >
+              Help fund the next scan
+            </Alert.Title>
+            <Alert.Description className="leading-relaxed">
+              The ad could not load. If you use an ad blocker, you can allow
+              DataDeal to help cover browser scans and analysis. The free report
+              is still available.
+            </Alert.Description>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <Link
+                className="inline-link"
+                href="/advertising-disclosure#browser-privacy"
+              >
+                Ad settings
+              </Link>
+              <Link className="inline-link" href="/pricing">
+                Ad-free Pro
+              </Link>
+              <Button size="sm" variant="secondary" onPress={dismiss}>
+                Close
+              </Button>
+            </div>
+          </Alert.Content>
+        </Alert>
+      </Card>
     </dialog>
   );
 }

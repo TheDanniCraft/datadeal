@@ -25,6 +25,7 @@ const paths = {
     "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z",
   server: "M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01",
   noPolicy: "M6 3h9l4 4v14H6z M15 3v5h4 M10 12l5 5 M15 12l-5 5",
+  flag: "M5 21V4 M5 4h11l-2 4 2 4H5",
 };
 
 export function ReportIcon({ name }: { name: keyof typeof paths }) {

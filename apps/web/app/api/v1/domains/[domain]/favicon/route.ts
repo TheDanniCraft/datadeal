@@ -1,10 +1,10 @@
-import { domain, scanReport } from "@datadeal/contracts";
+import { domain } from "@datadeal/contracts";
 import { readSiteFavicon } from "@datadeal/scanner/favicon";
-import { database } from "../../../../../../lib/reports";
 import { bundledSiteFavicon } from "../../../../../../lib/site-favicon";
 
-// Fetched server-side so a visitor's browser never contacts the domain
-// (often an ad or tracking host) just to draw its icon.
+// Fetched from the site itself on demand, server-side so a visitor's browser
+// never contacts the domain (often an ad or tracking host) just to draw its
+// icon. Icons are only cached in memory for a day, never stored.
 const fetched = new Map<string, { icon?: string; until: number }>();
 const pending = new Map<string, Promise<string | undefined>>();
 const day = 86_400_000;
@@ -47,11 +47,7 @@ export async function GET(
       status: 307,
       headers: { ...headers, Location: bundled },
     });
-  const stored = scanReport.shape.favicon.safeParse(
-    await database?.publishedFavicon(host.data),
-  );
-  const icon =
-    (stored.success && stored.data) || (await remoteFavicon(host.data));
+  const icon = await remoteFavicon(host.data);
   if (!icon)
     return new Response(null, {
       status: 404,

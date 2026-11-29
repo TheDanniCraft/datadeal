@@ -2,7 +2,9 @@ import { z } from "zod";
 import { browserStorageSummary } from "./browser-storage";
 import { storageInventory } from "./storage-inventory";
 import { dataPractice, practiceScenario } from "./data-practice";
+import { browserFingerprinting } from "./fingerprinting";
 export * from "./data-practice";
+export * from "./fingerprinting";
 export * from "./browser-storage";
 
 export const scanStage = z.enum([
@@ -226,6 +228,8 @@ export const browserVisit = z.object({
       acceptedAll: z.boolean().optional(),
     })
     .optional(),
+  // Fingerprinting API use and vendors seen during this visit.
+  fingerprinting: browserFingerprinting.optional(),
 });
 
 export const evidence = z.object({
@@ -338,6 +342,9 @@ export const evidence = z.object({
       browserVisit.extend({
         type: z.literal("browser_consent_counts"),
       }),
+      browserFingerprinting.extend({
+        type: z.literal("browser_fingerprinting"),
+      }),
       browserVisit.extend({
         type: z.literal("browser_content_page"),
         network: z.array(browserRequestFields).max(24),
@@ -356,6 +363,7 @@ export const finding = z.object({
     "external_identifier_context",
     "recognized_tracking_storage",
     "external_email_field",
+    "browser_fingerprinting",
     "declared_advertising_sharing",
     "declared_ad_personalization",
     "sensitive_processing",
@@ -415,7 +423,9 @@ const publishedScoring = z.object({
             cost: z.number().min(0).max(100),
             consentPenalty: z.boolean(),
             outsideEu: z.boolean().optional(),
-            kind: z.enum(["item", "hosting", "policy"]).optional(),
+            kind: z
+              .enum(["item", "hosting", "policy", "fingerprinting"])
+              .optional(),
             reason: z.string().min(1).max(300),
             evidenceIds: z.array(z.string()).max(8),
           }),

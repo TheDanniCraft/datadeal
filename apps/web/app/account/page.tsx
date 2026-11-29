@@ -1,3 +1,4 @@
+import { Alert } from "@heroui/react/alert";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -19,8 +20,7 @@ import {
   AccountScreen,
   AccountSection,
 } from "./account-ui";
-import { buttonVariants } from "@heroui/styles";
-import { localOutboxName } from "./local-mail";
+import { buttonVariants, linkVariants } from "@heroui/styles";
 import { AccountOverview } from "./overview";
 import { ItemCard } from "@heroui-pro/react/item-card";
 
@@ -54,7 +54,6 @@ export default async function AccountPage({
   }
   const session = await auth?.api.getSession({ headers: await headers() });
   if (session && returnTo !== "/account") redirect(returnTo);
-  const outbox = localOutboxName();
   if (!session)
     return (
       <div className="mx-auto grid min-h-[65vh] w-full max-w-md grid-cols-1 content-center gap-5 py-10">
@@ -68,28 +67,33 @@ export default async function AccountPage({
               {instructions}
             </ItemCard.Description>
             {query.error && (
-              <p role="alert">
-                Your sign-in link is invalid or has expired. Request a new one
-                below.
-              </p>
+              <Alert status="danger">
+                <Alert.Indicator />
+                <Alert.Content>
+                  <Alert.Title>
+                    Your sign-in link is invalid or has expired. Request a new
+                    one below.
+                  </Alert.Title>
+                </Alert.Content>
+              </Alert>
             )}
             {auth ? (
-              <AccountForm
-                signedIn={false}
-                returnTo={returnTo}
-                localOutbox={outbox}
-              />
+              <AccountForm signedIn={false} returnTo={returnTo} />
             ) : (
-              <p role="status">Sign-in is unavailable in this environment.</p>
+              <Alert status="warning">
+                <Alert.Indicator />
+                <Alert.Content>
+                  <Alert.Title>
+                    Sign-in is unavailable in this environment.
+                  </Alert.Title>
+                </Alert.Content>
+              </Alert>
             )}
           </ItemCard.Content>
         </ItemCard>
         <p className="text-center text-sm text-muted">
           Building with DataDeal?{" "}
-          <Link
-            className="text-accent underline underline-offset-2"
-            href="/developers"
-          >
+          <Link className={linkVariants().base()} href="/developers">
             Read the API docs
           </Link>
         </p>
@@ -137,7 +141,7 @@ export default async function AccountPage({
             title="Delete account"
             description="We email you a link to confirm. Active subscriptions end first."
           >
-            <DeleteAccount localOutbox={outbox} />
+            <DeleteAccount />
           </AccountRow>
         </AccountCard>
       </AccountSection>

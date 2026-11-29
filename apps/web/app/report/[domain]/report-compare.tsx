@@ -1,6 +1,14 @@
 "use client";
 
-import { Button, Input, Label, Modal } from "@heroui/react";
+import {
+  Alert,
+  Button,
+  Input,
+  Label,
+  Modal,
+  Separator,
+  Spinner,
+} from "@heroui/react";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import {
@@ -157,8 +165,24 @@ export function ReportCompare({ host }: { host: string }) {
                   ))}
                 </div>
               )}
-              {error && <p role="alert">{error}</p>}
-              {busy && <p role="status">Loading reports…</p>}
+              {error && (
+                <Alert status="danger">
+                  <Alert.Indicator />
+                  <Alert.Content>
+                    <Alert.Title>{error}</Alert.Title>
+                  </Alert.Content>
+                </Alert>
+              )}
+              {busy && (
+                <Alert status="accent">
+                  <Alert.Indicator>
+                    <Spinner size="sm" />
+                  </Alert.Indicator>
+                  <Alert.Content>
+                    <Alert.Title>Loading reports…</Alert.Title>
+                  </Alert.Content>
+                </Alert>
+              )}
               {reports && (
                 <div className="grid min-w-0 grid-cols-2 gap-3 md:gap-5">
                   {reports.map((r) => {
@@ -169,10 +193,11 @@ export function ReportCompare({ host }: { host: string }) {
                     return (
                       <section
                         key={r.host}
-                        className="min-w-0 space-y-2 border-t border-border py-4 wrap-anywhere [&_h3]:text-base [&_small]:text-muted"
+                        className="min-w-0 space-y-2 pb-4 wrap-anywhere [&_h3]:text-base [&_small]:text-muted"
                         aria-label={r.host}
                         data-rating={r.grade?.toLowerCase()}
                       >
+                        <Separator className="mb-4" />
                         <h3>{r.host}</h3>
                         <div className="flex flex-wrap items-baseline gap-1 text-[var(--rating,var(--foreground))] [&_strong]:text-3xl [&_span]:basis-full [&_span]:font-semibold sm:[&_span]:basis-auto">
                           <strong>{r.score ?? "—"}</strong>

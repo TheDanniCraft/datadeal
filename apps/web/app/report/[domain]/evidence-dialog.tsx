@@ -6,8 +6,17 @@ import {
 } from "../../../lib/report-documents";
 import { storageEvidence } from "../../../lib/storage-evidence";
 
-import { Button, Modal } from "@heroui/react";
 import {
+  Button,
+  Card,
+  Chip,
+  Disclosure,
+  Modal,
+  Separator,
+  buttonVariants,
+} from "@heroui/react";
+import {
+  Fragment,
   useEffect,
   useRef,
   useState,
@@ -157,12 +166,10 @@ export function DocumentPassages({
         );
       else if (kind === "heading")
         blocks.push(
-          <h3
-            className="border-t border-separator pt-4 text-lg font-semibold"
-            key={start}
-          >
-            {passage(text)}
-          </h3>,
+          <Fragment key={start}>
+            <Separator />
+            <h3 className="pt-1 text-lg font-semibold">{passage(text)}</h3>
+          </Fragment>,
         );
       else if (kind === "item") list.push(<li key={start}>{passage(text)}</li>);
       else if (kind === "metadata")
@@ -472,7 +479,8 @@ export function ReportCitations({
                       {source.excerpt.slice(start + selection.quote.length)}
                     </blockquote>
                   )}
-                  <div className="grid gap-1 border-t border-separator pt-3 text-sm">
+                  <Separator />
+                  <div className="grid gap-1 text-sm">
                     {storage && !visit && <p className="mb-2">{storage}</p>}
                     {!visit &&
                       (source.observation?.type === "browser_content_page" ||
@@ -547,7 +555,7 @@ export function ReportCitations({
                   )}
                   {selection.document && sourceUrl ? (
                     <a
-                      className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-default px-4 text-sm font-medium text-foreground"
+                      className={buttonVariants({ variant: "secondary" })}
                       href={sourceUrl.href}
                       target="_blank"
                       rel="noreferrer"
@@ -608,10 +616,10 @@ function VisitSummary({
     <div className="grid gap-4">
       <dl className="m-0 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {stats.map(([label, value]) => (
-          <div key={label} className="rounded-xl bg-default/60 px-3 py-2">
+          <Card key={label} variant="secondary" className="gap-0 px-3 py-2">
             <dt className="text-xs text-muted">{label}</dt>
             <dd className="m-0 text-lg font-semibold tabular-nums">{value}</dd>
-          </div>
+          </Card>
         ))}
       </dl>
       <p className="-mt-2 text-xs text-muted">
@@ -623,27 +631,33 @@ function VisitSummary({
           <p className="mb-2 text-sm font-medium">Outside domains contacted</p>
           <ul className="m-0! flex list-none flex-wrap gap-1.5 p-0!">
             {visit.domains.map((domain) => (
-              <li
-                key={domain}
-                className="rounded-full bg-default px-2.5 py-0.5 text-xs wrap-anywhere"
-              >
-                {domain}
+              <li key={domain} className="min-w-0">
+                <Chip className="max-w-full wrap-anywhere">{domain}</Chip>
               </li>
             ))}
           </ul>
         </div>
       )}
-      <details className="text-sm">
-        <summary className="cursor-pointer text-muted">Visit details</summary>
-        <p className="mt-2 whitespace-pre-line leading-relaxed text-muted wrap-anywhere">
-          {notes}
-        </p>
-        {storage && (
-          <p className="mt-2 leading-relaxed text-muted wrap-anywhere">
-            {storage}
-          </p>
-        )}
-      </details>
+      <Disclosure className="text-sm">
+        <Disclosure.Heading>
+          <Disclosure.Trigger className="flex items-center gap-1 text-muted">
+            Visit details
+            <Disclosure.Indicator />
+          </Disclosure.Trigger>
+        </Disclosure.Heading>
+        <Disclosure.Content>
+          <Disclosure.Body>
+            <p className="mt-2 whitespace-pre-line leading-relaxed text-muted wrap-anywhere">
+              {notes}
+            </p>
+            {storage && (
+              <p className="mt-2 leading-relaxed text-muted wrap-anywhere">
+                {storage}
+              </p>
+            )}
+          </Disclosure.Body>
+        </Disclosure.Content>
+      </Disclosure>
     </div>
   );
 }

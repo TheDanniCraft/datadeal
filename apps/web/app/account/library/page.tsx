@@ -1,5 +1,7 @@
 import { headers } from "next/headers";
 import Link from "next/link";
+import { SiteAvatar } from "./site-avatar";
+import { Chip } from "@heroui/react/chip";
 import { buttonVariants } from "@heroui/styles";
 import { proIncludedWatches } from "@datadeal/contracts/paper-plane";
 import {
@@ -20,7 +22,6 @@ import { pointsEnabled } from "../../../lib/local-reward";
 import { LocalDate } from "../../../lib/local-date";
 import { database } from "../../../lib/reports";
 import { RecentReportList } from "../../recent-report-list";
-import { bundledSiteFavicon } from "../../../lib/site-favicon";
 import { RemoveSaved, SaveForm } from "./library-controls";
 import { WatchButton } from "../../report/[domain]/keep-updated";
 
@@ -37,42 +38,29 @@ type Rated = {
   domain: string;
   score: number | null;
   grade: string;
-  hasFavicon: boolean;
 };
 
-function SiteIcon({ domain, rating }: { domain: string; rating?: Rated }) {
-  const src = rating?.hasFavicon
-    ? `/api/v1/domains/${domain}/favicon`
-    : bundledSiteFavicon(domain);
-  return src ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt=""
-      width={28}
-      height={28}
-      className="size-7 rounded-md object-contain"
-    />
-  ) : (
-    <span
-      aria-hidden="true"
-      className="grid size-7 place-items-center rounded-md bg-default text-xs font-semibold text-muted uppercase"
-    >
-      {domain[0]}
-    </span>
+function SiteIcon({ domain }: { domain: string }) {
+  return (
+    <SiteAvatar domain={domain} src={`/api/v1/domains/${domain}/favicon`} />
   );
 }
 
 function Score({ rating }: { rating?: Rated }) {
   if (!rating || rating.score === null) return null;
   return (
-    <span
+    <Chip
       data-rating={rating.grade.toLowerCase()}
-      className="rounded-lg bg-[color-mix(in_oklab,var(--rating,var(--muted))_12%,var(--surface))] px-2 py-1 text-sm font-semibold text-[var(--rating,var(--muted))] tabular-nums"
+      className="rounded-lg bg-[color-mix(in_oklab,var(--rating,var(--muted))_12%,var(--surface))]! text-[var(--rating,var(--muted))]!"
       aria-label={`${rating.score} out of 100, ${rating.grade}`}
     >
-      {rating.score}
-    </span>
+      <Chip.Label
+        aria-hidden="true"
+        className="text-sm font-semibold tabular-nums"
+      >
+        {rating.score}
+      </Chip.Label>
+    </Chip>
   );
 }
 
@@ -196,12 +184,7 @@ export default async function LibraryPage() {
               return (
                 <AccountRow
                   key={site.domain}
-                  media={
-                    <SiteIcon
-                      domain={site.domain}
-                      rating={rating(site.domain)}
-                    />
-                  }
+                  media={<SiteIcon domain={site.domain} />}
                   title={
                     <Link
                       className="hover:underline"

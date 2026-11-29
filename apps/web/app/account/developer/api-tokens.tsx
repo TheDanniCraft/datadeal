@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Chip, Form, Input, Label } from "@heroui/react";
+import { Button, Chip, Form, Input, Label, Alert } from "@heroui/react";
 import type { ApiTokenRecord } from "@datadeal/database";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -104,24 +104,33 @@ export function ApiTokens({
             )}
           </div>
         </Form>
-        <p role="status" className="m-0 px-4 py-3 text-sm empty:hidden">
-          {notice}
-        </p>
+        {notice && (
+          <div className="px-4 py-3">
+            <Alert status="default">
+              <Alert.Indicator />
+              <Alert.Content>
+                <Alert.Title>{notice}</Alert.Title>
+              </Alert.Content>
+            </Alert>
+          </div>
+        )}
         {token && (
-          <section
-            className="grid gap-2 bg-surface p-4"
-            aria-label="New API token"
-          >
-            <h3 className="m-0 text-sm font-semibold">Copy your token now</h3>
-            <p className="m-0 text-sm text-muted">
-              DataDeal only shows the full token once.
-            </p>
-            <Input
-              aria-label="New API token"
-              className="w-full font-mono"
-              value={token}
-              readOnly
-            />
+          <section className="p-4" aria-label="New API token">
+            <Alert status="warning">
+              <Alert.Indicator />
+              <Alert.Content className="gap-2">
+                <Alert.Title>Copy your token now</Alert.Title>
+                <Alert.Description>
+                  DataDeal only shows the full token once.
+                </Alert.Description>
+                <Input
+                  aria-label="New API token"
+                  className="w-full font-mono"
+                  value={token}
+                  readOnly
+                />
+              </Alert.Content>
+            </Alert>
           </section>
         )}
         {records.length ? (

@@ -17,6 +17,7 @@ import {
 } from "@datadeal/contracts";
 import { requestFieldCollector } from "@datadeal/collector/request-fields";
 import { isBlockPage } from "@datadeal/scanner/access-interstitial";
+import { startFingerprintProbe } from "./fingerprinting";
 import {
   consentControlInFrame,
   consentPatterns,
@@ -47,6 +48,25 @@ export type ScanProgress = {
   total: number;
 };
 
+/**
+ * Why visits failed, in plain words, for the work page: the scan tab closes
+ * itself in work mode, so its console is gone before anyone can read it.
+ */
+export const scanFailures: string[] = [];
+function noteFailure(text: string, detail?: unknown) {
+  const reason =
+    detail instanceof Error
+      ? detail.message
+      : detail === undefined
+        ? ""
+        : typeof detail === "string"
+          ? detail
+          : JSON.stringify(detail);
+  const line = reason ? `${text}: ${reason}` : text;
+  console.warn("DataDeal scan:", line);
+  if (scanFailures.length < 6) scanFailures.push(line.slice(0, 300));
+}
+
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** A page that stops answering must not stall the scan. */
@@ -70,15 +90,272 @@ async function waitForLoad(tabId: number, timeout = 15_000) {
   }
 }
 
-/** Every private window shares one cookie store, so ours must be the only one. */
-export async function otherPrivateWindows() {
-  const windows = await browser.windows.getAll();
-  return windows.filter((window) => window.incognito).length;
+type Identities = {
+  create(details: {
+    name: string;
+    color: string;
+    icon: string;
+  }): Promise<{ cookieStoreId: string }>;
+  remove(cookieStoreId: string): Promise<unknown>;
+  query(details: object): Promise<unknown[]>;
+};
+const identities = () =>
+  (browser as unknown as { contextualIdentities?: Identities })
+    .contextualIdentities;
+
+/**
+ * Firefox and Zen can give every visit its own throwaway container: an empty
+ * cookie jar separate from the person's own windows, private ones included.
+ * Other browsers fall back to a private window.
+ */
+export async function containersAvailable() {
+  const api = identities();
+  if (!api) return false;
+  // Throws while containers are switched off in the browser.
+  return api.query({}).then(
+    () => true,
+    () => false,
+  );
 }
 
-async function storeFor(tabId: number) {
+const windowKey = "datadeal-scan-windows";
+const windowSize = { focused: false, width: 1280, height: 900 } as const;
+const containerName = "DataDeal scan";
+
+// Every scan window this extension opened, so none is ever left behind.
+// Kept in memory and in session storage (for a restarted background).
+let openedWindows: number[] | undefined;
+async function scanWindowIds() {
+  if (!openedWindows) {
+    const { [windowKey]: saved } = (await browser.storage.session
+      .get(windowKey)
+      .catch(() => ({}))) as { [windowKey]?: number[] };
+    openedWindows = Array.isArray(saved) ? saved : [];
+  }
+  return openedWindows;
+}
+async function rememberWindows(ids: number[]) {
+  openedWindows = ids;
+  await browser.storage.session.set({ [windowKey]: ids }).catch(() => {});
+}
+
+/** Waits for a window that did not exist before to show up. */
+async function newWindow(before: Set<number | undefined>, reported?: number) {
+  if (reported !== undefined && !before.has(reported)) return reported;
+  for (let tries = 0; tries < 20; tries++) {
+    const fresh = (await browser.windows.getAll()).find(
+      (window) => !before.has(window.id),
+    );
+    if (fresh?.id !== undefined) return fresh.id;
+    await delay(150);
+  }
+}
+
+/**
+ * The one scan window, reused for every visit. Any other scan window still
+ * around is closed. Some browsers (Zen) report another window from
+ * windows.create, or list the new one late, so only a window that did not
+ * exist before is trusted.
+ */
+async function scanWindow(privateMode: boolean) {
+  let keep: number | undefined;
+  for (const id of await scanWindowIds()) {
+    const window = await browser.windows.get(id).catch(() => undefined);
+    if (!window) continue;
+    if (keep === undefined && window.incognito === privateMode) keep = id;
+    else await browser.windows.remove(id).catch(() => {});
+  }
+  if (keep !== undefined) {
+    await rememberWindows([keep]);
+    return keep;
+  }
+  const before = new Set(
+    (await browser.windows.getAll()).map((window) => window.id),
+  );
+  const created = await browser.windows.create({
+    url: "about:blank",
+    ...windowSize,
+    ...(privateMode && { incognito: true }),
+  });
+  const id = await newWindow(before, created?.id);
+  if (id === undefined) throw new Error("The scan window did not open");
+  await rememberWindows([id]);
+  return id;
+}
+
+/** Closes every scan window and removes leftover scan containers. */
+export async function closeScanWindow() {
+  for (const id of await scanWindowIds())
+    await browser.windows.remove(id).catch(() => {});
+  await rememberWindows([]);
+  const api = identities();
+  if (!api) return;
+  const leftovers = (await api
+    .query({ name: containerName })
+    .catch(() => [])) as { cookieStoreId: string }[];
+  for (const container of leftovers)
+    await discardContainer(container.cookieStoreId);
+}
+
+/**
+ * The visit's isolation: a fresh container when the browser has them, else
+ * the private scan window. Returns the scan window it runs in.
+ */
+async function prepareScan() {
+  const container = (await containersAvailable())
+    ? await identities()!.create({
+        name: containerName,
+        color: "purple",
+        icon: "fingerprint",
+      })
+    : undefined;
+  const storeId = container?.cookieStoreId;
+  const windowId = await scanWindow(!container);
+  return { windowId, storeId };
+}
+
+/** The cookie store of the (private) scan window. */
+async function windowStore(windowId: number) {
+  const tabs = await browser.tabs.query({ windowId });
   const stores = await browser.cookies.getAllCookieStores();
-  return stores.find((store) => store.tabIds.includes(tabId))?.id;
+  return stores.find((store) =>
+    tabs.some((tab) => tab.id !== undefined && store.tabIds.includes(tab.id)),
+  )?.id;
+}
+
+/**
+ * Opens the visit's own tab straight at the site (some browsers never load a
+ * tab in a background window that is navigated later) and checks it before
+ * use, so a visit can never drive one of the person's own tabs.
+ */
+async function openTabAt(
+  windowId: number,
+  storeId: string | undefined,
+  url: string,
+) {
+  const created = await browser.tabs.create({
+    windowId,
+    url,
+    active: true,
+    ...(storeId && { cookieStoreId: storeId }),
+  } as Parameters<typeof browser.tabs.create>[0]);
+  const tab =
+    created.id === undefined
+      ? undefined
+      : await browser.tabs.get(created.id).catch(() => undefined);
+  const inWindow = tab?.windowId === windowId;
+  const isolated = storeId
+    ? (tab as { cookieStoreId?: string } | undefined)?.cookieStoreId === storeId
+    : tab?.incognito === true;
+  if (!tab?.id || !inWindow || !isolated) {
+    if (tab?.id !== undefined && inWindow)
+      await browser.tabs.remove(tab.id).catch(() => {});
+    throw new Error(
+      storeId
+        ? "the scan tab did not open in its own container"
+        : "the scan tab did not open in the private scan window",
+    );
+  }
+  return tab.id;
+}
+
+type StoredCookie = Browser.cookies.Cookie & {
+  partitionKey?: { topLevelSite?: string; hasCrossSiteAncestor?: boolean };
+};
+
+/** Every cookie in a store, partitioned (CHIPS) ones included. */
+async function allCookies(storeId: string): Promise<StoredCookie[]> {
+  return browser.cookies
+    .getAll({ storeId, partitionKey: {} } as Browser.cookies.GetAllDetails)
+    .catch(() => browser.cookies.getAll({ storeId }))
+    .catch(() => []);
+}
+
+const cookieUrl = (cookie: StoredCookie) =>
+  (cookie.secure ? "https://" : "http://") +
+  cookie.domain.replace(/^\./, "") +
+  cookie.path;
+
+/** Empties a cookie store. */
+async function clearStore(storeId: string) {
+  const cookies = await allCookies(storeId);
+  await Promise.all(
+    cookies.map((cookie) =>
+      browser.cookies
+        .remove({
+          storeId,
+          name: cookie.name,
+          url: cookieUrl(cookie),
+          ...(cookie.partitionKey && { partitionKey: cookie.partitionKey }),
+        } as Browser.cookies.CookieDetails)
+        .catch(() => {}),
+    ),
+  );
+}
+
+/** Puts a backed-up set of cookies back, exactly as they were. */
+async function restoreCookies(storeId: string, saved: StoredCookie[]) {
+  await Promise.all(
+    saved.map((cookie) =>
+      browser.cookies
+        .set({
+          storeId,
+          url: cookieUrl(cookie),
+          name: cookie.name,
+          value: cookie.value,
+          path: cookie.path,
+          secure: cookie.secure,
+          httpOnly: cookie.httpOnly,
+          sameSite: cookie.sameSite,
+          // A host-only cookie must not get a Domain attribute.
+          ...(!cookie.hostOnly && { domain: cookie.domain }),
+          ...(!cookie.session &&
+            cookie.expirationDate !== undefined && {
+              expirationDate: cookie.expirationDate,
+            }),
+          ...(cookie.partitionKey && { partitionKey: cookie.partitionKey }),
+        } as Browser.cookies.SetDetails)
+        .catch(() => {}),
+    ),
+  );
+}
+
+/**
+ * The borrowed private jar's backup. Session storage lives in memory only, as
+ * long as the private session itself, so a scan that dies halfway can still
+ * give the cookies back (see restoreBorrowedJar) without writing private
+ * browsing data to disk.
+ */
+const jarKey = "datadeal-cookiejar";
+type BorrowedJar = { storeId: string; cookies: StoredCookie[] };
+
+async function borrowJar(storeId: string): Promise<BorrowedJar> {
+  const jar = { storeId, cookies: await allCookies(storeId) };
+  await browser.storage.session.set({ [jarKey]: jar });
+  await clearStore(storeId);
+  return jar;
+}
+
+async function returnJar(jar: BorrowedJar) {
+  await clearStore(jar.storeId);
+  await restoreCookies(jar.storeId, jar.cookies);
+  await browser.storage.session.remove(jarKey);
+}
+
+/** Gives back a jar a broken-off scan never returned. Runs at startup. */
+export async function restoreBorrowedJar() {
+  const { [jarKey]: jar } = await browser.storage.session
+    .get(jarKey)
+    .catch(() => ({}) as Record<string, undefined>);
+  if (jar) await returnJar(jar as BorrowedJar).catch(() => {});
+}
+
+/** Wipes and removes a visit's container. */
+async function discardContainer(storeId: string) {
+  await clearStore(storeId);
+  await identities()
+    ?.remove(storeId)
+    .catch(() => {});
 }
 
 const sameSite = (value?: string) =>
@@ -164,17 +441,8 @@ async function visit(
   /** The site showed this browser a bot check too. */
   blocked?: boolean;
 }> {
-  const window = await browser.windows.create({
-    url: "about:blank",
-    incognito: true,
-    focused: false,
-    width: 1280,
-    height: 900,
-  });
-  if (window?.id !== undefined) opened.push(window.id);
-  const tabId = window?.tabs?.[0]?.id;
-  if (!window?.id || tabId === undefined)
-    return { outcome: "inconclusive", pages: [] };
+  const { windowId, storeId: containerStore } = await prepareScan();
+  let tabId = -1;
   const homeDomain = getDomain(requested.hostname, {
     allowPrivateDomains: true,
   });
@@ -187,6 +455,7 @@ async function visit(
     getDomain(new URL(href).hostname, { allowPrivateDomains: true }) ===
       homeDomain;
   const network = requestFieldCollector(requested);
+  const fingerprint = await startFingerprintProbe(requested);
   const pending = new Map<string, Pending>();
   const adapters = new Map<string, Parameters<typeof network.request>[0]>();
   let requests = 0;
@@ -194,13 +463,18 @@ async function visit(
   const externalDomains = new Set<string>();
   const responseDomains = new Set<string>();
   const afterChoiceDomains = new Set<string>();
-  const filter = { tabId, urls: ["<all_urls>"] };
+  // The scan window holds only this visit's tab (and a blank placeholder).
+  const filter = { windowId, urls: ["<all_urls>"] };
 
   const onBefore = (
     details: Browser.webRequest.OnBeforeRequestDetails,
   ): undefined => {
     if (!/^https?:/.test(details.url)) return;
     requests++;
+    fingerprint.request(
+      details.url,
+      choiceStart === undefined ? "before_choice" : "after_choice",
+    );
     const raw = details.requestBody?.raw?.[0]?.bytes;
     const form = details.requestBody?.formData;
     pending.set(details.requestId, {
@@ -284,13 +558,31 @@ async function visit(
   browser.webRequest.onResponseStarted.addListener(onResponse, filter);
 
   const pages: { url: string; html: string }[] = [];
+  let borrowed: BorrowedJar | undefined;
   try {
-    const storeId = await storeFor(tabId);
+    const storeId = containerStore ?? (await windowStore(windowId));
+    // Private windows share one jar with the person's own private tabs:
+    // borrow it empty for this visit and give their cookies back afterwards.
+    if (!containerStore && storeId) borrowed = await borrowJar(storeId);
     const navigationStartedAt = new Date().toISOString();
-    await browser.tabs.update(tabId, { url: requested.href });
+    tabId = await openTabAt(windowId, containerStore, requested.href);
+    opened.push(tabId);
     await waitForLoad(tabId);
+    if (!onSite((await browser.tabs.get(tabId)).url)) {
+      // Some browsers hold back loading in a background window: bring the
+      // scan window forward once and load the site again.
+      await browser.windows.update(windowId, { focused: true }).catch(() => {});
+      await browser.tabs.update(tabId, { url: requested.href }).catch(() => {});
+      await waitForLoad(tabId);
+    }
     const loaded = await browser.tabs.get(tabId);
-    if (!onSite(loaded.url)) return { outcome: "inconclusive", pages };
+    if (!onSite(loaded.url)) {
+      noteFailure(
+        `${scenario} visit never reached the site`,
+        `tab is at "${loaded.url ?? "nothing"}" (${loaded.status ?? "?"})${containerStore ? ", in a container" : ", in a private window"}`,
+      );
+      return { outcome: "inconclusive", pages };
+    }
     homepage = new URL(new URL(loaded.url!).origin + "/");
     const [shown] = await within(
       browser.scripting.executeScript({
@@ -311,6 +603,7 @@ async function visit(
       beforeChoice = await snapshot(tabId, storeId, homepage).catch(
         () => undefined,
       );
+      await fingerprint.beforeChoice(tabId);
       choiceStart = requests;
       await within(
         browser.scripting.executeScript({
@@ -332,6 +625,7 @@ async function visit(
       return { outcome: "inconclusive", pages };
     const end = await snapshot(tabId, storeId, homepage);
     const endSnapshotAt = new Date().toISOString();
+    await fingerprint.end(tabId);
 
     if (capturePages) {
       // The rendered homepage and up to three privacy pages, for the
@@ -418,6 +712,7 @@ async function visit(
           externalDomains: [...externalDomains].sort(),
           responseDomains: [...responseDomains].sort(),
           requestInspection: network.inspection(),
+          fingerprinting: fingerprint.result(),
           ...(choiceStart !== undefined && {
             afterChoice: {
               requests: requests - choiceStart,
@@ -428,14 +723,19 @@ async function visit(
         },
       },
     };
-  } catch {
+  } catch (error) {
+    noteFailure(`${scenario} visit failed`, error);
     return { outcome: "inconclusive", pages };
   } finally {
     browser.webRequest.onBeforeRequest.removeListener(onBefore);
     browser.webRequest.onBeforeSendHeaders.removeListener(onHeaders);
     browser.webRequest.onResponseStarted.removeListener(onResponse);
-    // Closing the last private window discards its cookies and storage.
-    await browser.windows.remove(window.id).catch(() => {});
+    await fingerprint.stop();
+    // Only the visit's own tab closes; its container is wiped and removed,
+    // a borrowed private jar is given back.
+    if (tabId >= 0) await browser.tabs.remove(tabId).catch(() => {});
+    if (containerStore) await discardContainer(containerStore);
+    if (borrowed) await returnJar(borrowed).catch(() => {});
     await delay(400);
   }
 }
@@ -443,6 +743,8 @@ async function visit(
 export async function runBrowserScan(
   domain: string,
   onProgress: (progress: ScanProgress) => void,
+  /** Work mode keeps the scan window open for the next job. */
+  { keepWindow = false }: { keepWindow?: boolean } = {},
 ): Promise<BrowserScanUpload & { blocked: boolean }> {
   const homepage = new URL("https://" + domain + "/");
   const coverage: ConsentCoverage = {
@@ -461,9 +763,10 @@ export async function runBrowserScan(
     const result = await within(
       visit(finalHome, scenario, scenario === "default", opened),
       visitTimeout,
-    ).catch(async () => {
-      // Close the stuck private window so the next visit starts clean.
-      for (const id of opened) await browser.windows.remove(id).catch(() => {});
+    ).catch(async (error) => {
+      noteFailure(`${scenario} visit stopped`, error);
+      // Close the stuck visit tab so the next visit starts clean.
+      for (const id of opened) await browser.tabs.remove(id).catch(() => {});
       await delay(400);
       return { outcome: "inconclusive" as const, pages: [] };
     });
@@ -477,6 +780,7 @@ export async function runBrowserScan(
     }
     if (result.pages.length) pages = result.pages;
   }
+  if (!keepWindow) await closeScanWindow();
   onProgress({ step: "done", index: 3, total: 3 });
   const agent = navigator.userAgent;
   return {

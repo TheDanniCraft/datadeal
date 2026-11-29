@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Form, Input } from "@heroui/react";
+import { Button, Form, Input, Alert } from "@heroui/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -59,9 +59,12 @@ export function SaveForm() {
         </Button>
       </div>
       {notice && (
-        <p role="status" className="m-0 text-xs text-danger">
-          {notice}
-        </p>
+        <Alert status="danger">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{notice}</Alert.Title>
+          </Alert.Content>
+        </Alert>
       )}
     </Form>
   );

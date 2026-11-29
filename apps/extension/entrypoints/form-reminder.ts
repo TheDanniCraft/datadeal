@@ -1,3 +1,4 @@
+import "../lib/zod-setup";
 import { browser } from "wxt/browser";
 import { defineUnlistedScript } from "wxt/utils/define-unlisted-script";
 import { gradeColors, type Rating } from "../lib/popup-rating";

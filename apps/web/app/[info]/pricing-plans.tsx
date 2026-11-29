@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Chip, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles/components/button";
+import { cardVariants } from "@heroui/styles/components/card";
 import { proPlanFeatures } from "../../lib/pro-plan";
 
 type Billing = "monthly" | "yearly";
@@ -56,38 +58,35 @@ export function PricingPlans({
   const yearlySelected = billing === "yearly";
   return (
     <div className="grid gap-8">
-      <div
-        role="group"
+      <ToggleButtonGroup
         aria-label="Billing period"
-        className="mx-auto inline-flex rounded-full bg-default p-1 text-sm"
+        selectionMode="single"
+        disallowEmptySelection
+        selectedKeys={[billing]}
+        onSelectionChange={(keys) => {
+          const [value] = keys;
+          if (value === "monthly" || value === "yearly") setBilling(value);
+        }}
+        className="mx-auto"
       >
-        {(
-          [
-            ["monthly", "Monthly"],
-            ["yearly", "Yearly"],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={billing === value}
-            onClick={() => setBilling(value)}
-            className="flex min-h-9 items-center gap-2 rounded-full px-4 font-medium text-muted transition-colors aria-pressed:bg-surface aria-pressed:text-foreground aria-pressed:shadow-sm focus-visible:outline-2 focus-visible:outline-focus"
-          >
-            {label}
-            {value === "yearly" && savingPercent > 0 && (
-              <span className="rounded-full bg-success/15 px-2 py-0.5 text-xs text-success">
-                −{savingPercent}%
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+        <ToggleButton id="monthly">Monthly</ToggleButton>
+        <ToggleButton id="yearly" className="gap-2">
+          <ToggleButtonGroup.Separator />
+          Yearly
+          {savingPercent > 0 && (
+            <Chip size="sm" color="success" variant="soft">
+              {`−${savingPercent}%`}
+            </Chip>
+          )}
+        </ToggleButton>
+      </ToggleButtonGroup>
 
       <div className="mx-auto grid w-full max-w-4xl gap-4 md:grid-cols-2">
         <section
           aria-labelledby="plan-free"
-          className="flex flex-col gap-6 rounded-3xl border border-separator bg-surface p-6 md:p-8"
+          className={cardVariants().base({
+            className: "gap-6 p-6 md:p-8",
+          })}
         >
           <div className="grid gap-1">
             <h2 id="plan-free" className="m-0! text-lg font-semibold">
@@ -124,7 +123,9 @@ export function PricingPlans({
 
         <section
           aria-labelledby="plan-pro"
-          className="relative flex flex-col gap-6 rounded-3xl border border-accent/40 bg-linear-to-b from-accent-soft to-surface p-6 shadow-sm md:p-8"
+          className={cardVariants().base({
+            className: "gap-6 p-6 md:p-8",
+          })}
         >
           <div className="grid gap-1">
             <div className="flex items-center justify-between gap-3">
@@ -132,9 +133,9 @@ export function PricingPlans({
                 DataDeal Pro
               </h2>
               {yearlySelected && savingPercent > 0 && (
-                <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground">
+                <Chip size="sm" color="accent" variant="primary">
                   Best value
-                </span>
+                </Chip>
               )}
             </div>
             <p className="m-0! text-sm text-muted">

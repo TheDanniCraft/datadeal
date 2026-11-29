@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Spinner, buttonVariants } from "@heroui/react";
+import { Alert, Button, Card, Spinner, buttonVariants } from "@heroui/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -97,9 +97,10 @@ export function BrowserScan({
   };
 
   return (
-    <section
+    <Card
+      render={(props) => <section {...props} />}
       aria-labelledby="browser-scan-title"
-      className="grid gap-3 rounded-2xl border border-separator p-5 sm:p-6"
+      className="grid gap-3 p-5 sm:p-6"
     >
       <h2 id="browser-scan-title" className="m-0! text-lg! font-semibold!">
         Waiting for a visitor&apos;s browser
@@ -163,26 +164,46 @@ export function BrowserScan({
         </p>
       )}
       {state === "queued" && (
-        <p className="m-0 text-sm text-success">
-          Thanks! Your scan is in the queue and the report will appear here.
-        </p>
+        <Alert status="success">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Description>
+              Thanks! Your scan is in the queue and the report will appear here.
+            </Alert.Description>
+          </Alert.Content>
+        </Alert>
       )}
       {state === "needs-confirmation" && (
-        <p className="m-0 text-sm text-success">
-          Thanks! Your scan is saved. It is published as soon as one more
-          visitor&apos;s scan matches it.
-        </p>
+        <Alert status="success">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Description>
+              Thanks! Your scan is saved. It is published as soon as one more
+              visitor&apos;s scan matches it.
+            </Alert.Description>
+          </Alert.Content>
+        </Alert>
       )}
       {state === "duplicate" && (
-        <p className="m-0 text-sm text-muted">
-          You already scanned {host} in the last hour.
-        </p>
+        <Alert>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Description>
+              You already scanned {host} in the last hour.
+            </Alert.Description>
+          </Alert.Content>
+        </Alert>
       )}
       {state === "failed" && (
-        <p className="m-0 text-sm text-danger">
-          The results could not be sent. Try again in a moment.
-        </p>
+        <Alert status="danger">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Description>
+              The results could not be sent. Try again in a moment.
+            </Alert.Description>
+          </Alert.Content>
+        </Alert>
       )}
-    </section>
+    </Card>
   );
 }

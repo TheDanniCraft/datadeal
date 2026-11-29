@@ -1,6 +1,14 @@
 "use client";
 
-import { Button, Modal, Spinner } from "@heroui/react";
+import {
+  Alert,
+  Button,
+  Chip,
+  Modal,
+  Radio,
+  RadioGroup,
+  Spinner,
+} from "@heroui/react";
 import { useState } from "react";
 import type { PointPackOffer } from "../../../lib/point-packs";
 
@@ -69,52 +77,43 @@ export function BuyPoints({
                 Points open reports, skip the scan line, keep sites updated and
                 pay for Developer API requests. Packs are a one-time payment.
               </p>
-              <div
-                role="radiogroup"
+              <RadioGroup
                 aria-label="Point pack"
-                className="grid gap-2"
+                value={selected ?? null}
+                onChange={setSelected}
+                variant="secondary"
+                className="gap-2 **:data-[slot=radio]:mt-0"
               >
-                {packs.map((item) => {
-                  const checked = item.product === selected;
-                  return (
-                    <button
-                      key={item.product}
-                      type="button"
-                      role="radio"
-                      aria-checked={checked}
-                      onClick={() => setSelected(item.product)}
-                      className={
-                        "grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-0.5 rounded-xl border px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-focus " +
-                        (checked
-                          ? "border-accent bg-accent/10"
-                          : "border-separator hover:bg-default/60")
-                      }
-                    >
+                {packs.map((item) => (
+                  <Radio key={item.product} value={item.product}>
+                    <Radio.Content className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-0.5 rounded-xl border border-separator px-4 py-3 transition-colors data-[focus-visible=true]:border-accent data-[hovered=true]:bg-default/60 data-[selected=true]:border-accent data-[selected=true]:bg-accent/10">
+                      <Radio.Control className="row-span-2">
+                        <Radio.Indicator />
+                      </Radio.Control>
                       <span className="text-base font-semibold tabular-nums">
                         {count.format(item.points)} points
                       </span>
                       <span className="text-base font-semibold tabular-nums">
                         {euro.format(item.price / 100)}
                       </span>
-                      <span className="text-xs text-muted tabular-nums">
+                      <span className="text-xs font-normal text-muted tabular-nums">
                         {euro.format(item.perThousand / 100)} per 1,000 points
                       </span>
-                      <span
-                        className={
-                          "text-xs font-medium " +
-                          (item.save > 0 ? "text-success" : "text-muted")
-                        }
-                      >
-                        {item.save > 0
-                          ? `Save ${item.save}%`
-                          : packs.length > 1
-                            ? "Base price"
-                            : null}
+                      <span className="justify-self-end">
+                        {item.save > 0 ? (
+                          <Chip size="sm" color="success" variant="soft">
+                            {`Save ${item.save}%`}
+                          </Chip>
+                        ) : packs.length > 1 ? (
+                          <span className="text-xs font-medium text-muted">
+                            Base price
+                          </span>
+                        ) : null}
                       </span>
-                    </button>
-                  );
-                })}
-              </div>
+                    </Radio.Content>
+                  </Radio>
+                ))}
+              </RadioGroup>
               <div className="grid">
                 <Button
                   className="gap-2"
@@ -130,9 +129,12 @@ export function BuyPoints({
                 </Button>
               </div>
               {notice && (
-                <p role="status" className="m-0 text-xs text-danger">
-                  {notice}
-                </p>
+                <Alert status="danger">
+                  <Alert.Indicator />
+                  <Alert.Content>
+                    <Alert.Title>{notice}</Alert.Title>
+                  </Alert.Content>
+                </Alert>
               )}
             </Modal.Body>
           </Modal.Dialog>

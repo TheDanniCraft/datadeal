@@ -1,3 +1,6 @@
+"use client";
+
+import { Card, Meter } from "@heroui/react";
 import type {
   CompanyFinding,
   CompanyPurpose,
@@ -34,13 +37,13 @@ function Tile({
   note?: string;
 }) {
   return (
-    <div className="grid content-start gap-1 rounded-2xl border border-separator p-4">
+    <Card className="grid content-start gap-1">
       <dt className="text-xs text-muted">{label}</dt>
       <dd className="m-0 text-2xl leading-none font-semibold tabular-nums">
         {value}
       </dd>
       {note && <dd className="m-0 text-xs text-muted">{note}</dd>}
-    </div>
+    </Card>
   );
 }
 
@@ -54,15 +57,14 @@ function Panel({
   wide?: boolean;
 }) {
   return (
-    <section
+    <Card
       className={
-        "grid content-start gap-3 rounded-2xl border border-separator p-4 sm:p-5" +
-        (wide ? " md:col-span-2" : "")
+        "grid content-start gap-3 sm:p-5" + (wide ? " md:col-span-2" : "")
       }
     >
-      <h3 className="m-0! text-sm font-semibold">{title}</h3>
+      <Card.Title className="m-0! font-semibold">{title}</Card.Title>
       {children}
-    </section>
+    </Card>
   );
 }
 
@@ -85,14 +87,16 @@ function Bars({
           title={row.title}
         >
           <span className="truncate text-foreground">{row.label}</span>
-          <span className="h-2.5 rounded-full bg-default/60">
-            <span
-              className="block h-full rounded-full bg-(--chart-2)"
-              style={{
-                width: max ? Math.max(3, (row.value / max) * 100) + "%" : 0,
-              }}
-            />
-          </span>
+          <Meter
+            aria-label={row.label}
+            size="sm"
+            value={max ? Math.max(3, (row.value / max) * 100) : 0}
+            valueLabel={format(row.value)}
+          >
+            <Meter.Track>
+              <Meter.Fill />
+            </Meter.Track>
+          </Meter>
           <span className="min-w-8 text-right font-medium tabular-nums">
             {format(row.value)}
           </span>

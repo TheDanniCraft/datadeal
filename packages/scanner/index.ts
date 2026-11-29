@@ -196,6 +196,15 @@ async function readablePage(
     (contentType === "application/pdf" ||
       (contentType === "application/octet-stream" &&
         /\.pdf$/i.test(url.pathname)));
+  // Bot walls answer the page with 403 Forbidden or a 202 challenge stub
+  // (Akamai, AWS WAF) instead of a challenge page.
+  if (
+    (code === 403 || code === 202) &&
+    (format === "html" || format === "document")
+  ) {
+    response.destroy();
+    throw new Error("Site returned an access challenge");
+  }
   if (
     code !== 200 ||
     (!pdf &&
@@ -364,38 +373,6 @@ export async function scan(
     10_000_000,
   );
   const $ = load(homepage.html);
-  const icons = $("link[rel~='icon'][href],link[rel~='apple-touch-icon'][href]")
-    .toArray()
-    .map((node) => URL.parse($(node).attr("href") ?? "", homepage.url))
-    .filter(
-      (url): url is URL =>
-        url?.origin === homepage.url.origin &&
-        /\.(?:png|ico)$/i.test(url.pathname),
-    )
-    .sort(
-      (a, b) =>
-        Number(/\.png$/i.test(b.pathname)) - Number(/\.png$/i.test(a.pathname)),
-    );
-  const favicon = icons.length
-    ? (async () => {
-        const iconSignal = AbortSignal.any([signal, AbortSignal.timeout(2500)]);
-        for (const icon of [
-          ...icons.slice(0, 2),
-          new URL("/favicon.ico", homepage.url),
-        ]) {
-          const asset = await readablePage(
-            icon,
-            homepage.url,
-            iconSignal,
-            0,
-            undefined,
-            24_000,
-            "image",
-          ).catch(() => undefined);
-          if (asset?.favicon) return asset.favicon;
-        }
-      })()
-    : undefined;
   const officialPolicy = officialPolicyPages.get(host.replace(/^www\./, ""));
   await onStage?.("sitemap");
   const discoverySignal = AbortSignal.any([signal, AbortSignal.timeout(3000)]);
@@ -679,7 +656,6 @@ export async function scan(
       sitemap.discoveryLimited,
       options?.contentPageLimit,
     ),
-    favicon: await favicon,
     evidence,
     findings,
   };

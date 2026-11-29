@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@heroui/react";
+import { Alert, Button } from "@heroui/react";
 import { useState } from "react";
 import { proPlansPath } from "../../../lib/checkout-return";
 
@@ -63,12 +63,14 @@ export function CheckoutButtons({
       >
         {yearly} yearly{yearlyBestValue && " · Best value"}
       </Button>
-      <p
-        role="status"
-        className="m-0 basis-full text-sm text-danger empty:hidden"
-      >
-        {notice}
-      </p>
+      {notice && (
+        <Alert status="danger" role="status" className="basis-full">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{notice}</Alert.Title>
+          </Alert.Content>
+        </Alert>
+      )}
     </div>
   );
 }

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { Card } from "@heroui/react/card";
+import { Separator } from "@heroui/react/separator";
+import { ItemCard } from "@heroui-pro/react/item-card";
 import { buttonVariants } from "@heroui/styles/components/button";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { domain } from "@datadeal/contracts";
@@ -33,12 +35,23 @@ function ProviderLinks({
           <Link
             href={"/data-flow?provider=" + encodeURIComponent(provider)}
             aria-current={provider === current ? "page" : undefined}
-            className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:bg-surface-secondary aria-[current=page]:bg-surface-secondary aria-[current=page]:font-semibold md:border-0"
+            className="group grid rounded-2xl"
           >
-            {provider}
-            <span className="shrink-0 whitespace-nowrap text-xs text-muted">
-              {sites} {sites === 1 ? "site" : "sites"}
-            </span>
+            <ItemCard
+              variant="outline"
+              className="min-h-11 px-3 py-2 group-hover:bg-surface-secondary group-aria-[current=page]:bg-surface-secondary md:border-transparent"
+            >
+              <ItemCard.Content>
+                <ItemCard.Title className="font-normal group-aria-[current=page]:font-semibold">
+                  {provider}
+                </ItemCard.Title>
+              </ItemCard.Content>
+              <ItemCard.Action>
+                <span className="text-xs whitespace-nowrap text-muted">
+                  {sites} {sites === 1 ? "site" : "sites"}
+                </span>
+              </ItemCard.Action>
+            </ItemCard>
           </Link>
         </li>
       ))}
@@ -204,7 +217,8 @@ export default async function DataFlowPage({
                     }),
                   )}
                 />
-                <div className="mt-5 border-t border-border pt-2">
+                <div className="mt-5 grid gap-2">
+                  <Separator />
                   <ProviderDisclosure label="Evidence by website">
                     <ul className="m-0 list-none p-0">
                       {references.map(

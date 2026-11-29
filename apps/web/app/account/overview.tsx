@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { buttonVariants } from "@heroui/styles";
+import { buttonVariants, cardVariants } from "@heroui/styles";
 import type { ReactNode } from "react";
 import { database } from "../../lib/reports";
 import { proPlansPath } from "../../lib/checkout-return";
@@ -25,7 +25,9 @@ function Tile({
   return (
     <Link
       href={href}
-      className="group grid content-start gap-1 rounded-2xl border border-separator p-4 transition-colors hover:bg-surface-secondary"
+      className={cardVariants().base({
+        className: "gap-1 transition-colors hover:bg-surface-secondary",
+      })}
     >
       <span className="flex items-center gap-2 text-xs text-muted">
         <AccountIcon name={icon} />

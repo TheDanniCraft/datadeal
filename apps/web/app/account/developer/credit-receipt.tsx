@@ -1,3 +1,4 @@
+import { Alert } from "@heroui/react/alert";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "../../../lib/auth";
@@ -50,10 +51,15 @@ export async function CreditReceipt({ reference }: { reference: string }) {
           points={points?.points ?? null}
         />
       ) : (
-        <p role="status" className="m-0 text-sm">
-          Your purchase record is temporarily unavailable. Keep your receipt and
-          refresh this page shortly.
-        </p>
+        <Alert status="warning">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>
+              Your purchase record is temporarily unavailable. Keep your receipt
+              and refresh this page shortly.
+            </Alert.Title>
+          </Alert.Content>
+        </Alert>
       )}
       <AccountCard>
         {receipt && receipt.status !== "pending" ? (

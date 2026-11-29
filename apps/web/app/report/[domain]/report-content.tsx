@@ -38,6 +38,7 @@ import {
 import { isPolicyDocument } from "../../../lib/report-documents";
 import { ContextFindings } from "./context-findings";
 import { CompanyFindings } from "./company-findings";
+import { FingerprintingFindings } from "./fingerprinting-findings";
 import {
   companyFindings,
   recipientServices,
@@ -59,7 +60,19 @@ import {
 import { bundledSiteFavicon } from "../../../lib/site-favicon";
 import { ratingGuidance } from "../../../lib/rating-guidance";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Accordion, Avatar, Button, Card, Chip, Spinner } from "@heroui/react";
+import {
+  Accordion,
+  Alert,
+  Avatar,
+  Button,
+  Card,
+  Chip,
+  Meter,
+  Separator,
+  Spinner,
+  Table,
+  buttonVariants,
+} from "@heroui/react";
 import { Timeline } from "@heroui-pro/react/timeline";
 import { HoverCard } from "@heroui-pro/react/hover-card";
 import { LineChart } from "@heroui-pro/react/line-chart";
@@ -220,9 +233,9 @@ function ReportObservations({ rows }: { rows: ObservationRow[] }) {
       >
         When you use this site
       </h2>
-      <div
+      <Card
         id="report-visitor-findings"
-        className="divide-y divide-separator overflow-hidden rounded-2xl border border-separator"
+        className="block divide-y divide-separator overflow-hidden p-0"
       >
         {(expanded ? findings : findings.slice(0, 4)).map((finding) => {
           const { source, title, kind, detail, evidenceLabel, quote, icon } =
@@ -236,11 +249,13 @@ function ReportObservations({ rows }: { rows: ObservationRow[] }) {
                 aria-label={title + " — " + evidenceLabel}
                 className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 p-4 text-foreground no-underline transition-colors hover:bg-default/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:px-5"
               >
-                <span className="mt-0.5 grid size-9 place-items-center rounded-lg bg-default text-muted">
-                  <ReportIcon
-                    name={icon ?? (kind === "Observed" ? "glance" : "policy")}
-                  />
-                </span>
+                <Avatar aria-hidden="true" className="mt-0.5">
+                  <Avatar.Fallback className="text-muted">
+                    <ReportIcon
+                      name={icon ?? (kind === "Observed" ? "glance" : "policy")}
+                    />
+                  </Avatar.Fallback>
+                </Avatar>
                 <span className="grid min-w-0 gap-0.5">
                   <span className="text-xs text-muted">
                     {kind === "Observed" ? "Browser visit" : "Site policy"}
@@ -264,14 +279,14 @@ function ReportObservations({ rows }: { rows: ObservationRow[] }) {
               {providerLinks
                 .filter(({ related }) => related === finding)
                 .map(({ host, entries }) => (
-                  <div key={host} className="-mt-2 ps-16 pe-4 pb-3 sm:pe-5">
+                  <div key={host} className="-mt-2 ps-17 pe-4 pb-3 sm:pe-5">
                     <ProviderPolicyLink host={host} rows={entries} />
                   </div>
                 ))}
             </div>
           );
         })}
-      </div>
+      </Card>
       {findings.length > 4 && (
         <Button
           variant="secondary"
@@ -337,9 +352,11 @@ function PublicSources({
                   aria-haspopup="dialog"
                   className="group grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-2.5 text-foreground hover:bg-default/60 focus-visible:outline-2 focus-visible:outline-focus"
                 >
-                  <span className="grid size-10 place-items-center rounded-lg bg-default text-muted">
-                    <ReportIcon name="policy" />
-                  </span>
+                  <Avatar aria-hidden="true">
+                    <Avatar.Fallback className="text-muted">
+                      <ReportIcon name="policy" />
+                    </Avatar.Fallback>
+                  </Avatar>
                   <span className="grid min-w-0 gap-0.5">
                     <strong className="font-medium group-hover:underline">
                       {name}
@@ -511,26 +528,30 @@ function InventoryBreakdown({
   return (
     <div className="grid gap-4">
       <p className="m-0! text-sm leading-relaxed">{score.verdict}</p>
-      <dl className="m-0! grid overflow-hidden rounded-2xl border border-separator text-sm">
-        {steps.map(([label, value, hint]) => (
-          <div
-            key={label}
-            className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 border-b border-separator px-4 py-2.5"
-          >
-            <dt className="min-w-0">
-              {label}
-              {hint && <span className="block text-xs text-muted">{hint}</span>}
-            </dt>
-            <dd className="m-0 self-center font-medium tabular-nums">
-              {value}
-            </dd>
+      <Card className="block overflow-hidden p-0">
+        <dl className="m-0! grid text-sm">
+          {steps.map(([label, value, hint]) => (
+            <div
+              key={label}
+              className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 border-b border-separator px-4 py-2.5"
+            >
+              <dt className="min-w-0">
+                {label}
+                {hint && (
+                  <span className="block text-xs text-muted">{hint}</span>
+                )}
+              </dt>
+              <dd className="m-0 self-center font-medium tabular-nums">
+                {value}
+              </dd>
+            </div>
+          ))}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 bg-default/50 px-4 py-2.5 font-semibold">
+            <dt>Score</dt>
+            <dd className="m-0 tabular-nums">{score.score ?? "Unrated"}</dd>
           </div>
-        ))}
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 bg-default/50 px-4 py-2.5 font-semibold">
-          <dt>Score</dt>
-          <dd className="m-0 tabular-nums">{score.score ?? "Unrated"}</dd>
-        </div>
-      </dl>
+        </dl>
+      </Card>
       {top.length > 0 && (
         <div className="grid gap-1">
           <h3 className="m-0! text-sm font-semibold">Biggest costs</h3>
@@ -612,11 +633,12 @@ function RatingCalculation({
   return (
     <section
       id={headline ? "score-breakdown" : undefined}
-      className="report-calculation border-t border-separator"
+      className="report-calculation"
       aria-label={
         headline ? "Score calculation" : scenarioLabel + " calculation"
       }
     >
+      <Separator />
       <Accordion>
         <Accordion.Item id={headline ? "score-factors" : "comparison-factors"}>
           <Accordion.Heading>
@@ -881,11 +903,11 @@ const servicePurposeLabels = {
   unknown: "Unidentified",
 } as const;
 const servicePurposeTone = {
-  advertising: "bg-danger/12 text-danger",
-  analytics: "bg-warning/15 text-warning",
-  hosting: "bg-default text-foreground",
-  needed: "bg-success/12 text-success",
-  unknown: "bg-default text-muted",
+  advertising: "danger",
+  analytics: "warning",
+  hosting: "default",
+  needed: "success",
+  unknown: "default",
 } as const;
 
 const flowEvidenceLabels = {
@@ -985,69 +1007,69 @@ function DestinationVisits({ visits }: { visits: DestinationVisit[] }) {
     ...paths.map((path) => [path, names.get(path)!] as [string, string]),
   ];
   return (
-    <div className="overflow-x-auto">
-      <table
-        className="w-full border-separate border-spacing-0 text-sm"
-        aria-label="Visits where this destination appeared"
-      >
-        <thead>
-          <tr className="text-xs text-muted">
-            <th className="py-1.5 pe-3 text-left font-normal">Page</th>
+    <Table className="min-w-0">
+      <Table.ScrollContainer>
+        <Table.Content
+          aria-label="Visits where this destination appeared"
+          className="w-full text-sm"
+        >
+          <Table.Header>
+            <Table.Column id="page" isRowHeader>
+              Page
+            </Table.Column>
             {columns.map(([scenario, label]) => (
-              <th
+              <Table.Column
                 key={scenario}
-                className="px-2 py-1.5 text-center font-normal"
+                id={scenario}
+                className="text-center"
               >
                 {label}
-              </th>
+              </Table.Column>
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([path, name]) => (
-            <tr
-              key={path ?? "home"}
-              className="[&>*]:border-t [&>*]:border-separator"
-            >
-              <th
-                scope="row"
-                className="py-2 pe-3 text-left font-medium"
-                title={path}
-              >
-                {name}
-              </th>
-              {columns.map(([scenario]) => {
-                const visit = structured.find(
-                  (v) => v.scenario === scenario && v.page === path,
-                );
-                return (
-                  <td key={scenario} className="px-2 py-2 text-center">
-                    {visit ? (
-                      <a
-                        href={"#evidence-" + visit.evidenceId}
-                        aria-haspopup="dialog"
-                        className="inline-flex min-h-7 items-center gap-1 rounded-full px-2 text-xs font-medium text-accent no-underline hover:bg-accent/10"
-                        title={
-                          visit.responded
-                            ? "The browser connected"
-                            : "The browser tried to connect"
-                        }
-                      >
-                        {visit.responded ? "Connected" : "Tried"}
-                      </a>
-                    ) : (
-                      <span className="text-muted" aria-label="Not seen">
-                        –
-                      </span>
-                    )}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </Table.Header>
+          <Table.Body>
+            {rows.map(([path, name]) => (
+              <Table.Row key={path ?? "home"} id={path ?? "home"}>
+                <Table.Cell className="font-medium">
+                  <span title={path}>{name}</span>
+                </Table.Cell>
+                {columns.map(([scenario]) => {
+                  const visit = structured.find(
+                    (v) => v.scenario === scenario && v.page === path,
+                  );
+                  return (
+                    <Table.Cell key={scenario} className="text-center">
+                      {visit ? (
+                        <a
+                          href={"#evidence-" + visit.evidenceId}
+                          aria-haspopup="dialog"
+                          className={buttonVariants({
+                            variant: "ghost",
+                            size: "sm",
+                            className: "text-accent",
+                          })}
+                          title={
+                            visit.responded
+                              ? "The browser connected"
+                              : "The browser tried to connect"
+                          }
+                        >
+                          {visit.responded ? "Connected" : "Tried"}
+                        </a>
+                      ) : (
+                        <span className="text-muted" aria-label="Not seen">
+                          –
+                        </span>
+                      )}
+                    </Table.Cell>
+                  );
+                })}
+              </Table.Row>
+            ))}
+          </Table.Body>
+        </Table.Content>
+      </Table.ScrollContainer>
+    </Table>
   );
 }
 
@@ -1120,12 +1142,12 @@ function DestinationCard({
   return (
     <div className="grid gap-2.5 text-sm">
       <div className="flex items-center gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-default">
+        <Avatar className="shrink-0">
           <SiteIcon
             host={item.label}
             label={item.service?.vendor ?? undefined}
           />
-        </span>
+        </Avatar>
         <span className="grid min-w-0">
           <strong className="truncate leading-tight">{title}</strong>
           {title !== item.label && (
@@ -1135,23 +1157,12 @@ function DestinationCard({
       </div>
       <div className="flex flex-wrap gap-1.5">
         {item.service && (
-          <span
-            className={
-              "rounded-full px-2 py-0.5 text-xs font-medium " +
-              servicePurposeTone[item.service.purpose]
-            }
-          >
+          <Chip color={servicePurposeTone[item.service.purpose]} variant="soft">
             {servicePurposeLabels[item.service.purpose]}
-          </span>
+          </Chip>
         )}
-        {item.service?.outsideEu && (
-          <span className="rounded-full bg-default px-2 py-0.5 text-xs font-medium">
-            Outside the EU
-          </span>
-        )}
-        <span className="rounded-full bg-default px-2 py-0.5 text-xs font-medium">
-          {flowEvidenceLabels[flowEvidence(item)]}
-        </span>
+        {item.service?.outsideEu && <Chip>Outside the EU</Chip>}
+        <Chip>{flowEvidenceLabels[flowEvidence(item)]}</Chip>
       </div>
       <p className="m-0! leading-relaxed">{text}</p>
       {item.visits && when.length > 0 && (
@@ -1835,7 +1846,14 @@ export function Flow({
               : "Expand provider scan"}
         </Button>
       )}
-      {notice && <p role="status">{notice}</p>}
+      {notice && (
+        <Alert status="default">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{notice}</Alert.Title>
+          </Alert.Content>
+        </Alert>
+      )}
       {otherScans.length > 0 && (
         <section className="mt-8" aria-label="Other scans with this provider">
           <h3>Other scans with this provider</h3>
@@ -1966,7 +1984,10 @@ export function ReportContent({
   minimizeData,
   changes,
   comparison,
+  reportProblem,
 }: {
+  /** The Report action shown with Rescan and Compare. */
+  reportProblem?: ReactNode;
   /** Counted on the server from the full scan, for the Pro preview. */
   proFeatures?: ProFeature[];
   host: string;
@@ -2357,9 +2378,10 @@ export function ReportContent({
     ),
   )?.retrievedAt;
   const [failedFavicons, setFailedFavicons] = useState<string[]>([]);
-  const siteFavicon = [report?.favicon, bundledSiteFavicon(host)].find(
-    (url): url is string => Boolean(url && !failedFavicons.includes(url)),
-  );
+  const siteFavicon = [
+    bundledSiteFavicon(host) ??
+      `/api/v1/domains/${encodeURIComponent(host)}/favicon`,
+  ].find((url): url is string => Boolean(url && !failedFavicons.includes(url)));
   const policyDocuments = report?.evidence.filter(isPolicyDocument) ?? [];
   const technicalSources =
     report?.evidence.filter((source) => !isPolicyDocument(source)) ?? [];
@@ -2406,8 +2428,9 @@ export function ReportContent({
     (v) => v.id === (score?.noChoiceEvidence?.visitIds[0] ?? acceptAllVisitId),
   );
   const visitSnapshot = headlineVisit && (
-    <section
-      className="report-visit-snapshot grid min-w-0 gap-3 rounded-2xl border border-border p-4 sm:p-6"
+    <Card
+      render={(props) => <section {...props} />}
+      className="report-visit-snapshot grid min-w-0 gap-3 sm:p-6"
       aria-labelledby="visit-snapshot-title"
     >
       <div className="flex items-center justify-between gap-3">
@@ -2451,13 +2474,13 @@ export function ReportContent({
             ],
           ] as const
         ).map(([label, value]) => (
-          <div key={label} className="rounded-xl bg-default/60 px-3 py-2.5">
+          <Card key={label} variant="secondary" className="gap-0 px-3 py-2.5">
             <dt className="text-xs text-muted">{label}</dt>
             <dd className="m-0 text-xl font-semibold tabular-nums">{value}</dd>
-          </div>
+          </Card>
         ))}
       </dl>
-    </section>
+    </Card>
   );
   const analysisOverview = (summaryClaims.length > 0 || visitSnapshot) && (
     <div className="report-analysis-overview grid grid-cols-[minmax(0,1fr)] gap-3">
@@ -2543,7 +2566,8 @@ export function ReportContent({
             ? "The public rating covers signed-out pages where the browser detected no consent choice."
             : "The public rating uses the visit after accepting all optional cookies."}
         </p>
-        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-3 border-t border-separator py-4">
+        <Separator className="mt-3" />
+        <div className="flex flex-wrap gap-x-6 gap-y-3 py-4">
           {scenarioRatings.map(({ scenario, rating, visit }) => {
             const label = ratingLabels[scenario];
             return (
@@ -2627,13 +2651,18 @@ export function ReportContent({
           hostingInfo,
         )
       : [];
-  const browserFindingsSection = companies.length ? (
-    <CompanyFindings
-      companies={companies}
-      evidenceIds={[...evidenceById.keys()]}
-    />
-  ) : (
-    <ContextFindings rows={browserFindings} />
+  const browserFindingsSection = (
+    <>
+      {companies.length ? (
+        <CompanyFindings
+          companies={companies}
+          evidenceIds={[...evidenceById.keys()]}
+        />
+      ) : (
+        <ContextFindings rows={browserFindings} />
+      )}
+      <FingerprintingFindings report={report} />
+    </>
   );
   const findingsRows: ObservationRow[] =
     observedSource && measuredDefaultVisit && observedSource.excerpt
@@ -2748,15 +2777,15 @@ export function ReportContent({
                 {item.kind} · {new URL(item.url).pathname}
               </a>
               {item.passage && (
-                <dl className="my-4 grid gap-3 sm:grid-cols-2 [&>div]:rounded-lg [&>div]:border [&>div]:border-border [&>div]:p-3 [&_dt]:font-semibold">
-                  <div>
+                <dl className="my-4 grid gap-3 sm:grid-cols-2 [&_dt]:font-semibold">
+                  <Card className="gap-1 p-3">
                     <dt>Before</dt>
                     <dd>{item.passage.before || "No text at this position"}</dd>
-                  </div>
-                  <div>
+                  </Card>
+                  <Card className="gap-1 p-3">
                     <dt>After</dt>
                     <dd>{item.passage.after || "No text at this position"}</dd>
-                  </div>
+                  </Card>
                 </dl>
               )}
             </li>
@@ -2893,36 +2922,44 @@ export function ReportContent({
             </p>
           )}
           {scanActive && (
-            <p
-              role="status"
-              className="col-span-full my-0! text-sm text-muted sm:mt-2!"
-            >
-              {score?.score != null
-                ? "Showing the last completed rating. "
-                : hasUsableReport && "Showing the previous report. "}
-              {current === "queued"
-                ? queuePosition === 1
-                  ? "A new scan is next in line."
-                  : queuePosition
-                    ? `A new scan is queued: number ${queuePosition} in line.`
-                    : "A new scan is queued."
-                : "A scan is running."}
-              {boost && current === "queued" && (queuePosition ?? 0) > 1 && (
-                <span className="mt-2 block">
-                  <BoostScan {...boost} />
-                </span>
-              )}
-            </p>
+            <Alert role="status" className="col-span-full sm:mt-2">
+              <Alert.Indicator />
+              <Alert.Content>
+                <Alert.Description>
+                  {score?.score != null
+                    ? "Showing the last completed rating. "
+                    : hasUsableReport && "Showing the previous report. "}
+                  {current === "queued"
+                    ? queuePosition === 1
+                      ? "A new scan is next in line."
+                      : queuePosition
+                        ? `A new scan is queued: number ${queuePosition} in line.`
+                        : "A new scan is queued."
+                    : "A scan is running."}
+                </Alert.Description>
+                {boost && current === "queued" && (queuePosition ?? 0) > 1 && (
+                  <div className="mt-2">
+                    <BoostScan {...boost} />
+                  </div>
+                )}
+              </Alert.Content>
+            </Alert>
           )}
           {hasUsableReport && current === "failed" && (
-            <p
+            <Alert
+              status="warning"
               role="status"
-              className="col-span-full my-0! text-sm text-muted sm:mt-2!"
+              className="col-span-full sm:mt-2"
             >
-              {blocked
-                ? `${host} blocked the latest scan with a bot check. Showing the previous report.`
-                : "The latest scan failed. Showing the previous report."}
-            </p>
+              <Alert.Indicator />
+              <Alert.Content>
+                <Alert.Description>
+                  {blocked
+                    ? `${host} blocked the latest scan with a bot check. Showing the previous report.`
+                    : "The latest scan failed. Showing the previous report."}
+                </Alert.Description>
+              </Alert.Content>
+            </Alert>
           )}
         </div>
         {hasUsableReport && score && (
@@ -2944,20 +2981,19 @@ export function ReportContent({
                     {grade}
                   </span>
                 </div>
-                <div
-                  role="meter"
+                <Meter
                   aria-label="DataDeal privacy score"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={score.score}
-                  aria-valuetext={`${score.score} out of 100, ${grade}`}
-                  className="h-1.5 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--rating,var(--muted))_18%,transparent)]"
+                  size="sm"
+                  minValue={0}
+                  maxValue={100}
+                  value={score.score}
+                  valueLabel={`${score.score} out of 100, ${grade}`}
+                  className="[--meter-fill:var(--rating,var(--muted))]"
                 >
-                  <div
-                    className="h-full rounded-full bg-[var(--rating,var(--muted))]"
-                    style={{ width: Math.max(4, score.score) + "%" }}
-                  />
-                </div>
+                  <Meter.Track>
+                    <Meter.Fill />
+                  </Meter.Track>
+                </Meter>
                 {signals && (
                   <ReportSignalIcons
                     signals={signals}
@@ -3009,6 +3045,7 @@ export function ReportContent({
               <WatchButton host={host} saved={saved} {...keepUpdated} />
             )}
             {!archived && <ReportCompare host={host} />}
+            {!archived && hasUsableReport && reportProblem}
           </div>
         </div>
       )}
@@ -3243,9 +3280,10 @@ export function ReportContent({
                         }
                       if (!sections.size) return null;
                       return (
-                        <section
+                        <Card
                           key={topic}
-                          className="rounded-2xl border border-separator p-2"
+                          render={(props) => <section {...props} />}
+                          className="gap-0 p-2"
                           aria-label={label}
                         >
                           <h3 className="m-0! px-2 pt-1.5 pb-1 text-xs font-semibold tracking-wide text-muted uppercase">
@@ -3262,9 +3300,7 @@ export function ReportContent({
                                     {heading}
                                   </span>
                                   {count > 1 && (
-                                    <span className="shrink-0 rounded-full bg-default px-2 py-0.5 text-xs text-muted">
-                                      {count} passages
-                                    </span>
+                                    <Chip size="sm">{count} passages</Chip>
                                   )}
                                   <span
                                     aria-hidden="true"
@@ -3276,7 +3312,7 @@ export function ReportContent({
                               </li>
                             ))}
                           </ul>
-                        </section>
+                        </Card>
                       );
                     })}
                   </div>

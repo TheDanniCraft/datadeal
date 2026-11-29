@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Switch, Label, Description } from "@heroui/react";
+import { Alert, Switch, Label } from "@heroui/react";
 import { browser } from "wxt/browser";
 import type { reminderSite } from "../../lib/reminder-site";
 
@@ -102,17 +102,18 @@ export function FormReminderPreference() {
           <Switch.Control>
             <Switch.Thumb />
           </Switch.Control>
-          <Label className="wrap-anywhere">Show scores on {site.host}</Label>
+          <Label className="wrap-anywhere text-xs">
+            Score beside sign-in buttons here
+          </Label>
         </Switch.Content>
-        <Description className="text-xs leading-relaxed text-(--popup-muted)">
-          On visits here, send only {site.domain} to DataDeal. See its score on
-          the icon and beside sign-in, sign-up and checkout buttons.
-        </Description>
       </Switch>
       {notice && (
-        <p role="status" className="mt-1 text-xs text-(--popup-muted)">
-          {notice}
-        </p>
+        <Alert status="warning" className="mt-2">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{notice}</Alert.Title>
+          </Alert.Content>
+        </Alert>
       )}
     </section>
   );

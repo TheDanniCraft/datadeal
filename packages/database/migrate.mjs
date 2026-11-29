@@ -22,6 +22,28 @@ try {
     const checksums = new Map(
       recorded.map(({ name, checksum }) => [name, checksum]),
     );
+    // The development migrations 0001-0044 were squashed into one baseline.
+    // A database that already ran them has that schema: record the baseline
+    // as applied instead of running it, and drop the old ledger rows.
+    const baseline = "0001_schema.sql";
+    if (!checksums.has(baseline)) {
+      const [state] = await tx`select
+        to_regclass('scans') is not null as started,
+        to_regclass('alert_deliveries') is not null as current`;
+      if (state.started) {
+        if (!state.current)
+          throw new Error(
+            "This database predates the squashed schema. Apply the old migrations 0001-0044 from git history first.",
+          );
+        const source = (
+          await readFile(new URL(baseline, directory), "utf8")
+        ).replaceAll("\r\n", "\n");
+        const checksum = createHash("sha256").update(source).digest("hex");
+        await tx`delete from datadeal_schema_migrations where name ~ '^00[0-4][0-9]_' and name <> all(${migrations})`;
+        await tx`insert into datadeal_schema_migrations (name, checksum) values (${baseline}, ${checksum})`;
+        checksums.set(baseline, checksum);
+      }
+    }
     const applied = [];
     for (const name of migrations) {
       const source = (

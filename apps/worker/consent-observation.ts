@@ -29,6 +29,9 @@ import {
   shortAcceptAllName,
   shortRejectName,
 } from "@datadeal/collector/consent";
+import { fingerprintCollector } from "@datadeal/collector/fingerprinting";
+import type { BrowserFingerprinting } from "@datadeal/contracts";
+import { probeFingerprinting, readFingerprinting } from "./fingerprinting";
 import {
   isolatedIdentifierMatcher,
   readPermutiveVisitorId,
@@ -270,6 +273,7 @@ export async function observeConsentWithCoverage(
       externalDomains: string[];
       acceptedAll?: boolean;
     };
+    fingerprinting: BrowserFingerprinting;
   }> = [];
   const coverage = { ...untestedConsentCoverage };
 
@@ -288,6 +292,7 @@ export async function observeConsentWithCoverage(
         serviceWorkers: "block",
       });
       await asRealVisitor(context);
+      await probeFingerprinting(context);
       const page = await context.newPage();
       let latestDocument: Response | undefined;
       page.on("response", (response) => {
@@ -306,13 +311,14 @@ export async function observeConsentWithCoverage(
       const responseDomains = new Set<string>();
       const afterChoiceDomains = new Set<string>();
       const network = requestFieldCollector(homepage, matcher);
+      const fingerprint = fingerprintCollector(homepage);
       context.on("request", (request) => {
         if (!/^https?:/.test(request.url())) return;
         requests++;
-        network.request(
-          request,
-          choiceStart === undefined ? "before_choice" : "after_choice",
-        );
+        const phase =
+          choiceStart === undefined ? "before_choice" : "after_choice";
+        network.request(request, phase);
+        fingerprint.request(request.url(), phase);
         const target = parse(request.url(), { allowPrivateDomains: true });
         if (
           (target.isIcann || target.isPrivate) &&
@@ -372,6 +378,7 @@ export async function observeConsentWithCoverage(
           matcher,
         ).catch(() => undefined);
         if (beforeChoice) beforeChoiceSnapshotAt = new Date().toISOString();
+        fingerprint.beforeChoice(await readFingerprinting(page));
         choiceStart = requests;
         await control.click({ timeout: 2000 });
         await control
@@ -399,6 +406,7 @@ export async function observeConsentWithCoverage(
       if (!(await isMeasuredDocument(page, latestDocument))) continue;
       const end = await storageSnapshot(context, page, homepage, matcher, true);
       const endSnapshotAt = new Date().toISOString();
+      fingerprint.end(await readFingerprinting(page));
       const sampledAt = new URL(page.url());
       if (
         sampledAt.origin !== landed.origin ||
@@ -439,6 +447,7 @@ export async function observeConsentWithCoverage(
                 externalDomains: [...afterChoiceDomains].sort(),
                 ...(acceptedAll !== undefined && { acceptedAll }),
               },
+        fingerprinting: fingerprint.result(),
       });
       coverage[scenario] = "measured";
     } catch {

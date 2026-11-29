@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@heroui/react";
+import { Button, Alert } from "@heroui/react";
 import { useState } from "react";
 
 export function BillingPortalButton() {
@@ -34,9 +34,12 @@ export function BillingPortalButton() {
         Manage subscription
       </Button>
       {error && (
-        <p role="status" className="m-0 basis-full text-sm text-danger">
-          {error}
-        </p>
+        <Alert status="danger" className="basis-full">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{error}</Alert.Title>
+          </Alert.Content>
+        </Alert>
       )}
     </>
   );

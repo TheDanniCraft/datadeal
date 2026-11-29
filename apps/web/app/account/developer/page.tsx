@@ -1,3 +1,6 @@
+import { Alert } from "@heroui/react/alert";
+import { Chip } from "@heroui/react/chip";
+import { linkVariants } from "@heroui/styles";
 import Link from "next/link";
 import {
   AccountCard,
@@ -7,6 +10,7 @@ import {
   AccountScreen,
   AccountSection,
   AccountStat,
+  AccountStats,
 } from "../account-ui";
 import { ApiRates, ApiExample } from "../../developers/api-reference";
 import { headers } from "next/headers";
@@ -42,14 +46,13 @@ function pointCost(amount: number | null) {
 
 function Amount({ value }: { value: string }) {
   return (
-    <span
-      className={
-        "text-sm font-semibold tabular-nums " +
-        (value.startsWith("+") ? "text-success" : "")
-      }
+    <Chip
+      size="sm"
+      color={value.startsWith("+") ? "success" : "default"}
+      className="font-semibold tabular-nums"
     >
       {value}
-    </span>
+    </Chip>
   );
 }
 
@@ -172,10 +175,7 @@ export default async function DeveloperAccountPage({
         description={
           <>
             What each request costs. Checking a scan’s status is free. See the{" "}
-            <Link
-              className="text-accent underline-offset-2 hover:underline"
-              href="/developers"
-            >
+            <Link className={linkVariants().base()} href="/developers">
               API documentation
             </Link>
             .
@@ -183,7 +183,7 @@ export default async function DeveloperAccountPage({
         }
       >
         <AccountCard>
-          <div className="grid divide-y divide-separator sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <AccountStats stackOnMobile>
             <AccountStat label="Current report" value="Free" />
             <AccountStat
               label="Saved report"
@@ -193,7 +193,7 @@ export default async function DeveloperAccountPage({
               label="New scan"
               value={pointCost(developerScanCost)}
             />
-          </div>
+          </AccountStats>
         </AccountCard>
       </AccountSection>
       {tokens && legacy && operations ? (
@@ -253,7 +253,7 @@ export default async function DeveloperAccountPage({
                         Saved reports and scans you request will appear here.
                         Purchases and other point activity are on the{" "}
                         <Link
-                          className="text-accent underline-offset-2 hover:underline"
+                          className={linkVariants().base()}
                           href="/account/rewards"
                         >
                           Points
@@ -320,9 +320,14 @@ export default async function DeveloperAccountPage({
           )}
         </>
       ) : (
-        <p role="status" className="m-0 text-sm text-muted">
-          Developer account data is temporarily unavailable.
-        </p>
+        <Alert status="warning">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>
+              Developer account data is temporarily unavailable.
+            </Alert.Title>
+          </Alert.Content>
+        </Alert>
       )}
     </AccountScreen>
   );

@@ -1,4 +1,5 @@
 import {
+  browserFingerprinting,
   browserRequestFields,
   policySummarySentence,
   type Evidence,
@@ -48,6 +49,16 @@ export function withPracticeEvidenceExcerpts(
   };
 }
 
+function publicFingerprinting({
+  type,
+  ...measured
+}: Extract<
+  NonNullable<Evidence["observation"]>,
+  { type: "browser_fingerprinting" }
+>) {
+  return { type, ...browserFingerprinting.parse(measured) };
+}
+
 export function publicReportEvidence(
   report: ScanReport,
   cited: Iterable<string>,
@@ -83,6 +94,11 @@ export function publicReportEvidence(
     ),
   );
   for (const source of evidence) {
+    // Fingerprinting is reported for every measured visit, as measured.
+    if (source.observation?.type === "browser_fingerprinting") {
+      selected.add(source.id);
+      continue;
+    }
     if (source.observation?.type === "processing_document") {
       selected.add(source.id);
       continue;
@@ -192,14 +208,16 @@ export function publicReportEvidence(
                 }
               : observation?.type === "browser_request_fields"
                 ? browserRequestFields.parse(observation)
-                : observation?.type === "provider_policy"
-                  ? {
-                      type: observation.type,
-                      providerHost: observation.providerHost,
-                      heading: observation.heading,
-                      referringEvidenceId: observation.referringEvidenceId,
-                    }
-                  : undefined,
+                : observation?.type === "browser_fingerprinting"
+                  ? publicFingerprinting(observation)
+                  : observation?.type === "provider_policy"
+                    ? {
+                        type: observation.type,
+                        providerHost: observation.providerHost,
+                        heading: observation.heading,
+                        referringEvidenceId: observation.referringEvidenceId,
+                      }
+                    : undefined,
       },
     ];
   });

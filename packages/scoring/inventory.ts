@@ -1,4 +1,9 @@
-import { isEuropean } from "@datadeal/contracts";
+import {
+  fingerprintTechniqueLabel,
+  fingerprintVendorLabel,
+  fingerprintingObserved,
+  isEuropean,
+} from "@datadeal/contracts";
 import { selfHostedPlausible } from "@datadeal/contracts/hosting-disclosure";
 import type { PublishedScoring, ScanReport } from "@datadeal/contracts";
 import type {
@@ -10,7 +15,7 @@ import type {
 } from "@datadeal/contracts/storage-inventory";
 import { gradeForScore, methodologyVersion } from "./grades";
 
-export const inventoryRulesRevision = "contextual-practices-8";
+export const inventoryRulesRevision = "contextual-practices-9";
 type Scenario = "default" | "rejected" | "accepted";
 
 /** Costs from docs/scoring-v2.md. The analyst classifies; these numbers decide. */
@@ -32,6 +37,11 @@ export const outsideEuFactor = 1.25;
 export const outsideEuHosting = 4;
 /** The EU requires a privacy policy; a site without one cannot be read. */
 export const missingPolicyCost = 15;
+/**
+ * Fingerprinting recognizes a browser like a persistent ID, but the visitor
+ * cannot delete it, so it costs at least as much as an analytics visitor ID.
+ */
+export const fingerprintingCost = inventoryCosts.analyticsId;
 const proportionatePurposes = new Set([
   "essential",
   "security",
@@ -72,7 +82,7 @@ type Cost = {
   baseCost: number;
   consentPenalty: boolean;
   outsideEu?: boolean;
-  kind?: "item" | "hosting" | "policy";
+  kind?: "item" | "hosting" | "policy" | "fingerprinting";
   reason: string;
   evidenceIds: string[];
   unknown: boolean;
@@ -331,6 +341,8 @@ export function inventoryCostsFor(
       });
     }
   }
+  const fingerprinting = fingerprintingCostFor(report, scenario);
+  if (fingerprinting) costs.push(fingerprinting);
   if (
     report?.findings &&
     !report.findings.some(({ rule }) => rule === "policy_available") &&
@@ -354,11 +366,75 @@ export function inventoryCostsFor(
   return costs.sort((a, b) => b.cost - a.cost);
 }
 
+/** Fingerprinting the scan observed within this scenario, as one cost. */
+function fingerprintingCostFor(
+  report: Partial<HostingInput> | undefined,
+  scenario: Scenario,
+): Cost | undefined {
+  const phases = scenarioPhases[scenario];
+  const techniques = new Set<string>();
+  const vendors = new Set<string>();
+  const evidenceIds: string[] = [];
+  let withoutConsent = false;
+  for (const source of report?.evidence ?? []) {
+    const visit = source.observation;
+    if (
+      source.scanId !== report?.id ||
+      visit?.type !== "browser_fingerprinting" ||
+      !source.consentScenario ||
+      !fingerprintingObserved(visit)
+    )
+      continue;
+    const choice = source.consentScenario;
+    // When each row first ran, as a phase of the visitor's journey.
+    const phaseOf = (firstSeen: "before_choice" | "after_choice") =>
+      choice === "default" || firstSeen === "before_choice"
+        ? "before_choice"
+        : choice === "rejected"
+          ? "after_reject"
+          : "after_accept";
+    let counted = false;
+    for (const row of [...visit.techniques, ...visit.vendors]) {
+      const phase = phaseOf(row.firstSeen);
+      if (!phases.includes(phase)) continue;
+      counted = true;
+      if (phase === "before_choice" || phase === "after_reject")
+        withoutConsent = true;
+      if ("technique" in row)
+        techniques.add(fingerprintTechniqueLabel[row.technique].toLowerCase());
+      else vendors.add(fingerprintVendorLabel[row.vendor]);
+    }
+    if (counted) evidenceIds.push(source.id);
+  }
+  if (!evidenceIds.length) return;
+  const list = [...techniques, ...vendors];
+  return {
+    itemId: "fingerprinting",
+    label: "Browser fingerprinting",
+    vendor: vendors.size === 1 ? [...vendors][0]! : null,
+    cost: fingerprintingCost * (withoutConsent ? consentPenalty : 1),
+    baseCost: fingerprintingCost,
+    consentPenalty: withoutConsent,
+    kind: "fingerprinting",
+    reason: (
+      "The site reads details of your device and browser that can recognize you without cookies, so deleting cookies does not stop it" +
+      (list.length ? ": " + list.join(", ") : "")
+    )
+      .slice(0, 298)
+      .concat("."),
+    evidenceIds: evidenceIds.slice(0, 8),
+    unknown: false,
+  };
+}
+
 function verdictFor(all: Cost[]) {
   const missingPolicy = all.some(({ kind }) => kind === "policy");
-  const verdict = itemVerdict(
-    all.filter(({ kind }) => !kind || kind === "item"),
-  );
+  const items = all.filter(({ kind }) => !kind || kind === "item");
+  let verdict = itemVerdict(items);
+  if (all.some(({ kind }) => kind === "fingerprinting"))
+    verdict = items.some(({ cost }) => cost > 0)
+      ? verdict + " Also fingerprints your browser."
+      : "Recognizes your browser by fingerprinting.";
   return missingPolicy ? verdict + " No privacy policy found." : verdict;
 }
 

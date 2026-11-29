@@ -1,3 +1,4 @@
+import { Alert } from "@heroui/react/alert";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -11,6 +12,7 @@ import {
   AccountScreen,
   AccountSection,
   AccountStat,
+  AccountStats,
 } from "../account-ui";
 import { AccountForm } from "../account-form";
 import { getPricing } from "@datadeal/config";
@@ -132,10 +134,15 @@ export async function BillingView({
             receipt={receipt ?? "pending"}
           />
         ) : (
-          <p role="status" className="m-0 text-sm">
-            We couldn’t check your subscription. Keep your receipt and refresh
-            this page shortly.
-          </p>
+          <Alert status="warning">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>
+                We couldn’t check your subscription. Keep your receipt and
+                refresh this page shortly.
+              </Alert.Title>
+            </Alert.Content>
+          </Alert>
         )}
         <AccountCard>
           <AccountRow
@@ -280,14 +287,21 @@ export async function BillingView({
                       </>
                     )
                   ) : (
-                    <span role="status">
-                      {billing?.status === "paused"
-                        ? "Your Pro subscription is paused."
-                        : "Your paid Pro period has ended. We’re waiting for renewal confirmation."}{" "}
-                      {portal
-                        ? "Manage your existing subscription to check its status and payment details."
-                        : "Subscription management is temporarily unavailable. Try again shortly."}
-                    </span>
+                    <Alert status="warning" role="status" className="mt-2">
+                      <Alert.Indicator />
+                      <Alert.Content>
+                        <Alert.Title>
+                          {billing?.status === "paused"
+                            ? "Your Pro subscription is paused."
+                            : "Your paid Pro period has ended. We’re waiting for renewal confirmation."}
+                        </Alert.Title>
+                        <Alert.Description>
+                          {portal
+                            ? "Manage your existing subscription to check its status and payment details."
+                            : "Subscription management is temporarily unavailable. Try again shortly."}
+                        </Alert.Description>
+                      </Alert.Content>
+                    </Alert>
                   )
                 }
               >
@@ -337,7 +351,7 @@ export async function BillingView({
             <BenefitList />
             {!checkout ? (
               <>
-                <div className="grid grid-cols-2 divide-x divide-separator">
+                <AccountStats>
                   <AccountStat
                     label="Monthly"
                     value={format.format(pricing.monthly / 100)}
@@ -348,7 +362,7 @@ export async function BillingView({
                     value={format.format(pricing.yearly / 100)}
                     note="per year"
                   />
-                </div>
+                </AccountStats>
                 <AccountRow
                   title="Checkout"
                   description="Pro checkout is currently unavailable."

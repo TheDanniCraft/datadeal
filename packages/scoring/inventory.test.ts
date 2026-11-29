@@ -119,7 +119,7 @@ describe("calibration", () => {
     expect(r).toMatchObject({
       score: 99,
       grade: "Excellent",
-      rulesRevision: "contextual-practices-8",
+      rulesRevision: "contextual-practices-9",
     });
   });
 
@@ -447,4 +447,92 @@ test("self-hosted Plausible is labelled as the site's own analytics", () => {
   expect(r.inventoryAssessment?.costs[0].label).toBe(
     "Self-hosted Plausible analytics on site.example",
   );
+});
+
+describe("fingerprinting", () => {
+  const scanId = "7211ca23-5c3b-424c-9b26-14021ab1b81c";
+  const visit = (
+    consentScenario: "default" | "rejected" | "accepted",
+    firstSeen: "before_choice" | "after_choice",
+  ) => ({
+    id: `browser-fingerprinting-${consentScenario}`,
+    kind: "observed_technical",
+    scanId,
+    consentScenario,
+    excerpt: "Fingerprinting.",
+    retrievedAt: new Date(0).toISOString(),
+    observation: {
+      type: "browser_fingerprinting",
+      instrumented: true,
+      techniques: [
+        { technique: "canvas", firstSeen, calls: 4, scripts: [] },
+        { technique: "fonts", firstSeen, calls: 90, scripts: [] },
+      ],
+      vendors: [],
+    },
+  });
+  const scan = (...evidence: object[]) => ({
+    ...covered,
+    id: scanId,
+    evidence,
+  });
+
+  test("before the choice it costs 10 plus the consent penalty, in every scenario", () => {
+    const costs = (scenario: "default" | "rejected" | "accepted") =>
+      rate(inventory([]), scenario, scan(visit("default", "before_choice")))
+        .inventoryAssessment!.costs;
+    for (const scenario of ["default", "rejected", "accepted"] as const)
+      expect(costs(scenario)).toEqual([
+        expect.objectContaining({
+          itemId: "fingerprinting",
+          kind: "fingerprinting",
+          cost: 15,
+          consentPenalty: true,
+          evidenceIds: ["browser-fingerprinting-default"],
+        }),
+      ]);
+    const r = rate(
+      inventory([]),
+      "accepted",
+      scan(visit("default", "before_choice")),
+    );
+    expect(r.verdict).toBe("Recognizes your browser by fingerprinting.");
+    expect(r.inventoryAssessment!.costs[0]!.reason).toMatch(/canvas.*font/i);
+  });
+
+  test("after accepting it costs 10, and only in the accept-all rating", () => {
+    const report = scan(visit("accepted", "after_choice"));
+    expect(
+      rate(inventory([]), "accepted", report).inventoryAssessment!.costs,
+    ).toEqual([expect.objectContaining({ cost: 10, consentPenalty: false })]);
+    expect(
+      rate(inventory([]), "default", report).inventoryAssessment!.costs,
+    ).toEqual([]);
+    expect(
+      rate(inventory([]), "rejected", report).inventoryAssessment!.costs,
+    ).toEqual([]);
+  });
+
+  test("lowers the score and joins the item verdict", () => {
+    const ga = storage("_ga", id);
+    const rows = inventory([[ga, classify(ga, "analytics", "processor")]]);
+    const without = rate(rows, "accepted", scan());
+    const withFp = rate(
+      rows,
+      "accepted",
+      scan(visit("default", "before_choice")),
+    );
+    expect(withFp.score).toBeLessThan(without.score!);
+    expect(withFp.verdict).toBe(
+      without.verdict + " Also fingerprints your browser.",
+    );
+  });
+
+  test("a visit with nothing observed costs nothing", () => {
+    const empty = visit("default", "before_choice");
+    empty.observation.techniques = [];
+    expect(
+      rate(inventory([]), "accepted", scan(empty)).inventoryAssessment!.costs,
+    ).toEqual([]);
+  });
 });

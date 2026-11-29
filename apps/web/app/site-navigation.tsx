@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Popover } from "@heroui/react";
+import { Button, Popover, buttonVariants } from "@heroui/react";
 import Link from "next/link";
 import { useState } from "react";
 import { DomainSearch } from "./search";
@@ -68,7 +68,7 @@ export function SiteNavigation() {
         <Popover.Content placement="bottom end">
           <Popover.Dialog aria-label="Site menu">
             <nav
-              className="grid min-w-44 gap-1 p-2"
+              className="grid max-h-[calc(100dvh-7rem)] min-w-44 gap-1 overflow-y-auto p-2"
               aria-label="Mobile navigation"
             >
               {destinations.map(([href, label]) => (
@@ -76,7 +76,11 @@ export function SiteNavigation() {
                   key={href}
                   href={href}
                   onClick={() => setMenu(false)}
-                  className="rounded-lg px-3 py-2 hover:bg-default"
+                  className={buttonVariants({
+                    variant: "ghost",
+                    fullWidth: true,
+                    className: "justify-start",
+                  })}
                 >
                   {label}
                 </Link>

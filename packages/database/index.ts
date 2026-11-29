@@ -1,6 +1,4 @@
 import {
-  browserScanFacts,
-  browserScansAgree,
   browserScanUpload,
   type BrowserScanUpload,
 } from "@datadeal/contracts/browser-scan";
@@ -26,6 +24,7 @@ import {
   calculateAcceptAllScore,
   calculateRejectScore,
   evaluateHeadline,
+  gradeForScore,
   reportSignals,
 } from "@datadeal/scoring";
 import { apiTokenStorage } from "./api-tokens";
@@ -46,6 +45,14 @@ import {
 import * as schema from "./schema";
 export { applyReportPoints } from "./report-points";
 import { applyReportPoints } from "./report-points";
+import { submitBrowserScanTx } from "./browser-uploads";
+import { volunteerStorage, settleVerifyJobs } from "./volunteer-jobs";
+import { moderationStorage } from "./moderation";
+import { moderationLookupStorage } from "./moderation-lookup";
+import { visitorOnlyMaxScore } from "./collector-trust";
+export * from "./collector-trust";
+export type { Role, FlagReason } from "./moderation";
+export { anonymousFlagsPerDay, flagStake } from "./moderation";
 import {
   nextWatchCheck,
   watchCheckCost,
@@ -361,6 +368,9 @@ export function connect(url: string, { reusePool = false } = {}) {
     },
     ...scanRewardStorage(sql),
     ...paperPlaneStorage(sql),
+    ...volunteerStorage(sql),
+    ...moderationStorage(sql),
+    ...moderationLookupStorage(sql),
     close: () => sql.end(),
     async privacyProfile(userId: string) {
       const [row] =
@@ -576,17 +586,6 @@ export function connect(url: string, { reusePool = false } = {}) {
           and (s.requested_at,s.id) <= (target.requested_at,target.id)
         order by s.requested_at desc,s.id desc limit 2`;
     },
-    async publishedFavicon(host: string) {
-      const [row] = await sql<{ favicon: string }[]>`
-        select report->>'favicon' as favicon from scans
-        where domain = ${host}
-          and state in ('completed', 'partially_completed')
-          and report->'demo' = 'false'::jsonb
-          and jsonb_typeof(report->'favicon') = 'string'
-        order by requested_at desc, id desc
-        limit 1`;
-      return row?.favicon;
-    },
     async list(input: string) {
       return db
         .select()
@@ -623,6 +622,29 @@ export function connect(url: string, { reusePool = false } = {}) {
           order by domain, requested_at desc, id desc
         ) latest order by requested_at desc, domain limit ${Math.min(200, limit)}`;
       return rated(rows);
+    },
+    /**
+     * Every published site's headline rating, for the extension's icon badge.
+     * The extension downloads this list and matches tabs locally, so the
+     * sites a person visits never reach DataDeal.
+     */
+    async publishedRatings() {
+      const rows = await sql<
+        { domain: string; scanId: string; snapshot: unknown }[]
+      >`
+        select distinct on (domain) domain, id as "scanId", report as snapshot
+        from scans where report->'demo' = 'false'::jsonb
+          and state in ('completed', 'partially_completed')
+          and domain !~ '(^|\\.)(example\\.(com|org|net)|test|invalid|localhost|example)$'
+        order by domain, requested_at desc, id desc
+        limit 20000`;
+      return rated(rows).flatMap((row) =>
+        row.score !== null &&
+        (row.headlineScenario === "accepted" ||
+          (row.headlineScenario === "default" && row.noChoiceVisit))
+          ? [{ domain: row.domain, score: row.score, grade: row.grade }]
+          : [],
+      );
     },
     /** The latest published rating of each domain, in the order given. */
     async latestReports(domains: string[]) {
@@ -1083,37 +1105,7 @@ export function connect(url: string, { reusePool = false } = {}) {
       upload: BrowserScanUpload,
       single = false,
     ) {
-      const facts = browserScanFacts(upload);
-      return sql.begin(async (tx) => {
-        await tx`insert into domains(name) values(${upload.domain}) on conflict do nothing`;
-        const [recent] = await tx`select 1 from browser_scan_uploads
-          where domain = ${upload.domain} and user_id = ${userId}
-            and created_at > now() - interval '1 hour'`;
-        if (recent) return { status: "duplicate" as const };
-        const id = randomUUID();
-        await tx`insert into browser_scan_uploads(id, domain, user_id, payload, facts)
-          values(${id}, ${upload.domain}, ${userId}, ${JSON.stringify(upload)}::text::jsonb,
-            ${JSON.stringify(facts)}::text::jsonb)`;
-        const others = await tx<{ id: string; facts: unknown }[]>`
-          select id, facts from browser_scan_uploads
-          where domain = ${upload.domain} and user_id <> ${userId} and scan_id is null
-            and created_at > now() - interval '7 days'
-          order by created_at desc limit 20`;
-        const match = others.find((other) =>
-          browserScansAgree(
-            facts,
-            other.facts as ReturnType<typeof browserScanFacts>,
-          ),
-        );
-        if (!match && !single)
-          return { status: "needs_confirmation" as const, uploadId: id };
-        const scanId = randomUUID();
-        await tx`insert into scans(id, domain, state) values(${scanId}, ${upload.domain}, 'queued')`;
-        await tx`insert into scan_jobs(scan_id, priority, upload_id) values(${scanId}, true, ${id})`;
-        await tx`update browser_scan_uploads set scan_id = ${scanId}
-          where id = ${id} or id = ${match?.id ?? null}`;
-        return { status: "queued" as const, scanId, uploadId: id };
-      });
+      return sql.begin((tx) => submitBrowserScanTx(tx, userId, upload, single));
     },
     async browserScanUpload(scanId: string) {
       const [row] = await sql<{ payload: unknown }[]>`
@@ -1459,6 +1451,22 @@ export function connect(url: string, { reusePool = false } = {}) {
         report.scoring = calculateScore(report);
         report.acceptAllScoring = calculateAcceptAllScore(report);
         report.rejectedScoring = calculateRejectScore(report);
+        // Measured only in visitors' browsers (the site blocks DataDeal's
+        // own scanner): it can't reach the top grade.
+        if (report.collectedBy === "visitor_browser")
+          for (const rating of [
+            report.scoring,
+            report.acceptAllScoring,
+            report.rejectedScoring,
+          ])
+            if (
+              rating &&
+              rating.score !== null &&
+              rating.score > visitorOnlyMaxScore
+            ) {
+              rating.score = visitorOnlyMaxScore;
+              rating.grade = gradeForScore(visitorOnlyMaxScore);
+            }
       }
       return sql.begin(async (tx) => {
         const [job] =
@@ -1474,6 +1482,8 @@ export function connect(url: string, { reusePool = false } = {}) {
         await tx`update scans set state = ${state}, report = ${report ? JSON.stringify(report) : null}::text::jsonb,
           failure = ${report ? null : (failure ?? null)}
           where id = ${id}`;
+        // Volunteers who measured this site alongside the worker.
+        await settleVerifyJobs(tx, id, report);
         if (!report || !hasBillableScanEvidence(report)) {
           await refundFailedApiScan(tx, id);
           await refundApiPointScan(tx, id);
@@ -1540,7 +1550,6 @@ function rated(rows: { domain: string; scanId: string; snapshot: unknown }[]) {
         grade: rating.grade,
         headlineScenario: scenario,
         ...(rating.noChoiceEvidence && { noChoiceVisit: true }),
-        hasFavicon: Boolean(parsed.data.favicon),
         signals: reportSignals(parsed.data, rating),
       },
     ];

@@ -58,7 +58,7 @@ test("creates, rotates, and revokes an account API token without resurfacing sec
     .fill(`developer-${randomUUID()}@example.test`);
   await page.getByRole("button", { name: "Send sign-in link" }).click();
   await expect(
-    page.getByText("Your sign-in link is in the local outbox."),
+    page.getByText("Check your inbox for a sign-in link."),
   ).toBeVisible();
   await page.goto((await readFile(outbox!, "utf8")).trim());
   await expect(page).toHaveURL(/\/account\/developer$/);
@@ -131,7 +131,7 @@ test("keeps unrated scans distinct from earlier ratings in Pro history", async (
   await page.getByLabel("Email address").fill("watch-smoke@example.test");
   await page.getByRole("button", { name: "Send sign-in link" }).click();
   await expect(
-    page.getByText("Your sign-in link is in the local outbox."),
+    page.getByText("Check your inbox for a sign-in link."),
   ).toBeVisible();
   await page.goto((await readFile(outbox!, "utf8")).trim());
   await page.setViewportSize({ width: 390, height: 844 });
@@ -173,7 +173,7 @@ test("expands a published provider and opens its cited scan evidence", async ({
   await page.getByLabel("Email address").fill("watch-smoke@example.test");
   await page.getByRole("button", { name: "Send sign-in link" }).click();
   await expect(
-    page.getByText("Your sign-in link is in the local outbox."),
+    page.getByText("Check your inbox for a sign-in link."),
   ).toBeVisible();
   await page.goto((await readFile(outbox!, "utf8")).trim());
   await page.setViewportSize({ width: 390, height: 844 });
@@ -234,7 +234,7 @@ test("preserves a pending credit pack across sign-in and stops checking automati
     .fill("points-" + randomUUID() + "@example.test");
   await page.getByRole("button", { name: "Send sign-in link" }).click();
   await expect(
-    page.getByText("Your sign-in link is in the local outbox."),
+    page.getByText("Check your inbox for a sign-in link."),
   ).toBeVisible();
   let requests = 0;
   page.on("request", (request) => {
@@ -276,7 +276,7 @@ test("restores the exact credit pack across browsers and a delayed payment", asy
     await tab.getByLabel("Email address").fill(email);
     await tab.getByRole("button", { name: "Send sign-in link" }).click();
     await expect(
-      tab.getByText("Your sign-in link is in the local outbox."),
+      tab.getByText("Check your inbox for a sign-in link."),
     ).toBeVisible();
     await tab.goto((await readFile(outbox!, "utf8")).trim());
   }
@@ -438,7 +438,7 @@ test("grants and expires Pro through signed billing webhooks", async ({
     .fill(`billing-${randomUUID()}@example.test`);
   await page.getByRole("button", { name: "Send sign-in link" }).click();
   await expect(
-    page.getByText("Your sign-in link is in the local outbox."),
+    page.getByText("Check your inbox for a sign-in link."),
   ).toBeVisible();
   await page.goto((await readFile(outbox!, "utf8")).trim());
   expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(
@@ -675,7 +675,7 @@ test("signs in once using a magic link and revokes the session on sign-out", asy
   await page.getByLabel("Email address").fill(email.toUpperCase());
   await page.getByRole("button", { name: "Send sign-in link" }).click();
   await expect(page.getByRole("status")).toContainText(
-    "Your sign-in link is in the local outbox.",
+    "Check your inbox for a sign-in link.",
   );
   const link = (await readFile(outbox!, "utf8")).trim();
   expect(new URL(link).origin).toBe(new URL(page.url()).origin);
@@ -711,7 +711,7 @@ test("opens a scheduled document change from the Library", async ({ page }) => {
   await page.getByLabel("Email address").fill("watch-smoke@example.test");
   await page.getByRole("button", { name: "Send sign-in link" }).click();
   await expect(
-    page.getByText("Your sign-in link is in the local outbox."),
+    page.getByText("Check your inbox for a sign-in link."),
   ).toBeVisible();
   await page.goto((await readFile(outbox!, "utf8")).trim());
   await page.goto("/account/library");
@@ -810,7 +810,7 @@ test("exports only the current account and deletes it after explicit email confi
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Send sign-in link" }).click();
   await expect(
-    page.getByText("Your sign-in link is in the local outbox."),
+    page.getByText("Check your inbox for a sign-in link."),
   ).toBeVisible();
   await page.goto((await readFile(outbox!, "utf8")).trim());
   await expect(page.getByText("Signed in as " + email)).toBeVisible();
@@ -857,7 +857,7 @@ test("keeps the account on cancellation failure and stops late subscription paym
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Send sign-in link" }).click();
   await expect(
-    page.getByText("Your sign-in link is in the local outbox."),
+    page.getByText("Check your inbox for a sign-in link."),
   ).toBeVisible();
   const openMail = async () =>
     page.goto((await readFile(outbox!, "utf8")).trim());

@@ -1,16 +1,10 @@
 "use client";
 
-import { Button } from "@heroui/react";
+import { Button, Alert } from "@heroui/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function DeleteAccount({
-  token,
-  localOutbox,
-}: {
-  token?: string;
-  localOutbox?: string;
-}) {
+export function DeleteAccount({ token }: { token?: string }) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const router = useRouter();
@@ -38,13 +32,7 @@ export function DeleteAccount({
               router.replace("/account");
               router.refresh();
             } else {
-              setNotice(
-                localOutbox
-                  ? "Open the local outbox file " +
-                      localOutbox +
-                      " for your deletion confirmation link."
-                  : "Check your inbox for a link to confirm deletion.",
-              );
+              setNotice("Check your inbox for a link to confirm deletion.");
             }
           } catch {
             setNotice("Could not reach DataDeal. Try again.");
@@ -56,9 +44,12 @@ export function DeleteAccount({
         {token ? "Permanently delete my account" : "Request account deletion"}
       </Button>
       {notice && (
-        <p role="status" className="m-0 basis-full text-sm">
-          {notice}
-        </p>
+        <Alert status="default" className="basis-full">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{notice}</Alert.Title>
+          </Alert.Content>
+        </Alert>
       )}
     </>
   );

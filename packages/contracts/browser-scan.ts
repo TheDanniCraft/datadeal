@@ -56,6 +56,32 @@ export function browserScanFacts(upload: BrowserScanUpload) {
   };
 }
 
+/**
+ * The same facts from a worker report, for checking a volunteer's result
+ * against the worker's own browser visits. Null when the worker measured no
+ * visit, so there is nothing to compare with.
+ */
+export function reportBrowserFacts(report: {
+  consentCoverage?: ReturnType<typeof browserScanFacts>["coverage"];
+  evidence: readonly { observation?: unknown }[];
+}) {
+  const coverage = report.consentCoverage;
+  if (!coverage || Object.values(coverage).every((v) => v === "untested"))
+    return null;
+  const domains = new Set<string>();
+  for (const item of report.evidence) {
+    const observation = item.observation as
+      { type?: string; externalDomains?: unknown } | undefined;
+    if (
+      observation?.type === "browser_consent_counts" &&
+      Array.isArray(observation.externalDomains)
+    )
+      for (const host of observation.externalDomains)
+        if (typeof host === "string") domains.add(host);
+  }
+  return { coverage, domains: [...domains].sort() };
+}
+
 /** Two uploads agree when consent outcomes match and outside domains mostly overlap. */
 export function browserScansAgree(
   a: ReturnType<typeof browserScanFacts>,

@@ -79,7 +79,18 @@ export default defineConfig({
   manifest: ({ browser, command }) => ({
     name: "DataDeal",
     description: "Look up a privacy report for the active website.",
-    permissions: ["activeTab", "scripting", "storage"],
+    // tabs: read the open tab's address to show its rating on the icon.
+    // contextualIdentities (Firefox): each scan visit gets a throwaway
+    // container, so open private windows never mix into a measurement.
+    permissions: [
+      "activeTab",
+      "scripting",
+      "storage",
+      "tabs",
+      // alarms: wake background work mode once a minute.
+      "alarms",
+      ...(browser === "firefox" ? ["contextualIdentities"] : []),
+    ],
     // Browser scans run in a private window, driven from the normal one.
     incognito: "spanning",
     ...(browser === "firefox"
@@ -113,6 +124,9 @@ export default defineConfig({
         "activeTab",
         "scripting",
         "storage",
+        "tabs",
+        "alarms",
+        ...(browser === "firefox" ? ["contextualIdentities"] : []),
         "webRequest",
         "cookies",
       ],

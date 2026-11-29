@@ -1,6 +1,6 @@
 "use client";
 
-import { Tabs } from "@heroui/react";
+import { Accordion, Tabs } from "@heroui/react";
 import { useSyncExternalStore } from "react";
 
 const browserGuides = [
@@ -157,15 +157,22 @@ export function AdvertisingPrivacyHelp() {
 
 export function AdvertisingFaq() {
   return (
-    <div className={disclosureStyles}>
-      <details id="independence">
-        <summary>Why does DataDeal use advertising?</summary>
-        <p>
-          Website scans, storage, and keeping the service running cost money.
-          Ads and subscriptions fund the service so anyone can read the core
-          report.
-        </p>
-      </details>
-    </div>
+    <Accordion>
+      <Accordion.Item id="independence">
+        <Accordion.Heading>
+          <Accordion.Trigger>
+            Why does DataDeal use advertising?
+            <Accordion.Indicator />
+          </Accordion.Trigger>
+        </Accordion.Heading>
+        <Accordion.Panel>
+          <Accordion.Body className="leading-relaxed text-foreground">
+            Website scans, storage, and keeping the service running cost money.
+            Ads and subscriptions fund the service so anyone can read the core
+            report.
+          </Accordion.Body>
+        </Accordion.Panel>
+      </Accordion.Item>
+    </Accordion>
   );
 }

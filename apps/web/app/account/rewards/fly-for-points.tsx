@@ -1,6 +1,12 @@
 "use client";
 
-import { Button, Spinner, buttonVariants, toast } from "@heroui/react";
+import {
+  Button,
+  Spinner,
+  buttonVariants,
+  cardVariants,
+  toast,
+} from "@heroui/react";
 import { useState } from "react";
 import { flightCap } from "@datadeal/contracts/paper-plane";
 import { useTcfConsent } from "../../../lib/ads/use-tcf-consent";
@@ -77,7 +83,10 @@ export function FlyForPoints({ freeFlights }: { freeFlights: string[] }) {
     <section
       id="fly"
       aria-labelledby="fly-title"
-      className="grid scroll-mt-24 gap-3 rounded-2xl border border-separator p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6"
+      className={cardVariants().base({
+        className:
+          "grid scroll-mt-24 gap-3 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6",
+      })}
     >
       <div className="grid gap-1">
         <h2 id="fly-title" className="m-0 text-lg font-semibold">

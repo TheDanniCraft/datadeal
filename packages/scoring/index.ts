@@ -31,7 +31,7 @@ export {
 } from "./inventory";
 export { grades, gradeForScore, methodologyVersion };
 export { reportSignals, type ReportSignals } from "./signals";
-export const rulesRevision = "browser-evidence-3";
+export const rulesRevision = "browser-evidence-4";
 
 export const baseScore = 75;
 export const weights: Readonly<Record<Finding["rule"], number>> = {
@@ -44,6 +44,8 @@ export const weights: Readonly<Record<Finding["rule"], number>> = {
   recognized_tracking_storage: -6,
   external_identifier_context: -8,
   external_email_field: -12,
+  // Recognizes the browser without cookies, and the visitor cannot clear it.
+  browser_fingerprinting: -10,
   declared_advertising_sharing: -15,
   declared_ad_personalization: -5,
   sensitive_processing: -18,
@@ -874,6 +876,8 @@ function scoreVisit(
       finding !== beforeChoiceDisclosure &&
       finding.confidence !== "low" &&
       (finding.rule === "optional_control" ||
+        // One finding covers every visit; seen in any, it applies to all.
+        finding.rule === "browser_fingerprinting" ||
         cited.every(
           (source) =>
             !source?.consentScenario || source.consentScenario === scenario,

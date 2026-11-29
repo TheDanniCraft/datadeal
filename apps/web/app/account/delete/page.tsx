@@ -1,6 +1,5 @@
 import { headers } from "next/headers";
 import { AccountScreen, AccountLink } from "../account-ui";
-import { localOutboxName } from "../local-mail";
 import { auth } from "../../../lib/auth";
 import { DeleteAccount } from "../delete-account";
 
@@ -34,7 +33,7 @@ export default async function DeleteAccountPage({
             {session
               ? "Open a current deletion link from"
               : "Sign in and open a current deletion link from"}{" "}
-            {localOutboxName() ? "your local outbox" : "your inbox"}.
+            your inbox.
           </p>
         )}
         <AccountLink href="/account" secondary>

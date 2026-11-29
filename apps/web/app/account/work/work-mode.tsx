@@ -1,0 +1,330 @@
+"use client";
+
+import { Alert, Button, Chip, Spinner } from "@heroui/react";
+import { useCallback, useEffect, useState } from "react";
+import { AccountCard, AccountRow, AccountStat } from "../account-ui";
+import { LocalDate } from "../../../lib/local-date";
+
+type HistoryJob = {
+  id: string;
+  domain: string;
+  kind: "blocked" | "verify" | "recheck";
+  outcome:
+    "pending" | "accepted" | "disagreed" | "unconfirmed" | "expired" | null;
+  at: string;
+  points: number;
+};
+type Summary = {
+  accepted: number;
+  pending: number;
+  points: number;
+  history: HistoryJob[];
+};
+type WorkStatus = {
+  on: boolean;
+  state: "off" | "asking" | "scanning" | "sending" | "waiting" | "offline";
+  domain?: string;
+};
+type Readiness = {
+  permissions: boolean;
+  /** Firefox/Zen: each visit runs in a throwaway container. */
+  containers?: boolean;
+  privateWindows: boolean;
+  /** Older extension versions don't report background work mode. */
+  work?: WorkStatus;
+};
+type Phase =
+  | { kind: "checking" }
+  | { kind: "no-extension" }
+  | { kind: "setup"; readiness: Readiness | null }
+  | { kind: "ready"; work: WorkStatus };
+
+/** How each job shows in the history. */
+const outcomeChip: Record<
+  string,
+  { label: string; color: "success" | "default" | "danger" | "warning" }
+> = {
+  accepted: { label: "Confirmed", color: "success" },
+  pending: { label: "Waiting", color: "warning" },
+  disagreed: { label: "No match", color: "danger" },
+  unconfirmed: { label: "Not checked", color: "default" },
+  expired: { label: "Not finished", color: "default" },
+};
+const outcomeNote: Record<string, string> = {
+  accepted: "Confirmed",
+  pending: "Waiting for a second scan to confirm it",
+  disagreed: "Did not match the other scan",
+  unconfirmed: "Could not be measured or checked",
+  expired: "The scan stopped before it finished",
+};
+const stateText: Record<WorkStatus["state"], (domain?: string) => string> = {
+  off: () =>
+    "Runs in the background, even with this page closed, until you stop it. Scans use their own scan window.",
+  asking: () => "Asking the queue for the next site…",
+  scanning: (domain) => `Measuring ${domain ?? "a site"} in the scan window…`,
+  sending: (domain) => `Sending the result for ${domain ?? "the site"}…`,
+  waiting: () =>
+    "Nothing needs a browser right now. Checking again in a minute.",
+  offline: () =>
+    "DataDeal is not reachable right now. Trying again in a minute.",
+};
+
+/** Talks to the extension through its bridge on this page. */
+function request<T>(type: string, reply: string, extra = {}, timeout = 1500) {
+  return new Promise<T | null>((resolve) => {
+    const done = (value: T | null) => {
+      window.removeEventListener("message", listen);
+      clearTimeout(timer);
+      resolve(value);
+    };
+    const listen = (event: MessageEvent) => {
+      if (event.source !== window || event.origin !== location.origin) return;
+      const data = event.data as { source?: string; type?: string };
+      if (data?.source === "datadeal-extension" && data.type === reply)
+        done(event.data as T);
+    };
+    const timer = setTimeout(() => done(null), timeout);
+    window.addEventListener("message", listen);
+    window.postMessage(
+      { source: "datadeal-page", type, ...extra },
+      location.origin,
+    );
+  });
+}
+
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * The control panel for work mode. The extension runs the jobs in its
+ * background; this page starts and stops it and shows what it is doing and
+ * the points it earned.
+ */
+export function WorkMode({
+  initial,
+  extensionUrl,
+}: {
+  initial: Summary;
+  extensionUrl?: string;
+}) {
+  const [summary, setSummary] = useState(initial);
+  const [phase, setPhase] = useState<Phase>({ kind: "checking" });
+  const [busy, setBusy] = useState(false);
+
+  const check = useCallback(async () => {
+    const pong = await request<{ work?: boolean }>("ping", "pong");
+    if (!pong) return setPhase({ kind: "no-extension" });
+    const reply = await request<{ status: Readiness | null }>(
+      "work-status",
+      "work-status",
+    );
+    const readiness = reply?.status ?? null;
+    if (!readiness?.work) return setPhase({ kind: "setup", readiness: null });
+    if (
+      !readiness.permissions ||
+      (!readiness.containers && !readiness.privateWindows)
+    )
+      return setPhase({ kind: "setup", readiness });
+    setPhase({ kind: "ready", work: readiness.work });
+  }, []);
+
+  const refreshSummary = useCallback(async () => {
+    const response = await fetch("/api/v1/volunteer/summary", {
+      cache: "no-store",
+    }).catch(() => null);
+    if (response?.ok) setSummary((await response.json()) as Summary);
+  }, []);
+
+  // Follow the extension's background work and the history while open.
+  useEffect(() => {
+    void check();
+    const status = setInterval(() => void check(), 3000);
+    const history = setInterval(() => void refreshSummary(), 10_000);
+    return () => {
+      clearInterval(status);
+      clearInterval(history);
+    };
+  }, [check, refreshSummary]);
+
+  const start = async () => {
+    setBusy(true);
+    const response = await fetch("/api/v1/volunteer/devices", {
+      method: "POST",
+    }).catch(() => null);
+    const device = (await response?.json().catch(() => null)) as {
+      token?: string;
+    } | null;
+    if (device?.token)
+      window.postMessage(
+        { source: "datadeal-page", type: "work-start", token: device.token },
+        location.origin,
+      );
+    await pause(800);
+    await check();
+    setBusy(false);
+  };
+  const stop = async () => {
+    setBusy(true);
+    window.postMessage(
+      { source: "datadeal-page", type: "work-stop" },
+      location.origin,
+    );
+    await pause(800);
+    await check();
+    await refreshSummary();
+    setBusy(false);
+  };
+
+  const work = phase.kind === "ready" ? phase.work : undefined;
+  const active =
+    work?.on &&
+    (work.state === "asking" ||
+      work.state === "scanning" ||
+      work.state === "sending");
+  return (
+    <>
+      <AccountCard>
+        <AccountStat
+          label="Earned in work mode"
+          value={
+            <>
+              {summary.points.toLocaleString("en")}{" "}
+              <span className="text-sm font-normal text-muted">points</span>
+            </>
+          }
+          note={`${summary.accepted} confirmed · ${summary.pending} waiting for confirmation`}
+        />
+        <AccountRow
+          title={work?.on ? "Work mode is on" : "Work mode is off"}
+          description={
+            phase.kind === "checking"
+              ? "Looking for the DataDeal extension…"
+              : phase.kind === "no-extension"
+                ? "Install the DataDeal extension, then reload this page."
+                : phase.kind === "setup"
+                  ? "Your browser needs one setup step first (see below)."
+                  : stateText[phase.work.on ? phase.work.state : "off"](
+                      phase.work.domain,
+                    )
+          }
+        >
+          {active && <Spinner size="sm" aria-label="Working" />}
+          {work?.on ? (
+            <Button
+              variant="secondary"
+              isPending={busy}
+              onPress={() => void stop()}
+            >
+              Stop
+            </Button>
+          ) : (
+            <Button
+              isDisabled={phase.kind !== "ready"}
+              isPending={busy}
+              onPress={() => void start()}
+            >
+              Start work mode
+            </Button>
+          )}
+        </AccountRow>
+      </AccountCard>
+
+      {phase.kind === "no-extension" && extensionUrl && (
+        <p className="text-sm">
+          <a className="inline-link" href={extensionUrl}>
+            Get the DataDeal extension
+          </a>
+        </p>
+      )}
+
+      {phase.kind === "setup" && (
+        <Alert status="warning">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>
+              {!phase.readiness
+                ? "Update the DataDeal extension"
+                : "One setup step before work mode can start"}
+            </Alert.Title>
+            <Alert.Description>
+              {!phase.readiness ? (
+                "Install the latest version of the extension, then reload this page."
+              ) : !phase.readiness.permissions ? (
+                <>
+                  Allow the extension to see network requests and cookies in its
+                  scan window: start one scan from a report page that says
+                  &ldquo;Waiting for a visitor&apos;s browser&rdquo; and press
+                  Allow.
+                </>
+              ) : (
+                <>
+                  Allow the extension in private windows: in Chrome or Edge turn
+                  on <strong>Allow in Incognito</strong> on the extension&apos;s
+                  details page; in Firefox set{" "}
+                  <strong>Run in Private Windows</strong> to Allow in{" "}
+                  <code>about:addons</code>.
+                </>
+              )}
+            </Alert.Description>
+            <Button
+              className="mt-2 justify-self-start"
+              size="sm"
+              variant="secondary"
+              onPress={() => void check()}
+            >
+              Check again
+            </Button>
+          </Alert.Content>
+        </Alert>
+      )}
+
+      <section aria-labelledby="work-history" className="grid gap-3">
+        <h2 id="work-history" className="text-base font-semibold">
+          Points history
+        </h2>
+        {summary.history.length ? (
+          <AccountCard>
+            {summary.history.map((job) => {
+              const chip = outcomeChip[job.outcome ?? ""];
+              return (
+                <AccountRow
+                  key={job.id}
+                  title={job.domain}
+                  description={
+                    <>
+                      <LocalDate
+                        value={job.at}
+                        options={{
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        }}
+                      />
+                      {" · "}
+                      {job.outcome ? outcomeNote[job.outcome] : "Measuring now"}
+                    </>
+                  }
+                >
+                  {chip ? (
+                    <Chip color={chip.color} variant="soft" size="sm">
+                      {job.outcome === "accepted" && job.points > 0
+                        ? `+${job.points}`
+                        : chip.label}
+                    </Chip>
+                  ) : (
+                    <Spinner size="sm" aria-label="Measuring" />
+                  )}
+                </AccountRow>
+              );
+            })}
+          </AccountCard>
+        ) : (
+          <p className="text-sm text-muted">
+            Sites your browser measures show up here with the points they
+            earned.
+          </p>
+        )}
+      </section>
+    </>
+  );
+}

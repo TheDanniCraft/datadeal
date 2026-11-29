@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AccountLink, AccountIcon } from "../account/account-ui";
 import { ApiExample, ApiRates } from "./api-reference";
 import { Chip } from "@heroui/react/chip";
+import { Separator } from "@heroui/react/separator";
 import { developerApiPreview } from "../../lib/developer-token";
 import { localPointsEnabled } from "../../lib/local-reward";
 
@@ -110,10 +111,8 @@ export default function DevelopersPage() {
               Base path <code>/api/v1/developer</code>
             </p>
             {endpoints.map(([verb, path, scope, description]) => (
-              <div
-                className="space-y-2 border-t border-separator pt-4"
-                key={verb + path}
-              >
+              <div className="space-y-2" key={verb + path}>
+                <Separator className="mb-2" />
                 <h3 className="flex items-center gap-3">
                   <Chip size="sm">{verb}</Chip>
                   <code>{path}</code>

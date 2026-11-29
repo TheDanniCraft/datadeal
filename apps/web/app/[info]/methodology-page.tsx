@@ -1,5 +1,5 @@
 "use client";
-import { Accordion, Card } from "@heroui/react";
+import { Accordion, Card, Separator } from "@heroui/react";
 import {
   breadth,
   consentPenalty,
@@ -65,7 +65,7 @@ export function MethodologyPage() {
         <ul className="grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3 sm:gap-3">
           {grades.map(([minimum, grade], index) => (
             <li data-rating={grade.toLowerCase()} key={grade}>
-              <Card className="h-full rounded-xl p-4 shadow-none ring-1 ring-inset ring-border sm:p-5">
+              <Card variant="secondary" className="h-full sm:p-5">
                 <Card.Content className="gap-0">
                   <div className="flex items-baseline gap-1 tabular-nums">
                     <strong
@@ -184,9 +184,12 @@ export function MethodologyPage() {
           </Accordion.Item>
         </Accordion>
       </section>
-      <footer className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-border pt-4 text-sm">
-        <strong>Version {methodologyVersion}</strong>
-        <span>Each report keeps the evidence behind its rating.</span>
+      <footer className="grid gap-4 text-sm">
+        <Separator />
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <strong>Version {methodologyVersion}</strong>
+          <span>Each report keeps the evidence behind its rating.</span>
+        </div>
       </footer>
     </article>
   );

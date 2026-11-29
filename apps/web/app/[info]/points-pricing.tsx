@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Chip } from "@heroui/react/chip";
+import { cardVariants } from "@heroui/styles";
 import {
   defaultRefreshPointCost,
   defaultReportPointCost,
@@ -36,7 +38,9 @@ export function PointsPricing({
   return (
     <section
       aria-labelledby="points-title"
-      className="mx-auto mt-6 grid w-full max-w-4xl gap-6 rounded-3xl border border-separator p-6 md:p-8"
+      className={cardVariants().base({
+        className: "mx-auto mt-6 grid w-full max-w-4xl gap-6 p-6 md:p-8",
+      })}
     >
       <div className="grid gap-1">
         <h2 id="points-title" className="m-0! text-lg font-semibold">
@@ -61,9 +65,14 @@ export function PointsPricing({
                   <span className="font-semibold tabular-nums">
                     {formatPrice(pack.price)}
                     {pack.save > 0 && (
-                      <span className="ml-2 text-xs font-normal text-success">
-                        −{pack.save}%
-                      </span>
+                      <Chip
+                        size="sm"
+                        color="success"
+                        variant="soft"
+                        className="ml-2 font-normal"
+                      >
+                        {`−${pack.save}%`}
+                      </Chip>
                     )}
                   </span>
                 </li>

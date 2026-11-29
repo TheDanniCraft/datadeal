@@ -21,6 +21,7 @@
     "./hosting-disclosure": "./hosting-disclosure.ts",
     "./storage-inventory": "./storage-inventory.ts",
     "./browser-scan": "./browser-scan.ts",
+    "./fingerprinting": "./fingerprinting.ts",
     "./watch-schedule": "./watch-schedule.ts"
   },
   "private": true,

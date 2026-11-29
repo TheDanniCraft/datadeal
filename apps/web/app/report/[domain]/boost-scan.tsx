@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Spinner } from "@heroui/react";
+import { Alert, Button, Spinner } from "@heroui/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { queueBoostCost } from "@datadeal/contracts/paper-plane";
@@ -21,7 +21,7 @@ export function BoostScan({
   const [message, setMessage] = useState("");
   const affordable = freeLeft > 0 || balance >= queueBoostCost;
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+    <div className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
       <Button
         size="sm"
         variant="secondary"
@@ -63,10 +63,13 @@ export function BoostScan({
         <span className="text-xs text-muted">You have {balance} points.</span>
       )}
       {message && (
-        <span role="status" className="text-xs text-danger">
-          {message}
-        </span>
+        <Alert status="danger" role="status" className="w-full">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Description>{message}</Alert.Description>
+          </Alert.Content>
+        </Alert>
       )}
-    </span>
+    </div>
   );
 }

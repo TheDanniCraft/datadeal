@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Button, Label, Disclosure, SearchField } from "@heroui/react";
+import { Button, Label, Disclosure, SearchField, Alert } from "@heroui/react";
 
 export function ProviderLookup({
   value,
@@ -41,9 +41,14 @@ export function ProviderLookup({
         </Button>
       </form>
       {invalid && (
-        <p id="provider-lookup-error" role="alert">
-          Enter a provider domain, such as example.com.
-        </p>
+        <Alert status="danger" id="provider-lookup-error">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>
+              Enter a provider domain, such as example.com.
+            </Alert.Title>
+          </Alert.Content>
+        </Alert>
       )}
     </>
   );

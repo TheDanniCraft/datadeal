@@ -7,11 +7,9 @@ import { useState } from "react";
 export function AccountForm({
   signedIn,
   returnTo,
-  localOutbox,
 }: {
   signedIn: boolean;
   returnTo?: string;
-  localOutbox?: string;
 }) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -42,11 +40,7 @@ export function AccountForm({
             setNotice("");
             router.refresh();
           } else {
-            setNotice(
-              localOutbox
-                ? "Your sign-in link is in the local outbox."
-                : "Check your inbox for a sign-in link.",
-            );
+            setNotice("Check your inbox for a sign-in link.");
           }
         } catch {
           setNotice("Could not reach DataDeal. Try again.");
@@ -80,13 +74,6 @@ export function AccountForm({
         <Alert role="status">
           <Alert.Content>
             <Alert.Title>{notice}</Alert.Title>
-            {localOutbox && notice.includes("local outbox") && (
-              <Alert.Description className="wrap-anywhere">
-                Open <code>{localOutbox}</code> on this computer, then open the
-                link inside. It is in the web server&rsquo;s working directory
-                unless <code>DATADEAL_LOCAL_MAIL_FILE</code> points elsewhere.
-              </Alert.Description>
-            )}
           </Alert.Content>
         </Alert>
       )}

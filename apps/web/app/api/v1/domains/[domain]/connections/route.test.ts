@@ -90,6 +90,7 @@ it("returns merged citations from the current scan to a Pro account", async () =
   expect(await response.json()).toEqual({
     domain,
     scanId: "current-scan",
+    favicon: `/api/v1/domains/${domain}/favicon`,
     references,
     destinations: [
       {

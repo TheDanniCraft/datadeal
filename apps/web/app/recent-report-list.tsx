@@ -6,7 +6,6 @@ import { Avatar } from "@heroui/react/avatar";
 import { Chip } from "@heroui/react/chip";
 import { noChoiceVisitLabel, scenarioLabel } from "@datadeal/contracts";
 import { ReportIcon } from "./report/[domain]/report-icon";
-import { bundledSiteFavicon } from "../lib/site-favicon";
 import type { ReportSignals } from "@datadeal/scoring";
 import { ReportSignalIcons } from "./report/[domain]/report-signals";
 
@@ -20,7 +19,6 @@ export function RecentReportList({
     grade: string;
     headlineScenario: keyof typeof scenarioLabel;
     noChoiceVisit?: boolean;
-    hasFavicon: boolean;
     signals?: ReportSignals;
   }[];
 }) {
@@ -32,7 +30,6 @@ export function RecentReportList({
             domain,
             score,
             grade,
-            hasFavicon,
             signals,
             headlineScenario,
             noChoiceVisit,
@@ -49,17 +46,11 @@ export function RecentReportList({
                       aria-hidden="true"
                       className="size-8 rounded-none! bg-transparent!"
                     >
-                      {(hasFavicon || bundledSiteFavicon(domain)) && (
-                        <Avatar.Image
-                          className="size-full rounded-none! object-contain!"
-                          alt=""
-                          src={
-                            hasFavicon
-                              ? `/api/v1/domains/${domain}/favicon`
-                              : bundledSiteFavicon(domain)!
-                          }
-                        />
-                      )}
+                      <Avatar.Image
+                        className="size-full rounded-none! object-contain!"
+                        alt=""
+                        src={`/api/v1/domains/${domain}/favicon`}
+                      />
                       <Avatar.Fallback className="bg-transparent! text-muted">
                         <ReportIcon name="globe" />
                       </Avatar.Fallback>

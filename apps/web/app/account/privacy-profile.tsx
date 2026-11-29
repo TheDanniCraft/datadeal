@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Label, ListBox, Select } from "@heroui/react";
+import { Button, Label, ListBox, Select, Alert } from "@heroui/react";
 import { privacyPreference, type PrivacyPreference } from "@datadeal/contracts";
 import { useState } from "react";
 
@@ -66,7 +66,14 @@ export function PrivacyProfile({ saved }: { saved: PrivacyPreference }) {
       <Button type="submit" isDisabled={busy} className="justify-self-start">
         Save privacy profile
       </Button>
-      <p role="status">{message}</p>
+      {message && (
+        <Alert status="default">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{message}</Alert.Title>
+          </Alert.Content>
+        </Alert>
+      )}
     </form>
   );
 }

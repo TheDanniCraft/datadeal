@@ -1,3 +1,4 @@
+import { Chip } from "@heroui/react/chip";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { auth } from "../../../lib/auth";
@@ -96,15 +97,13 @@ export default async function RewardsWallet() {
                 title={operations[entry.operation] ?? "Points"}
                 description={<LocalDate value={entry.created_at} />}
               >
-                <span
-                  className={
-                    "text-sm font-semibold tabular-nums " +
-                    (entry.delta > 0 ? "text-success" : "")
-                  }
+                <Chip
+                  size="sm"
+                  color={entry.delta > 0 ? "success" : "default"}
+                  className="font-semibold tabular-nums"
                 >
-                  {entry.delta > 0 ? "+" : ""}
-                  {entry.delta}
-                </span>
+                  {(entry.delta > 0 ? "+" : "") + entry.delta}
+                </Chip>
               </AccountRow>
             ))}
           </AccountCard>

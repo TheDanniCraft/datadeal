@@ -1,17 +1,24 @@
+import "../../lib/zod-setup";
 import {
   Alert,
-  Button,
+  Avatar,
   Card,
-  Chip,
-  Disclosure,
   Link,
+  Separator,
+  Spinner,
   buttonVariants,
 } from "@heroui/react";
-import { comparableReport, publishPopupRating } from "../../lib/popup-rating";
+import {
+  comparableReport,
+  publishPopupRating,
+  type Rating,
+} from "../../lib/popup-rating";
+import { tileColors } from "../../lib/score-icon";
 import { createRoot } from "react-dom/client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { browser } from "wxt/browser";
 import { FormReminderPreference } from "./form-reminder-preference";
+import { WorkSwitch } from "./work-switch";
 import {
   domainLookup,
   isActiveScan,
@@ -24,74 +31,23 @@ import "./style.css";
 
 declare const DATADEAL_REPORT_ORIGIN: string;
 const origin = DATADEAL_REPORT_ORIGIN;
-
-function SourceLink({
-  reportUrl,
-  scanId,
-  evidenceId,
-  label,
-  children = "Source",
-}: {
-  reportUrl: string;
-  scanId?: string | null;
-  evidenceId?: string;
-  label: string;
-  children?: string;
-}) {
-  if (!scanId || !evidenceId) return null;
-  const url = new URL(reportUrl);
-  url.searchParams.set("scan", scanId);
-  url.hash = "evidence-" + encodeURIComponent(evidenceId);
-  return (
-    <>
-      {" "}
-      <Link
-        className="text-xs font-medium text-(--popup-link)! underline underline-offset-2"
-        href={url.href}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={label}
-      >
-        {children}
-      </Link>
-    </>
-  );
-}
-
-function FindingDetails({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <Disclosure>
-      <Disclosure.Heading>
-        <Button
-          slot="trigger"
-          size="sm"
-          variant="tertiary"
-          className="w-full justify-between"
-        >
-          {title}
-          <Disclosure.Indicator />
-        </Button>
-      </Disclosure.Heading>
-      <Disclosure.Content>
-        <Disclosure.Body className="space-y-2 pt-2 text-sm leading-relaxed">
-          {children}
-        </Disclosure.Body>
-      </Disclosure.Content>
-    </Disclosure>
-  );
-}
+const checkingMessage = "Checking the active website…";
 
 function Popup() {
   const [host, setHost] = useState<string | null>(null);
   const [result, setResult] = useState<DomainLookup | null>(null);
-  const [message, setMessage] = useState("Checking the active website…");
+  const [message, setMessage] = useState(checkingMessage);
   const [minimizeData, setMinimizeData] = useState(false);
+  // While work mode runs, its switch replaces the Earn points button.
+  const [workOn, setWorkOn] = useState(false);
+  useEffect(() => {
+    void browser.runtime
+      .sendMessage({ type: "datadeal-work-status" })
+      .then((reply) =>
+        setWorkOn(Boolean((reply as { work?: { on?: boolean } })?.work?.on)),
+      )
+      .catch(() => {});
+  }, []);
   useEffect(() => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -182,7 +138,7 @@ function Popup() {
         return;
       }
       if (controller.signal.aborted) return;
-      tabId = tab.incognito ? undefined : tab.id;
+      tabId = tab.id;
       setHost(domain);
       void syncPrivacyProfile().catch(() => {});
       await refresh(domain);
@@ -196,335 +152,165 @@ function Popup() {
   }, []);
   const report = result?.report;
   const reportUrl = origin + "/report/" + encodeURIComponent(host ?? "");
-  const openReport = (
-    <Link
-      className={buttonVariants({
-        variant: report ? "secondary" : "primary",
-        size: "sm",
-        className: report
-          ? "ml-auto text-foreground! no-underline"
-          : "w-full text-accent-foreground! no-underline",
-      })}
-      target="_blank"
-      rel="noreferrer"
-      href={reportUrl}
-    >
-      {!result || result.report
-        ? "Open report"
-        : isActiveScan(result?.state)
-          ? "Open scan status"
-          : "Open DataDeal to request a scan"}
-      <Link.Icon aria-hidden="true" />
-    </Link>
-  );
+  // One short takeaway; the report page has the full explanation and sources.
+  const takeaway =
+    report?.warnings[0] ??
+    report?.visitorSummary?.[0]?.text ??
+    report?.practiceTakeaway?.summary ??
+    report?.browserSummary ??
+    report?.consentTakeaway?.text;
   return (
     <>
-      <header className="flex items-center gap-2 border-b border-border bg-surface px-4 py-2.5">
-        <img src="/icon/32.png" alt="" width={24} height={24} />
+      <header className="flex items-center gap-2 bg-surface px-3 py-2">
+        <img src="/icon/32.png" alt="" width={20} height={20} />
         <h1 className="text-sm font-semibold tracking-tight">DataDeal</h1>
-        {report && openReport}
-      </header>
-      <main className="grid gap-3 p-4">
         {host && (
-          <Card className="gap-0 p-4 shadow-none">
-            <Card.Content className="report-heading grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1">
-              <h2 className="wrap-anywhere text-xl font-semibold leading-tight tracking-tight">
-                {host}
-              </h2>
-              {report && (
-                <div
-                  data-rating={report.grade.toLowerCase()}
-                  className="row-span-3 grid justify-items-end gap-1 text-(--rating,var(--popup-muted))"
-                >
-                  {report.score !== null && (
-                    <span className="score text-[2rem] leading-none font-semibold tracking-tight tabular-nums">
-                      {report.score}
-                      <small className="ml-0.5 text-xs font-normal tracking-normal text-(--popup-muted)">
-                        /100
-                      </small>
-                    </span>
-                  )}
-                  <Chip
-                    size="sm"
-                    variant="soft"
-                    className="bg-[color-mix(in_oklch,currentColor_10%,transparent)] text-inherit"
-                  >
-                    {report.score === null ? "Unrated" : report.grade}
-                  </Chip>
-                  {report.score != null && report.headlineScenario && (
-                    <small className="text-xs text-(--popup-muted)">
-                      {report.noChoiceVisit
-                        ? noChoiceVisitLabel
-                        : scenarioLabel[report.headlineScenario]}
-                    </small>
-                  )}
-                </div>
-              )}
-              {report && (
-                <p className="text-sm leading-snug">{report.verdict}</p>
-              )}
-              {report && (
-                <p className="mt-1.5 text-xs text-(--popup-muted)">
-                  {report.confidence} confidence ·{" "}
-                  <time dateTime={report.completedAt}>
-                    {report.completedAt.slice(0, 10)}
-                  </time>{" "}
-                  UTC
-                </p>
-              )}
-            </Card.Content>
-          </Card>
+          <span className="ml-auto truncate text-xs font-medium text-(--popup-muted)">
+            {host}
+          </span>
         )}
-        <p className="text-sm text-(--popup-muted) empty:hidden" role="status">
-          {message}
-        </p>
-        {report && (
-          <>
-            {report.warnings.length > 0 && (
-              <Alert
-                status="warning"
-                className="warnings items-start rounded-xl bg-[color-mix(in_oklch,var(--rating-concerning)_8%,var(--surface))] p-3"
-                aria-labelledby="warnings-heading"
+      </header>
+      <Separator />
+      <main className="grid gap-2.5 p-3">
+        {report ? (
+          <section className="grid gap-3">
+            <div className="flex items-center gap-3">
+              <Avatar
+                size="lg"
+                className="size-16 rounded-2xl"
+                aria-label={
+                  report.score === null
+                    ? "Unrated"
+                    : `${report.score} out of 100, ${report.grade}`
+                }
               >
-                <Alert.Indicator className="text-(--rating-concerning)" />
-                <Alert.Content>
-                  <Alert.Title id="warnings-heading" className="text-sm">
-                    Privacy warnings
-                  </Alert.Title>
-                  <ul className="mt-1 list-disc space-y-1 pl-4 text-sm leading-snug marker:text-(--rating-concerning)">
-                    {report.warnings.map((warning, index) => (
-                      <li key={index}>
-                        {warning}
-                        <SourceLink
-                          reportUrl={reportUrl}
-                          scanId={report.scanId}
-                          evidenceId={
-                            report.warningEvidenceIds?.[index] ?? undefined
-                          }
-                          label={`Source for warning: ${warning}`}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </Alert.Content>
-              </Alert>
-            )}
-            {report.visitorSummary && report.visitorSummary.length > 0 && (
-              <section className="grid gap-1.5 px-1 text-sm leading-relaxed">
-                <h3 className="text-sm font-semibold">
-                  What this means for you
-                </h3>
-                <p>
-                  {report.visitorSummary.map((claim, i) => (
-                    <span key={claim.evidenceIds.join("/")}>
-                      {i > 0 && " "}
-                      {claim.text}
-                      {claim.evidenceIds.map((id, j) => (
-                        <SourceLink
-                          key={id}
-                          reportUrl={reportUrl}
-                          scanId={report.scanId}
-                          evidenceId={id}
-                          label={
-                            claim.evidenceLabels?.[j] ??
-                            `Statement ${i + 1}, source ${j + 1}`
-                          }
-                        >
-                          {String(i + 1) +
-                            (claim.evidenceIds.length > 1
-                              ? String.fromCharCode(97 + j)
-                              : "")}
-                        </SourceLink>
-                      ))}
-                    </span>
-                  ))}
-                </p>
-              </section>
-            )}
-            {!report.visitorSummary && report.practiceTakeaway && (
-              <section className="grid gap-1.5 px-1 text-sm leading-relaxed">
-                <h3 className="text-sm font-semibold">
-                  What this means for you
-                </h3>
-                <p>
-                  {report.practiceTakeaway.summary}{" "}
-                  {report.practiceTakeaway.significance}
-                  {report.practiceTakeaway.evidenceIds.map((id, i) => (
-                    <SourceLink
-                      key={id}
-                      reportUrl={reportUrl}
-                      scanId={report.scanId}
-                      evidenceId={id}
-                      label={"Evidence for this practice, source " + (i + 1)}
-                    >
-                      {String(i + 1)}
-                    </SourceLink>
-                  ))}
-                </p>
-              </section>
-            )}
-            {!report.visitorSummary &&
-              report.browserSummary &&
-              !report.practiceTakeaway && (
-                <section className="grid gap-1.5 px-1 text-sm leading-relaxed">
-                  <h3 className="text-sm font-semibold leading-tight">
-                    {report.contentPageDifference
-                      ? "Observed during visits"
-                      : "Observed on the homepage"}
-                  </h3>
-                  <p>
-                    {report.browserSummary}
-                    <SourceLink
-                      reportUrl={reportUrl}
-                      scanId={report.scanId}
-                      evidenceId={report.browserEvidenceId}
-                      label="Source for homepage observation"
-                    />
-                  </p>
-                  {report.contentPageDifference && (
-                    <p>
-                      {report.contentPageDifference.text}
-                      <SourceLink
-                        reportUrl={reportUrl}
-                        scanId={report.scanId}
-                        evidenceId={report.contentPageDifference.evidenceId}
-                        label="Source for sampled page observation"
-                      />
-                    </p>
-                  )}
-                </section>
-              )}
-            {!report.visitorSummary && report.consentTakeaway && (
-              <p className="px-1 text-sm">
-                {report.consentTakeaway.text}{" "}
-                <SourceLink
-                  reportUrl={reportUrl}
-                  scanId={report.scanId}
-                  evidenceId={report.consentTakeaway.evidenceId}
-                  label="Consent choice evidence"
-                />
-                {report.consentTakeaway.beforeChoiceEvidenceId && (
-                  <SourceLink
-                    reportUrl={reportUrl}
-                    scanId={report.scanId}
-                    evidenceId={report.consentTakeaway.beforeChoiceEvidenceId}
-                    label="Evidence for the visit without a choice"
-                  />
+                <Avatar.Fallback
+                  className="text-3xl font-bold text-white tabular-nums"
+                  style={{
+                    background:
+                      report.score === null
+                        ? "var(--muted)"
+                        : tileColors[report.grade as Rating["grade"]],
+                  }}
+                >
+                  {report.score ?? "–"}
+                </Avatar.Fallback>
+              </Avatar>
+              <div className="grid min-w-0 gap-0.5">
+                <span
+                  className="text-base leading-tight font-semibold"
+                  style={{
+                    color:
+                      report.score === null
+                        ? undefined
+                        : tileColors[report.grade as Rating["grade"]],
+                  }}
+                >
+                  {report.score === null ? "Unrated" : report.grade}
+                </span>
+                {report.score != null && report.headlineScenario && (
+                  <span className="text-xs text-(--popup-muted)">
+                    {report.noChoiceVisit
+                      ? noChoiceVisitLabel
+                      : scenarioLabel[report.headlineScenario]}
+                  </span>
                 )}
-              </p>
+              </div>
+            </div>
+            <p className="line-clamp-2 text-sm leading-snug font-medium">
+              {report.verdict}
+            </p>
+            {takeaway && takeaway !== report.verdict && (
+              <Card className="rounded-xl p-3 shadow-none">
+                <Card.Content>
+                  <p className="line-clamp-3 text-xs leading-relaxed text-(--popup-muted)">
+                    {takeaway}
+                  </p>
+                </Card.Content>
+              </Card>
             )}
-            {report.requestFindings?.length ? (
-              <FindingDetails title="What the requests contained">
-                {report.requestFindings.slice(0, 2).map((item) => (
-                  <p key={item.evidenceId}>
-                    <strong>{item.destination}</strong>
-                    {" · "}
-                    {item.scenario === "default"
-                      ? "Default visit"
-                      : item.scenario === "accepted"
-                        ? "Accept visit"
-                        : "Reject visit"}
-                    . {item.text}{" "}
-                    <SourceLink
-                      reportUrl={reportUrl}
-                      scanId={report.scanId}
-                      evidenceId={item.evidenceId}
-                      label={"Request evidence for " + item.destination}
-                    />
-                  </p>
-                ))}
-              </FindingDetails>
-            ) : null}
-            {!report.visitorSummary &&
-              (report.policySummary?.length ? (
-                <section className="grid gap-1.5 px-1 text-sm leading-relaxed">
-                  <h3 className="text-sm font-semibold leading-tight">
-                    Privacy policy
-                  </h3>
-                  <p>
-                    {[
-                      ...report.policySummary,
-                      ...(report.additionalPolicySummary
-                        ? [report.additionalPolicySummary]
-                        : []),
-                    ].map((statement, index) => (
-                      <span key={index}>
-                        {index > 0 && " "}
-                        {statement}
-                        <SourceLink
-                          reportUrl={reportUrl}
-                          scanId={report.scanId}
-                          evidenceId={report.policyEvidenceIds?.[index]}
-                          label={`Source for policy statement ${index + 1}`}
-                        />
-                      </span>
-                    ))}
-                    {report.analyticsDisclosure && (
-                      <>
-                        {" "}
-                        {report.analyticsDisclosure.text}
-                        <SourceLink
-                          reportUrl={reportUrl}
-                          scanId={report.scanId}
-                          evidenceId={report.analyticsDisclosure.evidenceId}
-                          label="Source for self-hosted analytics policy"
-                        />
-                      </>
-                    )}
-                  </p>
-                </section>
-              ) : (
-                report.analyticsDisclosure && (
-                  <p>
-                    {report.analyticsDisclosure.text}{" "}
-                    <SourceLink
-                      reportUrl={reportUrl}
-                      scanId={report.scanId}
-                      evidenceId={report.analyticsDisclosure.evidenceId}
-                      label="Source for self-hosted analytics policy"
-                    />
-                  </p>
-                )
-              ))}
-            {report.providerDisclosures?.length ? (
-              <FindingDetails title="What linked providers disclose">
-                {report.providerDisclosures.slice(0, 2).map((item) => (
-                  <p key={item.evidenceId}>
-                    <strong>{item.providerHost}</strong>
-                    {" · "}
-                    {item.excerpt
-                      ? "“" + item.excerpt + "”"
-                      : item.section}{" "}
-                    <SourceLink
-                      reportUrl={reportUrl}
-                      scanId={report.scanId}
-                      evidenceId={item.evidenceId}
-                      label={"Provider policy for " + item.providerHost}
-                    />
-                  </p>
-                ))}
-              </FindingDetails>
-            ) : null}
-            {report.partial &&
-              !report.visitorSummary?.length &&
-              !report.browserSummary &&
-              !report.policySummary?.length &&
-              !report.policyOnly && (
-                <p className="text-xs text-(--popup-muted)">
-                  Partial scan. Open the report for its coverage.
-                </p>
-              )}
-            {minimizeData && (
-              <p>
-                For your privacy profile, skip optional fields and use guest
-                access if offered.
-              </p>
-            )}
-          </>
+          </section>
+        ) : message === checkingMessage ? (
+          <div className="flex items-center gap-2 py-2 text-sm">
+            <Spinner size="sm" aria-hidden />
+            <span>{message}</span>
+          </div>
+        ) : (
+          <Alert status="default">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>{message}</Alert.Title>
+            </Alert.Content>
+          </Alert>
         )}
-        {host && !report && openReport}
+        {report && message && (
+          <Alert status="default">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>{message}</Alert.Title>
+            </Alert.Content>
+          </Alert>
+        )}
+        {minimizeData && report && (
+          <p className="text-xs text-(--popup-muted)">
+            Your privacy profile: skip optional fields here.
+          </p>
+        )}
+        {host && (
+          <Link
+            className={buttonVariants({
+              variant: "primary",
+              size: "sm",
+              className: "w-full text-accent-foreground! no-underline",
+            })}
+            target="_blank"
+            rel="noreferrer"
+            href={reportUrl}
+          >
+            {!result || report
+              ? "Read more"
+              : isActiveScan(result.state)
+                ? "Open scan status"
+                : "Request a scan"}
+            <Link.Icon aria-hidden="true" />
+          </Link>
+        )}
         <FormReminderPreference />
       </main>
+      <Separator />
+      <footer className="grid gap-2 bg-surface p-3">
+        <WorkSwitch onOff={() => setWorkOn(false)} />
+        {!workOn && (
+          <Link
+            className={buttonVariants({
+              variant: "secondary",
+              size: "sm",
+              className: "w-full justify-between text-foreground! no-underline",
+            })}
+            target="_blank"
+            rel="noreferrer"
+            href={origin + "/account/work"}
+          >
+            <span className="flex items-center gap-2">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="size-4 text-(--rating-mixed)"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="8" />
+                <path d="M12 8v8M9.5 10.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4" />
+              </svg>
+              Earn points
+            </span>
+            <span className="text-xs text-(--popup-muted)">up to 25 per scan</span>
+          </Link>
+        )}
+      </footer>
     </>
   );
 }

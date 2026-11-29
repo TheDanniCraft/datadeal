@@ -3,12 +3,14 @@ import { buttonVariants } from "@heroui/styles";
 import { AccountDetails } from "./developer/account-details";
 import { AccountIcon, type AccountSymbol } from "./account-icon";
 import { pointsEnabled } from "../../lib/points-flag";
+import { AdminNavigationLink } from "./staff-navigation";
 
 const sections = [
   ["Overview", "/account", "account"],
   ["Billing and Pro", "/account/billing", "billing"],
   ["Developer API", "/account/developer", "developer"],
   ["Library", "/account/library", "watchlist"],
+  ["Work mode", "/account/work", "points"],
 ] as const satisfies readonly (readonly [string, string, AccountSymbol])[];
 export function AccountNavigation({ current }: { current: string }) {
   const available = pointsEnabled()
@@ -33,6 +35,7 @@ export function AccountNavigation({ current }: { current: string }) {
           <span>{label}</span>
         </Link>
       ))}
+      <AdminNavigationLink current={current} />
     </nav>
   );
   return (

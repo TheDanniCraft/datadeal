@@ -1,3 +1,4 @@
+import "../lib/zod-setup";
 import { browser } from "wxt/browser";
 import { defineContentScript } from "wxt/utils/define-content-script";
 
@@ -20,6 +21,7 @@ export default defineContentScript({
           source: "datadeal-extension",
           type: "pong",
           version: browser.runtime.getManifest().version,
+          work: true,
         },
         location.origin,
       );
@@ -31,6 +33,8 @@ export default defineContentScript({
         source?: string;
         type?: string;
         domain?: string;
+        work?: boolean;
+        token?: string;
       };
       if (data?.source !== "datadeal-page") return;
       if (data.type === "ping") announce();
@@ -38,13 +42,45 @@ export default defineContentScript({
         void browser.runtime.sendMessage({
           type: "datadeal-open-browser-scan",
           domain: data.domain,
+          work: data.work === true,
         });
+      if (data.type === "work-start" && typeof data.token === "string")
+        void browser.runtime.sendMessage({
+          type: "datadeal-work-start",
+          token: data.token,
+        });
+      if (data.type === "work-stop")
+        void browser.runtime.sendMessage({ type: "datadeal-work-stop" });
+      if (data.type === "work-status")
+        void browser.runtime
+          .sendMessage({ type: "datadeal-work-status" })
+          .then((status: unknown) =>
+            window.postMessage(
+              { source: "datadeal-extension", type: "work-status", status },
+              location.origin,
+            ),
+          );
     });
     browser.runtime.onMessage.addListener((message: unknown) => {
-      const data = message as { type?: string; upload?: unknown };
+      const data = message as {
+        type?: string;
+        upload?: unknown;
+        problem?: unknown;
+        detail?: unknown;
+      };
       if (data?.type !== "datadeal-browser-scan-result") return;
       window.postMessage(
-        { source: "datadeal-extension", type: "result", upload: data.upload },
+        {
+          source: "datadeal-extension",
+          type: "result",
+          upload: data.upload ?? null,
+          // Work mode: why no upload came (blocked, did not load, setup).
+          problem: typeof data.problem === "string" ? data.problem : undefined,
+          detail:
+            typeof data.detail === "string"
+              ? data.detail.slice(0, 1000)
+              : undefined,
+        },
         location.origin,
       );
     });

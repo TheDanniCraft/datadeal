@@ -1,3 +1,6 @@
+"use client";
+
+import { Table, buttonVariants } from "@heroui/react";
 import { biggestContentPageDifference } from "../../../lib/content-page-difference";
 import {
   domainCount,
@@ -20,7 +23,11 @@ function Count({ visit, label }: { visit?: Visit; label: string }) {
       href={"#evidence-" + visit.id}
       aria-haspopup="dialog"
       aria-label={label + ", " + domainCount(visit.outside)}
-      className="inline-flex min-h-7 items-center rounded-full px-2 font-medium tabular-nums text-foreground no-underline hover:bg-accent/10"
+      className={buttonVariants({
+        variant: "ghost",
+        size: "sm",
+        className: "tabular-nums",
+      })}
     >
       {visit.outside === 20 ? "20+" : visit.outside}
     </a>
@@ -89,50 +96,46 @@ export function ReportContentPages({
           ? `The ${names.get(greatestName.path)} page reached ${domainCount(greatest.outside)} before you choose, the homepage ${homepage.outside}.`
           : "Outside domains the browser reached on each page."}
       </p>
-      <div className="overflow-x-auto rounded-2xl border border-separator">
-        <table className="w-full border-separate border-spacing-0 text-sm">
-          <caption className="sr-only">
-            Outside domains reached on each visited page
-          </caption>
-          <thead>
-            <tr className="text-xs text-muted">
-              <th className="px-4 py-2 text-left font-normal">Page</th>
+      <Table className="min-w-0">
+        <Table.ScrollContainer>
+          <Table.Content
+            aria-label="Outside domains reached on each visited page"
+            className="w-full text-sm"
+          >
+            <Table.Header>
+              <Table.Column id="page" isRowHeader>
+                Page
+              </Table.Column>
               {shown.map(([scenario, label]) => (
-                <th
+                <Table.Column
                   key={scenario}
-                  className="px-2 py-2 text-center font-normal"
+                  id={scenario}
+                  className="text-center"
                 >
                   {label}
-                </th>
+                </Table.Column>
               ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr
-                key={row.key}
-                className="[&>*]:border-t [&>*]:border-separator"
-              >
-                <th
-                  scope="row"
-                  className="px-4 py-2 text-left font-medium"
-                  title={row.path}
-                >
-                  {row.name}
-                </th>
-                {shown.map(([scenario, label]) => (
-                  <td key={scenario} className="px-2 py-2 text-center">
-                    <Count
-                      visit={row.visits[scenario]}
-                      label={`${row.name}, ${label}`}
-                    />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </Table.Header>
+            <Table.Body>
+              {rows.map((row) => (
+                <Table.Row key={row.key} id={row.key}>
+                  <Table.Cell className="font-medium">
+                    <span title={row.path}>{row.name}</span>
+                  </Table.Cell>
+                  {shown.map(([scenario, label]) => (
+                    <Table.Cell key={scenario} className="text-center">
+                      <Count
+                        visit={row.visits[scenario]}
+                        label={`${row.name}, ${label}`}
+                      />
+                    </Table.Cell>
+                  ))}
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table.Content>
+        </Table.ScrollContainer>
+      </Table>
     </section>
   );
 }

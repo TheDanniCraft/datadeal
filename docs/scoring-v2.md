@@ -33,7 +33,7 @@ therefore cannot tell a Chatwoot conversation cookie from an advertising ID.
 Always the **Accept all** visit, for every site (the typical visitor's choice). Before-choice and reject
 results stay visible as comparisons.
 
-## Rubric (revision `contextual-practices-7`)
+## Rubric (revision `contextual-practices-9`)
 
 Each classified row or request gets a cost (table below). The score is built in three steps:
 
@@ -56,11 +56,16 @@ Same-site requests carrying a known vendor event (e.g. a Plausible proxy) count 
 | Unknown purpose, persistent and identifier-like, after research                            | 4 (and lowers coverage) |
 | Independent third party receives data (no identifier observed)                             | 8                       |
 | Analytics with a persistent visitor ID (e.g. `_ga`)                                        | 10                      |
+| Browser fingerprinting (strong technique, or 3+ supporting ones from one script)           | 10                      |
 | Advertising / social cookie with a persistent identifier                                   | 15                      |
 | Identifier sent to an independent advertising recipient (linked)                           | 25                      |
 | Email-shaped value sent to an advertising recipient                                        | 35                      |
 
 **Consent penalty**: a non-essential item already present before the choice or after reject costs +50%.
+
+Fingerprinting counts once per rating, as one item. It recognizes a browser like a persistent ID that the
+visitor cannot delete, so it costs like an analytics visitor ID. When it ran before the choice or after
+reject, the consent penalty applies.
 
 Grades unchanged: 90 Excellent · 75 Good · 60 Mixed · 40 Concerning · 20 Poor · 0 Critical.
 

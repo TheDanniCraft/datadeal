@@ -11,7 +11,9 @@
   "exports": {
     "./request-fields": "./request-fields.ts",
     "./identifier-match": "./identifier-match.ts",
-    "./consent": "./consent.ts"
+    "./consent": "./consent.ts",
+    "./fingerprinting": "./fingerprinting.ts",
+    "./fingerprint-probe": "./fingerprint-probe.ts"
   },
   "private": true,
   "scripts": {

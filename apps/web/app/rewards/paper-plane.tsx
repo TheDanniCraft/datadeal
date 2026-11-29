@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@heroui/react";
+import { Alert, Button, Card, Chip, ProgressBar } from "@heroui/react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PaperReward } from "@datadeal/database";
@@ -471,12 +471,17 @@ export function PaperPlane({
               <p className="m-0 mt-1 text-[.7rem] text-white/70">
                 Decide within 10 seconds or it flies on
               </p>
-              <div className="h-1 overflow-hidden rounded-full bg-white/15">
-                <div
-                  className="h-full rounded-full bg-amber-300"
-                  style={{ width: decision * 100 + "%" }}
-                />
-              </div>
+              <ProgressBar
+                aria-label="Time left to decide"
+                className="gap-0"
+                color="warning"
+                size="sm"
+                value={decision * 100}
+              >
+                <ProgressBar.Track>
+                  <ProgressBar.Fill />
+                </ProgressBar.Track>
+              </ProgressBar>
             </div>
           )}
         </div>
@@ -506,16 +511,17 @@ export function PaperPlane({
                   ],
                 ] as const
               ).map(([action, title, text]) => (
-                <button
+                <Button
                   key={action}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => send(action)}
-                  className="grid gap-0.5 rounded-xl border border-separator px-4 py-3 text-left transition-colors hover:border-accent hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-60"
+                  variant="outline"
+                  fullWidth
+                  isDisabled={busy}
+                  onPress={() => send(action)}
+                  className="h-auto flex-col items-start gap-0.5 py-3 text-left"
                 >
                   <span className="text-sm font-semibold">{title}</span>
-                  <span className="text-xs text-muted">{text}</span>
-                </button>
+                  <span className="text-xs font-normal text-muted">{text}</span>
+                </Button>
               ))}
             </div>
           ) : (
@@ -553,7 +559,10 @@ export function PaperPlane({
           </div>
         ) : (
           <>
-            <div className="flex items-center justify-between rounded-xl bg-default px-4 py-3">
+            <Card
+              variant="secondary"
+              className="flex-row items-center justify-between px-4 py-3"
+            >
               <span className="text-sm text-muted">
                 {banked || missed ? "Points collected" : "Up for grabs"}
               </span>
@@ -569,7 +578,7 @@ export function PaperPlane({
               >
                 {banked ? "+" + payout : missed ? "0" : `1–${flightCap}`}
               </span>
-            </div>
+            </Card>
 
             {state === "ready" && (
               <ol className="m-0 grid list-none gap-2.5 p-0 text-sm">
@@ -580,9 +589,14 @@ export function PaperPlane({
                   "Too late and you get nothing. One flight only.",
                 ].map((text, i) => (
                   <li key={i} className="flex gap-2.5">
-                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-accent text-[.7rem] font-bold text-accent-foreground">
+                    <Chip
+                      color="accent"
+                      variant="primary"
+                      size="sm"
+                      className="min-w-5 shrink-0 justify-center tabular-nums"
+                    >
                       {i + 1}
-                    </span>
+                    </Chip>
                     <span>{text}</span>
                   </li>
                 ))}
@@ -595,18 +609,25 @@ export function PaperPlane({
                   <div className="grid gap-1">
                     {/* Linear 0–cap: green is what you kept, the lighter band
                         how much further the plane went, the dot where it ended. */}
-                    <div className="relative h-1.5 rounded-full bg-default">
-                      <div
-                        className="absolute inset-y-0 rounded-full bg-accent/35"
-                        style={{
-                          left: 0,
-                          width: ((final ?? live) / flightCap) * 100 + "%",
-                        }}
-                      />
-                      <div
-                        className="absolute inset-y-0 left-0 rounded-full bg-success"
-                        style={{ width: (payout / flightCap) * 100 + "%" }}
-                      />
+                    <div className="relative">
+                      <ProgressBar
+                        aria-label="Points you collected"
+                        className="gap-0"
+                        color="success"
+                        size="sm"
+                        value={payout}
+                        maxValue={flightCap}
+                      >
+                        <ProgressBar.Track>
+                          <div
+                            className="absolute inset-y-0 start-0 rounded-sm bg-accent/35"
+                            style={{
+                              width: ((final ?? live) / flightCap) * 100 + "%",
+                            }}
+                          />
+                          <ProgressBar.Fill />
+                        </ProgressBar.Track>
+                      </ProgressBar>
                       <div
                         className="absolute top-1/2 size-2.5 -translate-1/2 rounded-full bg-accent ring-2 ring-surface"
                         style={{
@@ -660,7 +681,7 @@ export function PaperPlane({
               {state === "flying" && (
                 <Button
                   size="lg"
-                  className="w-full bg-success font-semibold text-white"
+                  className="w-full"
                   isDisabled={busy || collecting}
                   onPress={() => {
                     setCollecting(true);
@@ -712,9 +733,12 @@ export function PaperPlane({
           </>
         )}
         {error && (
-          <p role="status" className="m-0 text-xs text-danger">
-            {error}
-          </p>
+          <Alert status="danger">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>{error}</Alert.Title>
+            </Alert.Content>
+          </Alert>
         )}
       </aside>
     </div>

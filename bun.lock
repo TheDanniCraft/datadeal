@@ -29,6 +29,7 @@
         "tailwindcss": "^4",
         "tldts": "7.5.5",
         "wxt": "0.21.5",
+        "zod": "^4",
       },
       "devDependencies": {
         "@types/react": "^19",

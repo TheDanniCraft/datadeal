@@ -1,3 +1,6 @@
+"use client";
+
+import { Card } from "@heroui/react";
 import type { changedScoreDrivers } from "../../../lib/history";
 import type { compareVisitDestinations } from "../../../lib/visit-history";
 import type { PolicyDisclosureChange } from "../../../lib/policy-history";
@@ -26,9 +29,10 @@ export function HistoryComparison({
         <ProviderDisclosure label="What changed the score">
           <div className="grid gap-3 sm:grid-cols-2">
             {([score.earlier, score.later] as const).map((visit, index) => (
-              <div
+              <Card
                 key={visit.scanId}
-                className="rounded-xl bg-surface-secondary p-4"
+                variant="secondary"
+                className="block p-4"
               >
                 <p className="mt-0 text-sm text-muted">
                   {index ? "This scan" : "Previous scan"} ·{" "}
@@ -57,7 +61,7 @@ export function HistoryComparison({
                     </div>
                   </div>
                 ))}
-              </div>
+              </Card>
             ))}
           </div>
         </ProviderDisclosure>

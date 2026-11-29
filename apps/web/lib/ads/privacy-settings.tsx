@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@heroui/react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -47,13 +48,20 @@ export function PrivacySettingsLink({
         {children}
       </Link>
     );
+  // Callers that pass their own button or link classes keep a plain button.
+  if (className)
+    return (
+      <button
+        type="button"
+        className={className}
+        onClick={showGooglePrivacySettings}
+      >
+        {children}
+      </button>
+    );
   return (
-    <button
-      type="button"
-      className={className ?? "cursor-pointer py-1 hover:underline"}
-      onClick={showGooglePrivacySettings}
-    >
+    <Button size="sm" variant="ghost" onPress={showGooglePrivacySettings}>
       {children}
-    </button>
+    </Button>
   );
 }

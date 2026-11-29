@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
+import { Children, Fragment, isValidElement, type ReactNode } from "react";
 import Link from "next/link";
 import { buttonVariants } from "@heroui/styles";
 import { EmptyState } from "@heroui-pro/react/empty-state";
+import { Card } from "@heroui/react/card";
+import { Separator } from "@heroui/react/separator";
 import { AccountNavigation } from "./account-navigation";
 
 import { AccountIcon, type AccountSymbol } from "./account-icon";
@@ -113,7 +115,21 @@ export function AccountSection({
   );
 }
 
-/** A bordered card; its direct children are separated rows. */
+/** Flattens arrays and fragments so each rendered row can be separated. */
+function rows(
+  children: ReactNode,
+  prefix = "",
+): { key: string; node: ReactNode }[] {
+  return Children.toArray(children).flatMap((child, index) => {
+    const key = prefix + ((isValidElement(child) && child.key) || index);
+    return isValidElement<{ children?: ReactNode }>(child) &&
+      child.type === Fragment
+      ? rows(child.props.children, key + "/")
+      : [{ key, node: child }];
+  });
+}
+
+/** A card; its direct children are separated rows. */
 export function AccountCard({
   children,
   className = "",
@@ -122,14 +138,14 @@ export function AccountCard({
   className?: string;
 }) {
   return (
-    <div
-      className={
-        "divide-y divide-separator overflow-hidden rounded-2xl border border-separator " +
-        className
-      }
-    >
-      {children}
-    </div>
+    <Card className={"gap-0 overflow-hidden p-0 " + className}>
+      {rows(children).map(({ key, node }, index) => (
+        <Fragment key={key}>
+          {index > 0 && <Separator />}
+          {node}
+        </Fragment>
+      ))}
+    </Card>
   );
 }
 
@@ -178,6 +194,32 @@ export function AccountStat({
         {value}
       </span>
       {note && <span className="text-xs text-muted">{note}</span>}
+    </div>
+  );
+}
+
+/** Stats side by side, split by vertical separators (stacked on phones when asked). */
+export function AccountStats({
+  children,
+  stackOnMobile = false,
+}: {
+  children: ReactNode;
+  stackOnMobile?: boolean;
+}) {
+  return (
+    <div className={stackOnMobile ? "flex flex-col sm:flex-row" : "flex"}>
+      {rows(children).map(({ key, node: stat }, index) => (
+        <Fragment key={key}>
+          {index > 0 && stackOnMobile && <Separator className="sm:hidden" />}
+          {index > 0 && (
+            <Separator
+              orientation="vertical"
+              className={stackOnMobile ? "hidden sm:block" : undefined}
+            />
+          )}
+          <div className="min-w-0 flex-1">{stat}</div>
+        </Fragment>
+      ))}
     </div>
   );
 }
