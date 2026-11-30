@@ -103,9 +103,9 @@ export function AccountSection({
     <section className="grid gap-3">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="grid min-w-0 gap-0.5">
-          <h2 className="m-0 text-base font-semibold">{title}</h2>
+          <h2 className="text-base font-semibold">{title}</h2>
           {description && (
-            <p className="m-0 max-w-prose text-sm text-muted">{description}</p>
+            <p className="max-w-prose text-sm text-muted">{description}</p>
           )}
         </div>
         {action}

@@ -16,8 +16,8 @@ export function acceptAllHomepage(report?: ScanReport) {
       row.consentScenario === "accepted" &&
       row.observation?.type === "browser_consent_counts",
   );
-  if (visits.length !== 1) return;
   const source = visits[0];
+  if (visits.length !== 1 || !source) return;
   const visit = source.observation;
   const url = source.url && URL.parse(source.url);
   if (

@@ -102,10 +102,10 @@ export function BrowserScan({
       aria-labelledby="browser-scan-title"
       className="grid gap-3 p-5 sm:p-6"
     >
-      <h2 id="browser-scan-title" className="m-0! text-lg! font-semibold!">
+      <h2 id="browser-scan-title" className="text-lg font-semibold">
         Waiting for a visitor&apos;s browser
       </h2>
-      <p className="m-0 text-sm leading-relaxed text-muted">
+      <p className="text-sm leading-relaxed text-muted">
         {host} turns away automated scanners, so this scan is waiting for a real
         visitor&apos;s browser to run it. Anyone with the DataDeal extension can
         do that in a private window in about half a minute.
@@ -118,14 +118,17 @@ export function BrowserScan({
       )}
 
       {state === "no-extension" && (
-        <ol className="m-0 grid list-decimal gap-1 ps-5 text-sm">
+        <ol className="grid list-decimal gap-1 ps-5 text-sm">
           <li>
             Install the DataDeal extension
             {extensionUrl && (
               <>
                 {" "}
                 (
-                <a className="inline-link" href={extensionUrl}>
+                <a
+                  className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                  href={extensionUrl}
+                >
                   get it here
                 </a>
                 )
@@ -152,13 +155,13 @@ export function BrowserScan({
         ))}
 
       {state === "scanning" && (
-        <p className="m-0 flex items-center gap-2 text-sm">
+        <p className="flex items-center gap-2 text-sm">
           <Spinner size="sm" aria-hidden="true" />
           Follow the steps in the DataDeal tab that just opened.
         </p>
       )}
       {state === "uploading" && (
-        <p className="m-0 flex items-center gap-2 text-sm">
+        <p className="flex items-center gap-2 text-sm">
           <Spinner size="sm" aria-hidden="true" />
           Sending the results…
         </p>

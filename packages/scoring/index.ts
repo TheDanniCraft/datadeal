@@ -9,6 +9,7 @@ import type {
 } from "@datadeal/contracts";
 import { contextualRating, practiceRubric } from "./contextual";
 import { noChoiceEvidence } from "./no-choice";
+export * from "./banner";
 export { practiceRubric, contextualRulesRevision } from "./contextual";
 import {
   acceptAllHomepage,

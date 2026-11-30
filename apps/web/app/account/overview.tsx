@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { buttonVariants, cardVariants } from "@heroui/styles";
+import { cardVariants } from "@heroui/styles";
 import type { ReactNode } from "react";
 import { database } from "../../lib/reports";
 import { proPlansPath } from "../../lib/checkout-return";
 import { RecentReportList } from "../recent-report-list";
 import { AccountEmpty, AccountIcon } from "./account-ui";
 import type { AccountSymbol } from "./account-icon";
-import { pointOperations } from "./rewards/operations";
 import { LocalDate } from "../../lib/local-date";
+import { defaultReportPointCost } from "@datadeal/contracts/paper-plane";
 
 function Tile({
   href,
@@ -53,7 +53,7 @@ function Section({
   return (
     <section className="grid gap-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="m-0 text-base font-semibold">{title}</h2>
+        <h2 className="text-base font-semibold">{title}</h2>
         {action}
       </div>
       {children}
@@ -86,7 +86,6 @@ export async function AccountOverview({
     ...monitors,
   ]).size;
   const recent = await database.latestReports(unlocked.slice(0, 4));
-  const lastPoints = wallet?.activity[0];
 
   return (
     <div className="grid gap-8">
@@ -114,9 +113,11 @@ export async function AccountOverview({
             label="Points"
             value={wallet.balance.toLocaleString("en")}
             note={
-              lastPoints
-                ? `${lastPoints.delta > 0 ? "+" : ""}${lastPoints.delta} · ${pointOperations[lastPoints.operation] ?? "Points"}`
-                : "Earned with ads and flights"
+              wallet.tickets.length > 0
+                ? wallet.tickets.length === 1
+                  ? "1 free flight waiting"
+                  : `${wallet.tickets.length} free flights waiting`
+                : `Enough for ${Math.floor(wallet.balance / defaultReportPointCost).toLocaleString("en")} unlocks`
             }
           />
         )}
@@ -136,29 +137,13 @@ export async function AccountOverview({
         />
       </div>
 
-      {wallet && (
-        <div className="-mt-4 flex flex-wrap gap-2">
-          <Link
-            href="/account/rewards#fly"
-            className={buttonVariants({ size: "sm", className: "gap-2" })}
-          >
-            <AccountIcon name="points" />
-            Get more points
-          </Link>
-          {wallet.tickets.length > 0 && (
-            <span className="self-center text-sm text-muted">
-              {wallet.tickets.length === 1
-                ? "1 free flight waiting"
-                : `${wallet.tickets.length} free flights waiting`}
-            </span>
-          )}
-        </div>
-      )}
-
       <Section
         title="Recently unlocked"
         action={
-          <Link className="inline-link text-sm" href="/account/library">
+          <Link
+            className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
+            href="/account/library"
+          >
             Open library
           </Link>
         }

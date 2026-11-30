@@ -73,7 +73,7 @@ export default async function InfoPage({
       className={
         info === "pricing"
           ? "py-12 md:py-20"
-          : "mx-auto max-w-3xl space-y-4 py-12 md:py-20 [&>h2]:mt-8 [&>h2]:text-2xl"
+          : "mx-auto max-w-3xl space-y-4 py-12 md:py-20 [&>h2]:mt-8 [&>h2]:text-2xl [&>h2]:font-semibold [&>h2]:tracking-tight"
       }
     >
       <h1
@@ -111,10 +111,8 @@ export default async function InfoPage({
                 className: "grid content-start gap-2 p-6",
               })}
             >
-              <h2 className="m-0! text-base font-semibold">
-                Unlock one report
-              </h2>
-              <p className="m-0! text-sm leading-relaxed text-muted">
+              <h2 className="text-base font-semibold">Unlock one report</h2>
+              <p className="text-sm leading-relaxed text-muted">
                 {sampleAds
                   ? "Watch a short ad to open the advanced report for one domain for 24 hours. Sign in to keep it in your account."
                   : points
@@ -123,14 +121,17 @@ export default async function InfoPage({
               </p>
               {sampleAds ? (
                 <Link
-                  className="inline-link text-sm"
+                  className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
                   href="/advertising-disclosure"
                 >
                   How ads work
                 </Link>
               ) : (
                 points && (
-                  <Link className="inline-link text-sm" href="#points-title">
+                  <Link
+                    className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
+                    href="#points-title"
+                  >
                     How points work
                   </Link>
                 )
@@ -141,15 +142,18 @@ export default async function InfoPage({
                 className: "grid content-start gap-2 p-6",
               })}
             >
-              <h2 className="m-0! text-base font-semibold">
+              <h2 className="text-base font-semibold">
                 Building with DataDeal?
               </h2>
-              <p className="m-0! text-sm leading-relaxed text-muted">
+              <p className="text-sm leading-relaxed text-muted">
                 {developerApiPreview
                   ? "Query ratings and findings from your own tools, paid in points."
                   : "Query ratings and findings from your own tools. The API is in preview and not open yet."}
               </p>
-              <Link className="inline-link text-sm" href="/developers">
+              <Link
+                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
+                href="/developers"
+              >
                 Explore the API
               </Link>
             </section>
@@ -180,7 +184,10 @@ export default async function InfoPage({
             <dd>
               An unavailable consent control or incomplete visit limits what
               DataDeal can verify.{" "}
-              <Link className="inline-link" href="/methodology">
+              <Link
+                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                href="/methodology"
+              >
                 Read the scoring rules
               </Link>
             </dd>
@@ -191,11 +198,17 @@ export default async function InfoPage({
         <>
           <p>
             Each report identifies its scan date and evidence.{" "}
-            <Link className="inline-link" href="/methodology">
+            <Link
+              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+              href="/methodology"
+            >
               Review the methodology
             </Link>{" "}
             to understand its scope, or{" "}
-            <Link className="inline-link" href="/pricing">
+            <Link
+              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+              href="/pricing"
+            >
               view the access and subscription terms
             </Link>
             .
@@ -203,7 +216,7 @@ export default async function InfoPage({
               <>
                 {" "}
                 <a
-                  className="inline-link"
+                  className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
                   href="/_next/static/licenses/third-party-notices.txt"
                 >
                   Third-party software notices
@@ -262,7 +275,7 @@ export default async function InfoPage({
             source links are free to read. Pro members see ad-free reports when
             signed in.
           </p>
-          <PrivacySettingsLink className="inline-link">
+          <PrivacySettingsLink className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current">
             Review your privacy settings
           </PrivacySettingsLink>
           <AdvertisingPrivacyHelp />

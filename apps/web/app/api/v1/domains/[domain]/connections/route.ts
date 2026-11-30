@@ -1,5 +1,4 @@
-import { domain, siteDomain } from "@datadeal/contracts";
-import { measuredContentVisits } from "@datadeal/contracts/content-page";
+import { domain, siteConnections, siteDomain } from "@datadeal/contracts";
 import { auth } from "../../../../../../lib/auth";
 import { database, lookup } from "../../../../../../lib/reports";
 
@@ -39,40 +38,20 @@ export async function GET(
       { status: 404, headers },
     );
 
-  const destinations = new Map<
-    string,
-    { declaredEvidenceId?: string; observedEvidenceId?: string }
-  >();
-  for (const source of report?.evidence ?? []) {
-    if (!report) continue;
-    if (source.scanId !== report.id) continue;
-    const observation = source.observation;
-    const declared =
-      source.kind === "declared_first_party" &&
-      observation?.type === "policy_section";
-    const observed =
-      source.kind === "observed_technical" &&
-      observation?.type === "browser_consent_counts";
-    for (const host of declared
-      ? (observation.providerHosts ?? [])
-      : observed
-        ? observation.externalDomains
-        : []) {
-      if (host === report.domain) continue;
-      const citation = destinations.get(host) ?? {};
-      if (declared) citation.declaredEvidenceId ??= source.id;
-      if (observed) citation.observedEvidenceId ??= source.id;
-      destinations.set(host, citation);
-    }
-  }
-  for (const { source, visit } of measuredContentVisits(report)) {
-    for (const host of visit.externalDomains) {
-      if (host === report?.domain) continue;
-      const citation = destinations.get(host) ?? {};
-      citation.observedEvidenceId ??= source.id;
-      destinations.set(host, citation);
-    }
-  }
+  // The same outside connections the report graph and insights show.
+  const destinations = new Map(
+    (report ? siteConnections(report) : []).map((connection) => [
+      connection.domain,
+      {
+        ...(connection.declaredEvidenceIds[0] && {
+          declaredEvidenceId: connection.declaredEvidenceIds[0],
+        }),
+        ...(connection.observedEvidenceIds[0] && {
+          observedEvidenceId: connection.observedEvidenceIds[0],
+        }),
+      },
+    ]),
+  );
   return Response.json(
     {
       domain: report?.domain ?? parsed.data,

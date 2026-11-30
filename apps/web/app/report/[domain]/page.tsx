@@ -1,6 +1,10 @@
 import { siteConfig } from "@datadeal/config";
 import { Suspense } from "react";
-import { proIncludedWatches } from "@datadeal/contracts/paper-plane";
+import {
+  defaultReportPointCost,
+  pastReportPointCost,
+  proIncludedWatches,
+} from "@datadeal/contracts/paper-plane";
 import { RewardFromQuery } from "../../rewards/reward-modal";
 import { cookies, headers } from "next/headers";
 
@@ -10,6 +14,7 @@ import { domain, scanReport, siteDomain } from "@datadeal/contracts";
 import { database, demoMode, lookup } from "../../../lib/reports";
 import { ReportContent } from "./report-content";
 import { ReportProblem, ReportTrust } from "./report-trust";
+import { PdfDownload } from "./pdf-download";
 import { flagStake } from "@datadeal/database";
 import {
   evaluate,
@@ -22,6 +27,7 @@ import { proFeatures } from "../../../lib/pro-features";
 import { compareVisitDestinations } from "../../../lib/visit-history";
 import { comparePolicyDisclosures } from "../../../lib/policy-history";
 import { practiceTakeaways } from "../../../lib/practice-takeaways";
+import { reportBenchmark, siteBenchmark } from "../../../lib/site-benchmark";
 import {
   acceptAllHomepage,
   visitorSummary,
@@ -192,7 +198,29 @@ export default async function ReportPage({
     pro ||
     scanReward ||
     (process.env.DATADEAL_BROWSER_TEST === "true" && report?.demo === true);
+  // What changed between scans stays a Pro feature; the list of scans and
+  // their scores is part of every advanced report.
   const showHistory = advanced && (!scanReward || pro);
+  const unlockedScans =
+    advanced && !pro && database
+      ? await database.unlockedScans(
+          history.map((row) => row.id),
+          session?.user.id ?? null,
+          rewardCookies ? guestReportHolders(rewardCookies.getAll()) : [],
+        )
+      : new Set<string>();
+  const unlockedScan = (row: { id: string; requestedAt: Date }) =>
+    pro ||
+    !scanReward ||
+    unlockedScans.has(row.id) ||
+    row.id === report?.id ||
+    hasLocalReward(
+      row.id,
+      rewardCookies?.get(localRewardCookie(row.id))?.value,
+    ) ||
+    Boolean(
+      monitoring && row.requestedAt.getTime() >= monitoring.since.getTime(),
+    );
   let previous =
     scan !== undefined
       ? archivedReports[1] && scanReport.parse(archivedReports[1].report)
@@ -304,6 +332,8 @@ export default async function ReportPage({
           scoringCorrection: undefined,
           acceptAllScoring: undefined,
           policyClaims: undefined,
+          // Part of the advanced report.
+          consentBanner: undefined,
           findings: [],
           evidence: publicReportEvidence(
             report,
@@ -437,6 +467,14 @@ export default async function ReportPage({
     report && !report.demo && database
       ? await database.communityChecks(report.id)
       : 0;
+  const benchmark =
+    report && !report.demo && database
+      ? reportBenchmark(
+          await siteBenchmark(database).catch(() => undefined),
+          report,
+          score?.score,
+        )
+      : undefined;
   return (
     <article className="privacy-report mx-auto w-full max-w-[50rem] py-6 sm:py-9">
       {localPointsEnabled() && (
@@ -458,6 +496,7 @@ export default async function ReportPage({
         host={host}
         report={displayedReport}
         consentDifference={advanced ? consentDifference : undefined}
+        benchmark={benchmark}
         practices={practices}
         summaryClaims={summary.claims}
         acceptAllVisitId={acceptedHomepage?.source.id}
@@ -569,20 +608,42 @@ export default async function ReportPage({
             />
           ) : undefined
         }
+        pdfDownload={
+          pro && report && !report.demo ? (
+            <PdfDownload host={host} scanId={report.id} />
+          ) : undefined
+        }
         changes={
           showHistory && report && previous
             ? documentChanges(previous, report)
             : null
         }
+        scanCount={
+          history.filter(
+            (row) =>
+              row.state === "completed" || row.state === "partially_completed",
+          ).length
+        }
         history={
-          showHistory
+          advanced
             ? history.map((row) => ({
                 id: row.id,
                 date: row.requestedAt.toISOString(),
                 state: row.state,
                 rating: historicalScores.get(row.id),
+                unlocked: unlockedScan(row),
               }))
             : []
+        }
+        historyUnlock={
+          advanced && !pro
+            ? {
+                signedIn: Boolean(session),
+                balance: pointBalance,
+                pastCost: pastReportPointCost,
+                latestCost: defaultReportPointCost,
+              }
+            : undefined
         }
       />
       {report && !report.demo && (
@@ -595,7 +656,7 @@ export default async function ReportPage({
       {pro && report && !report.demo && (
         <div className="mt-6">
           <a
-            className="inline-link"
+            className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
             href={`/api/v1/domains/${host}/export?scan=${report.id}`}
           >
             Download report as JSON

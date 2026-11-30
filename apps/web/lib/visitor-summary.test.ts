@@ -457,3 +457,39 @@ it("pairs individual Google cookie explanations with the accepted visit and the 
       .join(" "),
   ).not.toMatch(/held Google’s NID/);
 });
+
+it("adds the cookie banner sentence, cited to the homepage visit before any choice", () => {
+  const consentBanner: NonNullable<ScanReport["consentBanner"]> = {
+    tcf: false,
+    placement: "bottom",
+    box: { x: 0, y: 0.7, w: 1, h: 0.3 },
+    blocksPage: false,
+    text: "We use cookies.",
+    controls: [],
+    rejectPath: "second_layer",
+    rejectSteps: ["Settings", "Reject all"],
+    changeLater: "unknown",
+  };
+  const claim = visitorSummary({ ...report, consentBanner }).claims.find((c) =>
+    c.text.startsWith("The cookie banner"),
+  );
+  expect(claim?.text).toContain("harder than accepting");
+  expect(claim?.sources).toEqual([
+    { source: visit.id, label: "Homepage before choosing" },
+  ]);
+  // No before-choice visit: no claim rather than an invented source.
+  expect(
+    visitorSummary({
+      ...report,
+      consentBanner,
+      evidence: [accepted],
+    }).claims.some((c) => c.text.startsWith("The cookie banner")),
+  ).toBe(false);
+  // Unknown reject path: no sentence.
+  expect(
+    visitorSummary({
+      ...report,
+      consentBanner: { ...consentBanner, rejectPath: "unknown" },
+    }).claims.some((c) => c.text.startsWith("The cookie banner")),
+  ).toBe(false);
+});

@@ -28,7 +28,7 @@ function Check() {
 
 function Features({ items }: { items: readonly string[] }) {
   return (
-    <ul className="m-0! grid list-none gap-2.5 p-0! text-sm">
+    <ul className="grid list-none gap-2.5 p-0 text-sm">
       {items.map((item) => (
         <li key={item} className="flex gap-2.5">
           <Check />
@@ -89,14 +89,14 @@ export function PricingPlans({
           })}
         >
           <div className="grid gap-1">
-            <h2 id="plan-free" className="m-0! text-lg font-semibold">
+            <h2 id="plan-free" className="text-lg font-semibold">
               Free
             </h2>
-            <p className="m-0! text-sm text-muted">
+            <p className="text-sm text-muted">
               The rating and the evidence behind it.
             </p>
           </div>
-          <p className="m-0! flex items-baseline gap-1.5">
+          <p className="flex items-baseline gap-1.5">
             <strong className="text-5xl font-semibold tracking-tight">
               {free}
             </strong>
@@ -129,7 +129,7 @@ export function PricingPlans({
         >
           <div className="grid gap-1">
             <div className="flex items-center justify-between gap-3">
-              <h2 id="plan-pro" className="m-0! text-lg font-semibold">
+              <h2 id="plan-pro" className="text-lg font-semibold">
                 DataDeal Pro
               </h2>
               {yearlySelected && savingPercent > 0 && (
@@ -138,18 +138,18 @@ export function PricingPlans({
                 </Chip>
               )}
             </div>
-            <p className="m-0! text-sm text-muted">
+            <p className="text-sm text-muted">
               Every advanced report, without ads.
             </p>
           </div>
           <div className="grid gap-1">
-            <p className="m-0! flex items-baseline gap-1.5">
+            <p className="flex items-baseline gap-1.5">
               <strong className="text-5xl font-semibold tracking-tight tabular-nums">
                 {yearlySelected ? yearlyPerMonth : monthly}
               </strong>
               <span className="text-sm text-muted">/ month</span>
             </p>
-            <p className="m-0! text-sm text-muted">
+            <p className="text-sm text-muted">
               {yearlySelected
                 ? `${yearly} billed yearly`
                 : "Billed monthly, cancel anytime"}
@@ -166,7 +166,7 @@ export function PricingPlans({
               Get Pro
             </Link>
           ) : (
-            <p className="m-0! rounded-xl bg-default px-3 py-2.5 text-center text-sm text-muted">
+            <p className="rounded-xl bg-default px-3 py-2.5 text-center text-sm text-muted">
               Pro is not available right now.
             </p>
           )}

@@ -147,12 +147,12 @@ function Details({
     rows.push(["Domains", company.domains.slice(0, 6).join(", ")]);
   return (
     <div className="grid gap-3 ps-13 pb-4 text-sm">
-      <p className="m-0! leading-relaxed text-muted">{company.reason}</p>
-      <dl className="m-0! grid gap-x-6 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)]">
+      <p className="leading-relaxed text-muted">{company.reason}</p>
+      <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)]">
         {rows.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-muted">{label}</dt>
-            <dd className="m-0 wrap-anywhere">{value}</dd>
+            <dd className="wrap-anywhere">{value}</dd>
           </div>
         ))}
       </dl>
@@ -160,7 +160,7 @@ function Details({
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {visit && (
             <a
-              className="inline-link"
+              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
               href={"#evidence-" + visit}
               aria-haspopup="dialog"
             >
@@ -169,7 +169,7 @@ function Details({
           )}
           {company.citation && evidence.has(company.citation.evidenceId) && (
             <a
-              className="inline-link"
+              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
               href={"#evidence-" + company.citation.evidenceId}
               data-citation-quote={company.citation.quote}
               aria-haspopup="dialog"
@@ -214,7 +214,7 @@ export function CompanyFindings({
   return (
     <section className="mt-8 grid gap-3" aria-labelledby="companies-title">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="companies-title" className="m-0! text-xl! font-semibold!">
+        <h2 id="companies-title" className="text-xl font-semibold">
           Who gets your data
         </h2>
         <span className="text-sm text-muted">
@@ -235,7 +235,7 @@ export function CompanyFindings({
             setFilter(next as CompanyPurpose | "all");
             setShowAll(false);
           }}
-          className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
+          className="flex w-full max-w-full flex-wrap gap-1.5"
         >
           {tabs.map(([value, label, count]) => (
             <ToggleButton key={value} id={value} className="shrink-0 gap-1.5">

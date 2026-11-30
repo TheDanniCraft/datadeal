@@ -4,7 +4,6 @@ import { auth } from "../../../../../../lib/auth";
 import { pointsEnabled } from "../../../../../../lib/local-reward";
 import { database } from "../../../../../../lib/reports";
 import { sameOrigin } from "../../../../../../lib/same-origin";
-import { networkHash } from "../../../../../../lib/volunteer-auth";
 
 const body = z
   .object({
@@ -17,8 +16,9 @@ const body = z
   });
 
 /**
- * "Report a problem" on a published report. Signed-in visitors hold a stake;
- * anonymous visitors are limited per network instead.
+ * "Report a problem" on a published report. Reporting needs an account and,
+ * with points on, the full stake: anonymous reports were trivially multiplied
+ * through proxies.
  */
 export async function POST(
   request: Request,
@@ -33,11 +33,9 @@ export async function POST(
   const parsed = body.safeParse(await request.json().catch(() => null));
   if (!scanId.success || !parsed.success)
     return Response.json({ code: "invalid" }, { status: 400 });
-  const network = session ? null : networkHash(request);
-  if (!session && !network)
-    return Response.json({ code: "sign_in" }, { status: 401 });
+  if (!session) return Response.json({ code: "sign_in" }, { status: 401 });
   const result = await database.flagReport(
-    session ? { userId: session.user.id } : { networkHash: network! },
+    session.user.id,
     scanId.data,
     parsed.data.reason,
     parsed.data.note || null,
@@ -49,8 +47,8 @@ export async function POST(
         ? 404
         : result.status === "duplicate"
           ? 409
-          : result.status === "limited"
-            ? 429
+          : result.status === "insufficient"
+            ? 402
             : 200,
   });
 }

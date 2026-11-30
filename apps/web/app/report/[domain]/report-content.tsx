@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { AdvancedPreview } from "./report-illustrations";
 import type { ProFeature } from "../../../lib/pro-features";
 import { ReportIcon } from "./report-icon";
@@ -8,6 +7,10 @@ import { combineCosts, reportSignals } from "@datadeal/scoring";
 import { ReportSignalIcons } from "./report-signals";
 import { BrowserScan } from "./browser-scan";
 import { ReportOverview } from "./report-overview";
+import { TrendChip } from "@heroui-pro/react";
+import { PastScanUnlock } from "./past-scan-unlock";
+import { proPlansPath } from "../../../lib/checkout-return";
+import type { ReportBenchmark } from "../../../lib/site-benchmark";
 import { pageName } from "../../../lib/content-pages";
 import { ReportCompare } from "./report-compare";
 import {
@@ -18,7 +21,8 @@ import {
 import { ReportAdvertisement } from "./report-advertisement";
 import type { AdSenseSlots } from "../../../lib/ads/adsense";
 import { RequestScan } from "./request-scan";
-import { ConsentTable } from "./consent-table";
+import { EvidenceSection } from "./evidence-section";
+import { PolicyTopics } from "./policy-topics";
 import { ScanProgress } from "./scan-progress";
 import { ProviderDisclosure } from "../../data-flow/provider-lookup";
 import { RewardedAdTest } from "./rewarded-ad-test";
@@ -39,6 +43,7 @@ import { isPolicyDocument } from "../../../lib/report-documents";
 import { ContextFindings } from "./context-findings";
 import { CompanyFindings } from "./company-findings";
 import { FingerprintingFindings } from "./fingerprinting-findings";
+import { CookieBanner } from "./cookie-banner";
 import {
   companyFindings,
   recipientServices,
@@ -48,10 +53,7 @@ import { HistoryComparison, type ScanComparison } from "./history-comparison";
 import type { PracticeTakeaway } from "../../../lib/practice-takeaways";
 import { ReportContentPages } from "./report-content-pages";
 import type { compareConsentDestinations } from "../../../lib/consent-comparison";
-import {
-  inspectionSummary,
-  summarizeDefaultVisit,
-} from "../../../lib/browser-summary";
+import { summarizeDefaultVisit } from "../../../lib/browser-summary";
 import {
   publicProviderDisclosures,
   publicRequestFindings,
@@ -71,6 +73,7 @@ import {
   Separator,
   Spinner,
   Table,
+  Tabs,
   buttonVariants,
 } from "@heroui/react";
 import { Timeline } from "@heroui-pro/react/timeline";
@@ -87,7 +90,12 @@ import {
   type PolicyTopic,
   type ScanReport,
   type ScanStage,
+  registrableDomain,
+  siteCategories,
+  siteConnections,
 } from "@datadeal/contracts";
+import Link from "next/link";
+import { insightsHref } from "../../../lib/insight-tags";
 import type { evaluate } from "@datadeal/scoring";
 import { selfHostedPlausible } from "@datadeal/contracts/hosting-disclosure";
 import { measuredContentVisits } from "@datadeal/contracts/content-page";
@@ -198,7 +206,7 @@ function ProviderPolicyLink({
       data-citation-quote={rows[0]!.quote}
       aria-haspopup="dialog"
       aria-label={"Read the provider policy for " + host}
-      className="inline-link inline-flex min-h-11 w-fit items-center gap-1.5 wrap-anywhere rounded-md text-sm focus-visible:outline-2 focus-visible:outline-accent"
+      className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current inline-flex min-h-11 w-fit items-center gap-1.5 wrap-anywhere rounded-md text-sm focus-visible:outline-2 focus-visible:outline-accent"
     >
       {host} provider policy <ReportIcon name="forward" />
     </a>
@@ -227,10 +235,7 @@ function ReportObservations({ rows }: { rows: ObservationRow[] }) {
   }));
   return (
     <section className="mt-9" aria-labelledby="report-observations-title">
-      <h2
-        className="mb-4 text-xl! font-semibold!"
-        id="report-observations-title"
-      >
+      <h2 className="mb-4 text-xl font-semibold" id="report-observations-title">
         When you use this site
       </h2>
       <Card
@@ -384,7 +389,7 @@ function PublicSources({
                     </p>
                     {source.url && (
                       <a
-                        className="inline-link text-sm"
+                        className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
                         href={source.url}
                         target="_blank"
                         rel="noreferrer"
@@ -405,7 +410,7 @@ function PublicSources({
           id={"evidence-" + source.id}
           className="hidden rounded-lg bg-surface p-4 target:block"
         >
-          <h3 className="font-medium">
+          <h3 className="text-base font-medium">
             {contentPageEvidenceTitle(source) ??
               (source.consentScenario
                 ? ratingLabels[source.consentScenario] + " · Browser evidence"
@@ -416,7 +421,7 @@ function PublicSources({
           </p>
           {source.url && (
             <a
-              className="inline-link text-sm"
+              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
               href={source.url}
               target="_blank"
               rel="noreferrer"
@@ -430,6 +435,14 @@ function PublicSources({
   );
 }
 
+/** The policy tile each AI statement belongs to. */
+const claimTopic = {
+  data_category: "collection",
+  purpose: "purpose",
+  recipient: "sharing",
+  retention: "retention",
+} as const satisfies Record<string, PolicyTopic>;
+
 const policyTopicLabels: Record<PolicyTopic, string> = {
   collection: "Data collection",
   purpose: "How data is used",
@@ -438,6 +451,7 @@ const policyTopicLabels: Record<PolicyTopic, string> = {
   legal_basis: "Legal basis",
   transfers: "International transfers",
   rights: "User rights",
+  contact: "Contact and data protection officer",
 };
 
 const consentChoices = [
@@ -450,6 +464,8 @@ function consentGap(outcome?: ConsentOutcome) {
   switch (outcome) {
     case "control_unavailable":
       return "The scanner did not find a visible control for this choice.";
+    case "subscription_required":
+      return "There is no free way to refuse. The banner offers a paid subscription instead (“pay or accept”).";
     case "inconclusive":
       return "The scanner tried this scenario but could not confirm its result.";
     case "untested":
@@ -459,20 +475,65 @@ function consentGap(outcome?: ConsentOutcome) {
   }
 }
 
+/** A past score as a number in its rating colour. */
+function HistoryScore({
+  score,
+  grade,
+}: {
+  score: number | null;
+  grade: string;
+}) {
+  return (
+    <span
+      data-rating={grade.toLowerCase()}
+      className="font-semibold whitespace-nowrap text-[var(--rating,var(--muted))] tabular-nums"
+    >
+      {score ?? grade}
+      {score !== null && (
+        <span className="text-xs font-normal text-muted">/100</span>
+      )}
+      <span className="sr-only"> · {grade}</span>
+    </span>
+  );
+}
+
 function Section({
   id,
   title,
+  description,
   children,
 }: {
   id?: string;
   title: string;
+  description?: string;
   children: ReactNode;
 }) {
   return (
-    <section id={id} className="report-drill mt-8">
-      <h2 className="mb-3 text-xl! font-semibold!">{title}</h2>
+    <section id={id} className="report-drill mt-8 grid min-w-0 gap-3">
+      <div>
+        <h2 className="text-xl font-semibold">{title}</h2>
+        {description && <p className="text-sm text-muted">{description}</p>}
+      </div>
       {children}
     </section>
+  );
+}
+
+/** Divides the report into its parts: overview, advanced report, evidence. */
+function ChapterHeading({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="mt-16 mb-8 grid gap-1 border-t border-separator pt-6">
+      <p className="text-xs font-semibold tracking-wider text-accent uppercase">
+        {title}
+      </p>
+      <p className="text-sm text-muted">{description}</p>
+    </div>
   );
 }
 
@@ -497,7 +558,8 @@ function InventoryBreakdown({
   // Rounded parts that add up to the rounded raw score.
   const rest = Math.max(0, 100 - worst - raw);
   const otherItems = exact?.otherItems ?? Math.max(0, costs.length - 1);
-  const pull = (score.score ?? raw) - raw;
+  const banner = exact?.banner ?? 0;
+  const pull = (score.score ?? raw) - raw - banner;
   // One line per company: its largest item.
   const companies = new Map<string, (typeof costs)[number]>();
   for (const item of costs) {
@@ -525,11 +587,17 @@ function InventoryBreakdown({
       (pull > 0 ? "+" : "−") + Math.abs(pull),
       "When part of a site couldn't be tested, the score moves toward 50.",
     ]);
+  if (banner)
+    steps.push([
+      "Cookie banner",
+      (banner > 0 ? "+" : "−") + Math.abs(banner),
+      "How fair the cookie banner is, checked against EU guidance.",
+    ]);
   return (
     <div className="grid gap-4">
-      <p className="m-0! text-sm leading-relaxed">{score.verdict}</p>
+      <p className="text-sm leading-relaxed">{score.verdict}</p>
       <Card className="block overflow-hidden p-0">
-        <dl className="m-0! grid text-sm">
+        <dl className="grid text-sm">
           {steps.map(([label, value, hint]) => (
             <div
               key={label}
@@ -541,21 +609,24 @@ function InventoryBreakdown({
                   <span className="block text-xs text-muted">{hint}</span>
                 )}
               </dt>
-              <dd className="m-0 self-center font-medium tabular-nums">
-                {value}
-              </dd>
+              <dd className="self-center font-medium tabular-nums">{value}</dd>
             </div>
           ))}
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 bg-default/50 px-4 py-2.5 font-semibold">
             <dt>Score</dt>
-            <dd className="m-0 tabular-nums">{score.score ?? "Unrated"}</dd>
+            <dd className="tabular-nums">{score.score ?? "Unrated"}</dd>
           </div>
         </dl>
       </Card>
       {top.length > 0 && (
         <div className="grid gap-1">
-          <h3 className="m-0! text-sm font-semibold">Biggest costs</h3>
-          <ul className="m-0! list-none divide-y divide-separator p-0!">
+          <h3 className="text-sm font-semibold">Biggest costs</h3>
+          <p className="text-xs leading-relaxed text-muted">
+            Each cost as if it were the only one. The largest counts in full;
+            all others together count less, at most 30 points, so these
+            don&apos;t add up to the score.
+          </p>
+          <ul className="list-none divide-y divide-separator p-0">
             {top.map(([name, item]) => {
               const evidence = item.evidenceIds.find((id) =>
                 evidenceById.has(id),
@@ -568,7 +639,7 @@ function InventoryBreakdown({
                   <span className="min-w-0">
                     {evidence ? (
                       <a
-                        className="inline-link"
+                        className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
                         href={"#evidence-" + evidence}
                         aria-haspopup="dialog"
                       >
@@ -592,15 +663,21 @@ function InventoryBreakdown({
             })}
           </ul>
           {headline && (
-            <a className="inline-link text-sm" href="#companies-title">
+            <a
+              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
+              href="#companies-title"
+            >
               See every company
             </a>
           )}
         </div>
       )}
-      <p className="m-0! text-xs leading-relaxed text-muted">
+      <p className="text-xs leading-relaxed text-muted">
         {assessment.coverage} {score.confidence} confidence.{" "}
-        <a className="inline-link" href="/methodology">
+        <a
+          className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+          href="/methodology"
+        >
           How scoring works
         </a>
       </p>
@@ -615,7 +692,9 @@ function RatingCalculation({
   evidenceById,
   practices,
   correctedRating,
+  bare = false,
 }: {
+  bare?: boolean;
   score: Score;
   scenarioLabel: string;
   headline: boolean;
@@ -630,200 +709,199 @@ function RatingCalculation({
     0,
   );
   const [verdict, advice] = ratingGuidance[score.grade];
+  const body = (
+    <>
+      {correctedRating && (
+        <p>
+          Rating corrected on{" "}
+          <LocalDate
+            value={correctedRating.date}
+            options={{ dateStyle: "medium" }}
+          />
+          . Previously {correctedRating.previous ?? "unrated"}.{" "}
+          {correctedRating.reason}
+        </p>
+      )}
+      {!score.inventoryAssessment && (
+        <>
+          <p>
+            <strong>
+              {scenarioLabel} ·{" "}
+              {score.practiceAssessment ? score.verdict : verdict}
+            </strong>
+          </p>
+          {!score.practiceAssessment && <p>{advice}</p>}
+          <p className="text-sm text-muted">{score.confidence} confidence</p>
+        </>
+      )}
+      {score.inventoryAssessment ? (
+        <InventoryBreakdown
+          score={score}
+          assessment={score.inventoryAssessment}
+          evidenceById={evidenceById}
+          headline={headline}
+        />
+      ) : score.practiceAssessment ? (
+        <>
+          {score.score !== null && (
+            <p>
+              The lowest supported practice rating determines the score for this
+              visit. Repeated observations of the same practice count once.
+            </p>
+          )}
+          <ul className="list-none divide-y divide-separator p-0">
+            {[...score.practiceAssessment.ratings]
+              .sort((a, b) => (a.score ?? 101) - (b.score ?? 101))
+              .map((factor) => (
+                <li
+                  key={factor.factId}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 py-2"
+                >
+                  <div>
+                    {practiceById.get(factor.factId) && (
+                      <p>{practiceById.get(factor.factId)?.summary}</p>
+                    )}
+                    <span className="text-sm text-muted">{factor.reason}</span>
+                  </div>
+                  <strong className="whitespace-nowrap tabular-nums">
+                    {factor.score == null ? "Unrated" : factor.score + "/100"}
+                  </strong>
+                  <div className="flex flex-wrap gap-x-3 text-xs">
+                    {factor.evidenceIds
+                      .filter((id) => evidenceById.has(id))
+                      .map((id, index) => {
+                        const citation = practiceById
+                          .get(factor.factId)
+                          ?.citations.find((row) => row.id === id);
+                        return (
+                          <a
+                            className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                            key={id}
+                            href={"#evidence-" + id}
+                            data-citation-quote={citation?.quote}
+                          >
+                            {citation?.label ?? "Evidence " + (index + 1)}
+                          </a>
+                        );
+                      })}
+                  </div>
+                </li>
+              ))}
+          </ul>
+        </>
+      ) : findings.length > 0 ? (
+        <dl className="review-factors my-3 divide-y divide-separator [&>div]:grid [&>div]:grid-cols-[1fr_auto] [&>div]:items-baseline [&>div]:gap-3 [&>div]:py-2 [&_dd]:tabular-nums [&_[data-impact=positive]_dd]:text-success [&_[data-impact=negative]_dd]:text-warning">
+          {score.score !== null && (
+            <div>
+              <dt>
+                {headline ? "Starting score" : "Starting score for this visit"}
+              </dt>
+              <dd>{score.baseScore}</dd>
+            </div>
+          )}
+          {[...findings]
+            .sort(
+              (a, b) =>
+                Number(a.adjustment === 0) - Number(b.adjustment === 0) ||
+                b.adjustment - a.adjustment,
+            )
+            .map((item, index) => (
+              <div
+                key={index}
+                data-impact={
+                  item.adjustment > 0
+                    ? "positive"
+                    : item.adjustment < 0
+                      ? "negative"
+                      : "neutral"
+                }
+              >
+                <dt>
+                  {item.title}
+                  {item.evidenceIds
+                    .filter((id) => evidenceById.has(id))
+                    .map((id, sourceIndex, ids) => (
+                      <a
+                        key={id}
+                        className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current score-evidence-link mt-1 block text-sm"
+                        href={"#evidence-" + id}
+                        aria-label={
+                          "View evidence for " +
+                          item.title +
+                          (ids.length > 1 ? " (" + (sourceIndex + 1) + ")" : "")
+                        }
+                      >
+                        {ids.length > 1
+                          ? "Source " + (sourceIndex + 1)
+                          : "View evidence"}
+                      </a>
+                    ))}
+                </dt>
+                <dd>
+                  {item.adjustment === 0
+                    ? "0"
+                    : item.adjustment > 0
+                      ? "+" + item.adjustment
+                      : "−" + Math.abs(item.adjustment)}
+                </dd>
+              </div>
+            ))}
+          <div className="font-semibold">
+            <dt>DataDeal Score</dt>
+            <dd>{score.score} / 100</dd>
+          </div>
+        </dl>
+      ) : (
+        <p>No score adjustments are available for this scan.</p>
+      )}
+      {!score.practiceAssessment &&
+        !score.inventoryAssessment &&
+        score.baseScore != null && (
+          <p>
+            {score.baseScore} {netAdjustment < 0 ? "−" : "+"}{" "}
+            {Math.abs(netAdjustment)} = {score.baseScore + netAdjustment}{" "}
+            points.
+          </p>
+        )}
+      {!score.inventoryAssessment && (
+        <p>
+          <a
+            className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+            href="/methodology"
+          >
+            See the scoring scale
+          </a>
+        </p>
+      )}
+    </>
+  );
+  // Inside the scenario tabs: open, without its own disclosure.
+  if (bare)
+    return (
+      <div
+        id={headline ? "score-breakdown" : undefined}
+        className="report-calculation grid gap-3 text-foreground"
+      >
+        {body}
+      </div>
+    );
   return (
     <section
       id={headline ? "score-breakdown" : undefined}
       className="report-calculation"
-      aria-label={
-        headline ? "Score calculation" : scenarioLabel + " calculation"
-      }
+      aria-label="Score calculation"
     >
       <Separator />
       <Accordion>
-        <Accordion.Item id={headline ? "score-factors" : "comparison-factors"}>
+        <Accordion.Item id="score-factors">
           <Accordion.Heading>
             <Accordion.Trigger>
-              {headline
-                ? "How this score was calculated"
-                : scenarioLabel + " calculation"}
+              How this score was calculated
               <Accordion.Indicator />
             </Accordion.Trigger>
           </Accordion.Heading>
           <Accordion.Panel>
-            <Accordion.Body className="text-foreground">
-              {correctedRating && (
-                <p>
-                  Rating corrected on{" "}
-                  <LocalDate
-                    value={correctedRating.date}
-                    options={{ dateStyle: "medium" }}
-                  />
-                  . Previously {correctedRating.previous ?? "unrated"}.{" "}
-                  {correctedRating.reason}
-                </p>
-              )}
-              {!score.inventoryAssessment && (
-                <>
-                  <p>
-                    <strong>
-                      {scenarioLabel} ·{" "}
-                      {score.practiceAssessment ? score.verdict : verdict}
-                    </strong>
-                  </p>
-                  {!score.practiceAssessment && <p>{advice}</p>}
-                  <p className="text-sm text-muted">
-                    {score.confidence} confidence
-                  </p>
-                </>
-              )}
-              {score.inventoryAssessment ? (
-                <InventoryBreakdown
-                  score={score}
-                  assessment={score.inventoryAssessment}
-                  evidenceById={evidenceById}
-                  headline={headline}
-                />
-              ) : score.practiceAssessment ? (
-                <>
-                  {score.score !== null && (
-                    <p>
-                      The lowest supported practice rating determines the score
-                      for this visit. Repeated observations of the same practice
-                      count once.
-                    </p>
-                  )}
-                  <ul className="m-0! list-none divide-y divide-separator p-0!">
-                    {[...score.practiceAssessment.ratings]
-                      .sort((a, b) => (a.score ?? 101) - (b.score ?? 101))
-                      .map((factor) => (
-                        <li
-                          key={factor.factId}
-                          className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 py-2"
-                        >
-                          <div>
-                            {practiceById.get(factor.factId) && (
-                              <p>{practiceById.get(factor.factId)?.summary}</p>
-                            )}
-                            <span className="text-sm text-muted">
-                              {factor.reason}
-                            </span>
-                          </div>
-                          <strong className="whitespace-nowrap tabular-nums">
-                            {factor.score == null
-                              ? "Unrated"
-                              : factor.score + "/100"}
-                          </strong>
-                          <div className="flex flex-wrap gap-x-3 text-xs">
-                            {factor.evidenceIds
-                              .filter((id) => evidenceById.has(id))
-                              .map((id, index) => {
-                                const citation = practiceById
-                                  .get(factor.factId)
-                                  ?.citations.find((row) => row.id === id);
-                                return (
-                                  <a
-                                    className="inline-link"
-                                    key={id}
-                                    href={"#evidence-" + id}
-                                    data-citation-quote={citation?.quote}
-                                  >
-                                    {citation?.label ??
-                                      "Evidence " + (index + 1)}
-                                  </a>
-                                );
-                              })}
-                          </div>
-                        </li>
-                      ))}
-                  </ul>
-                </>
-              ) : findings.length > 0 ? (
-                <dl className="review-factors my-3 divide-y divide-separator [&>div]:grid [&>div]:grid-cols-[1fr_auto] [&>div]:items-baseline [&>div]:gap-3 [&>div]:py-2 [&_dd]:tabular-nums [&_[data-impact=positive]_dd]:text-success [&_[data-impact=negative]_dd]:text-warning">
-                  {score.score !== null && (
-                    <div>
-                      <dt>
-                        {headline
-                          ? "Starting score"
-                          : "Starting score for this visit"}
-                      </dt>
-                      <dd>{score.baseScore}</dd>
-                    </div>
-                  )}
-                  {[...findings]
-                    .sort(
-                      (a, b) =>
-                        Number(a.adjustment === 0) -
-                          Number(b.adjustment === 0) ||
-                        b.adjustment - a.adjustment,
-                    )
-                    .map((item, index) => (
-                      <div
-                        key={index}
-                        data-impact={
-                          item.adjustment > 0
-                            ? "positive"
-                            : item.adjustment < 0
-                              ? "negative"
-                              : "neutral"
-                        }
-                      >
-                        <dt>
-                          {item.title}
-                          {item.evidenceIds
-                            .filter((id) => evidenceById.has(id))
-                            .map((id, sourceIndex, ids) => (
-                              <a
-                                key={id}
-                                className="inline-link score-evidence-link mt-1 block text-sm"
-                                href={"#evidence-" + id}
-                                aria-label={
-                                  "View evidence for " +
-                                  item.title +
-                                  (ids.length > 1
-                                    ? " (" + (sourceIndex + 1) + ")"
-                                    : "")
-                                }
-                              >
-                                {ids.length > 1
-                                  ? "Source " + (sourceIndex + 1)
-                                  : "View evidence"}
-                              </a>
-                            ))}
-                        </dt>
-                        <dd>
-                          {item.adjustment === 0
-                            ? "0"
-                            : item.adjustment > 0
-                              ? "+" + item.adjustment
-                              : "−" + Math.abs(item.adjustment)}
-                        </dd>
-                      </div>
-                    ))}
-                  <div className="font-semibold">
-                    <dt>DataDeal Score</dt>
-                    <dd>{score.score} / 100</dd>
-                  </div>
-                </dl>
-              ) : (
-                <p>No score adjustments are available for this scan.</p>
-              )}
-              {!score.practiceAssessment &&
-                !score.inventoryAssessment &&
-                score.baseScore != null && (
-                  <p>
-                    {score.baseScore} {netAdjustment < 0 ? "−" : "+"}{" "}
-                    {Math.abs(netAdjustment)} ={" "}
-                    {score.baseScore + netAdjustment} points.
-                  </p>
-                )}
-              {!score.inventoryAssessment && (
-                <p>
-                  <a className="inline-link" href="/methodology">
-                    See the scoring scale
-                  </a>
-                </p>
-              )}
-            </Accordion.Body>
+            <Accordion.Body className="text-foreground">{body}</Accordion.Body>
           </Accordion.Panel>
         </Accordion.Item>
       </Accordion>
@@ -850,12 +928,62 @@ function Severity({ severity }: { severity: Adjustment["severity"] }) {
   );
 }
 
+const sourceMoments = {
+  default: "before you choose",
+  rejected: "after rejecting",
+  accepted: "after accepting",
+} as const;
+
+/** "browser-page-3-rejected" → "Other page, after rejecting". */
+function sourceLabel(id: string) {
+  const visit = /^browser-(consent|page-\d+)-(default|rejected|accepted)$/.exec(
+    id,
+  );
+  if (visit)
+    return (
+      (visit[1] === "consent" ? "Homepage" : "Other page") +
+      ", " +
+      sourceMoments[visit[2] as keyof typeof sourceMoments]
+    );
+  return "Record";
+}
+
+/** Which page a visit record belongs to, for grouping its links. */
+function sourcePage(id: string) {
+  const visit =
+    /^browser-(consent|page-\d+)-(?:default|rejected|accepted)$/.exec(id);
+  if (!visit) return undefined;
+  return visit[1] === "consent" ? "Homepage" : "Other pages";
+}
+
+/**
+ * Links to the records behind a finding. Visits are grouped by page
+ * ("Homepage · 3 visits") so a provider seen everywhere stays one line.
+ */
 function SourceLinks({ item }: { item: Pick<Adjustment, "evidenceIds"> }) {
+  if (!item.evidenceIds.length) return null;
+  const groups = new Map<string, string[]>();
+  for (const id of item.evidenceIds) {
+    const key = sourcePage(id) ?? id;
+    groups.set(key, [...(groups.get(key) ?? []), id]);
+  }
   return (
-    <div className="flex flex-wrap gap-2 [&_a]:underline [&_a]:underline-offset-2">
-      {item.evidenceIds.map((id) => (
-        <a key={id} href={"#evidence-" + id}>
-          Source {id}
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="text-xs text-muted">Seen in</span>
+      {[...groups].map(([key, ids]) => (
+        <a
+          key={key}
+          href={"#evidence-" + ids[0]}
+          aria-haspopup="dialog"
+          className={buttonVariants({
+            variant: "tertiary",
+            size: "sm",
+            className: "h-7 px-2.5 text-xs",
+          })}
+        >
+          {sourcePage(ids[0])
+            ? `${key} · ${ids.length} ${ids.length === 1 ? "visit" : "visits"}`
+            : sourceLabel(ids[0])}
         </a>
       ))}
     </div>
@@ -1164,16 +1292,16 @@ function DestinationCard({
         {item.service?.outsideEu && <Chip>Outside the EU</Chip>}
         <Chip>{flowEvidenceLabels[flowEvidence(item)]}</Chip>
       </div>
-      <p className="m-0! leading-relaxed">{text}</p>
+      <p className="leading-relaxed">{text}</p>
       {item.visits && when.length > 0 && (
-        <p className="m-0! text-xs text-muted">
+        <p className="text-xs text-muted">
           Seen on {pages.size === 1 ? "1 page" : pages.size + " pages"},{" "}
           {when.join(" and ")}.
         </p>
       )}
       {provider && (
         <a
-          className="inline-link text-xs"
+          className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-xs"
           href={provider.source}
           rel="noreferrer"
         >
@@ -1383,6 +1511,159 @@ export function Flow({
       y: bound(y, target.clientHeight * 0.65 * scale),
     });
   }
+  // Opens the provider's own scan as the next step of the graph.
+  const expandProvider = async (item: FlowDestination) => {
+    setLoading(true);
+    setNotice("");
+    try {
+      const response = await fetch(
+        "/api/v1/domains/" + encodeURIComponent(item.label) + "/connections",
+      );
+      if (!response.ok) {
+        setNotice(
+          response.status === 404
+            ? "No published scan for this provider yet."
+            : "This provider scan could not be opened.",
+        );
+        return;
+      }
+      const result: {
+        domain: string;
+        scanId: string | null;
+        favicon?: string;
+        references?: ProviderReference[];
+        destinations: {
+          label: string;
+          declaredEvidenceId?: string;
+          observedEvidenceId?: string;
+        }[];
+      } = await response.json();
+      if (visited.includes(result.domain)) {
+        setNotice(
+          "This provider is already in the connection path. Use Back to return to it.",
+        );
+        return;
+      }
+      if (!result.destinations.length) {
+        setLeafReferences({
+          provider: item.label,
+          sites: (result.references ?? []).filter(
+            ({ domain }) => domain !== currentHost,
+          ),
+        });
+        setNotice(
+          result.scanId
+            ? "The provider’s scan has no recorded onward connections."
+            : "No scan of the provider itself is available.",
+        );
+        return;
+      }
+      setGroup(0);
+      setZoom(undefined);
+      setLeafReferences(undefined);
+      setSelected(0);
+      setPan({ x: 0, y: 0 });
+      setPath([
+        ...path,
+        {
+          host: result.domain,
+          favicon: result.favicon,
+          previous: { group, selected, pan },
+          references: (result.references ?? []).filter(
+            ({ domain }) => domain !== currentHost,
+          ),
+          connections: result.destinations.map(
+            ({ label, declaredEvidenceId, observedEvidenceId }) => ({
+              label,
+              declared: Boolean(declaredEvidenceId),
+              observed: Boolean(observedEvidenceId),
+              evidenceIds: [],
+              explanation: [
+                declaredEvidenceId &&
+                  "The provider's privacy policy names this destination.",
+                observedEvidenceId &&
+                  "A browser visit to the provider attempted a request to this domain.",
+              ]
+                .filter(Boolean)
+                .join(" "),
+              relatedSources: [
+                {
+                  id: declaredEvidenceId,
+                  label: "View policy evidence",
+                },
+                {
+                  id: observedEvidenceId,
+                  label: "View browser evidence",
+                },
+              ].flatMap(({ id, label }) =>
+                id
+                  ? [
+                      {
+                        href: `/report/${result.domain}?scan=${result.scanId}#evidence-${id}`,
+                        label,
+                      },
+                    ]
+                  : [],
+              ),
+            }),
+          ),
+        },
+      ]);
+    } catch {
+      setNotice("This provider scan could not be opened.");
+    } finally {
+      setLoading(false);
+    }
+  };
+  // Everything about one connection, shown in its card over the graph so
+  // picking another one never needs scrolling.
+  const details = (item: FlowDestination) => (
+    <div className="grid gap-3">
+      <DestinationCard item={item} currentHost={currentHost} />
+      {item.label.includes(".") && (
+        <div className="flex flex-wrap gap-2">
+          <a
+            className={buttonVariants({
+              size: "sm",
+              variant: "secondary",
+              className: "no-underline",
+            })}
+            href={"/report/" + encodeURIComponent(item.label)}
+          >
+            Full report
+          </a>
+          <Button
+            size="sm"
+            variant="tertiary"
+            isDisabled={loading}
+            onPress={() => {
+              setSelected(connections.indexOf(item));
+              void expandProvider(item);
+            }}
+          >
+            {loading
+              ? "Opening scan…"
+              : incoming
+                ? "Expand website scan"
+                : "Show its connections"}
+          </Button>
+        </div>
+      )}
+      <SourceLinks item={item} />
+      {item.relatedSources?.map(({ href, label }) => (
+        <a
+          key={href}
+          className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-xs"
+          href={href}
+        >
+          {label}
+        </a>
+      ))}
+      {notice && connections[selected] === item && (
+        <p className="text-xs text-muted">{notice}</p>
+      )}
+    </div>
+  );
   const zoomBy = (factor: number) =>
     setZoom(Math.min(2.5, Math.max(0.35, scale * factor)));
   const network = (
@@ -1537,7 +1818,7 @@ export function Flow({
                   aria-label={item.label}
                   aria-describedby={helpId + "-" + flowEvidence(item)}
                   variant={selected === index ? "primary" : "secondary"}
-                  className="flow-destination relative text-center leading-tight whitespace-normal wrap-anywhere rounded-full! p-0! size-[clamp(2.8rem,6vw,3.75rem)]"
+                  className="flow-destination relative text-center leading-tight whitespace-normal wrap-anywhere rounded-full p-0 size-[clamp(2.8rem,6vw,3.75rem)]"
                   isDisabled={!ready || loading}
                   onPress={() => {
                     setNotice("");
@@ -1563,11 +1844,11 @@ export function Flow({
               </HoverCard.Trigger>
               <HoverCard.Content
                 placement="bottom"
-                className="w-80 max-w-[calc(100vw-2rem)]"
+                className="max-h-[min(28rem,70vh)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto"
                 aria-label={item.label}
               >
                 <HoverCard.Arrow />
-                <DestinationCard item={item} currentHost={currentHost} />
+                {details(item)}
               </HoverCard.Content>
             </HoverCard>
           </div>
@@ -1689,179 +1970,16 @@ export function Flow({
         </Button>
       )}
 
-      <h4 className="flow-provider mt-4 mb-1 flex flex-wrap items-baseline gap-x-2 text-base font-semibold wrap-anywhere">
-        {provider?.name ?? active.service?.vendor ?? active.label}
-        <span className="text-sm font-normal text-muted">
-          {active.visits ? "where it was seen" : active.label}
-        </span>
-      </h4>
-      {provider && (
-        <p>
-          <a className="inline-link" href={provider.source} rel="noreferrer">
-            About {provider.name}
-          </a>
-        </p>
-      )}
-      {active.visits ? (
-        <>
-          <DestinationVisits visits={active.visits} />
-          {active.evidenceIds.some(
-            (id) => !active.visits?.some((visit) => visit.evidenceId === id),
-          ) && (
-            <SourceLinks
-              item={{
-                evidenceIds: active.evidenceIds.filter(
-                  (id) =>
-                    !active.visits?.some(({ evidenceId }) => evidenceId === id),
-                ),
-              }}
-            />
-          )}
-        </>
-      ) : (
-        <SourceLinks item={active} />
-      )}
-      {active.relatedSources?.map(({ href, label }) => (
-        <p key={href}>
-          <a className="inline-link" href={href}>
-            {label}
-          </a>
-        </p>
-      ))}
-      {active.label.includes(".") && (
-        <Button
-          size="sm"
-          variant="secondary"
-          isDisabled={loading}
-          onPress={async () => {
-            setLoading(true);
-            setNotice("");
-            try {
-              const response = await fetch(
-                "/api/v1/domains/" +
-                  encodeURIComponent(active.label) +
-                  "/connections",
-              );
-              if (!response.ok) {
-                setNotice(
-                  response.status === 404
-                    ? "No published scan for this provider yet."
-                    : "This provider scan could not be opened.",
-                );
-                return;
-              }
-              const result: {
-                domain: string;
-                scanId: string | null;
-                favicon?: string;
-                references?: ProviderReference[];
-                destinations: {
-                  label: string;
-                  declaredEvidenceId?: string;
-                  observedEvidenceId?: string;
-                }[];
-              } = await response.json();
-              if (visited.includes(result.domain)) {
-                setNotice(
-                  "This provider is already in the connection path. Use Back to return to it.",
-                );
-                return;
-              }
-              if (!result.destinations.length) {
-                setLeafReferences({
-                  provider: active.label,
-                  sites: (result.references ?? []).filter(
-                    ({ domain }) => domain !== currentHost,
-                  ),
-                });
-                setNotice(
-                  result.scanId
-                    ? "The provider’s scan has no recorded onward connections."
-                    : "No scan of the provider itself is available.",
-                );
-                return;
-              }
-              setGroup(0);
-              setZoom(undefined);
-              setLeafReferences(undefined);
-              setSelected(0);
-              setPan({ x: 0, y: 0 });
-              setPath([
-                ...path,
-                {
-                  host: result.domain,
-                  favicon: result.favicon,
-                  previous: { group, selected, pan },
-                  references: (result.references ?? []).filter(
-                    ({ domain }) => domain !== currentHost,
-                  ),
-                  connections: result.destinations.map(
-                    ({ label, declaredEvidenceId, observedEvidenceId }) => ({
-                      label,
-                      declared: Boolean(declaredEvidenceId),
-                      observed: Boolean(observedEvidenceId),
-                      evidenceIds: [],
-                      explanation: [
-                        declaredEvidenceId &&
-                          "The provider's privacy policy names this destination.",
-                        observedEvidenceId &&
-                          "A browser visit to the provider attempted a request to this domain.",
-                      ]
-                        .filter(Boolean)
-                        .join(" "),
-                      relatedSources: [
-                        {
-                          id: declaredEvidenceId,
-                          label: "View policy evidence",
-                        },
-                        {
-                          id: observedEvidenceId,
-                          label: "View browser evidence",
-                        },
-                      ].flatMap(({ id, label }) =>
-                        id
-                          ? [
-                              {
-                                href: `/report/${result.domain}?scan=${result.scanId}#evidence-${id}`,
-                                label,
-                              },
-                            ]
-                          : [],
-                      ),
-                    }),
-                  ),
-                },
-              ]);
-            } catch {
-              setNotice("This provider scan could not be opened.");
-            } finally {
-              setLoading(false);
-            }
-          }}
-        >
-          {loading
-            ? "Opening scan…"
-            : incoming
-              ? "Expand website scan"
-              : "Expand provider scan"}
-        </Button>
-      )}
-      {notice && (
-        <Alert status="default">
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>{notice}</Alert.Title>
-          </Alert.Content>
-        </Alert>
-      )}
       {otherScans.length > 0 && (
         <section className="mt-8" aria-label="Other scans with this provider">
-          <h3>Other scans with this provider</h3>
+          <h3 className="text-base font-semibold">
+            Other scans with this provider
+          </h3>
           <ul className="space-y-2 [&_li]:border-b [&_li]:border-separator [&_li]:py-2 [&_li]:target:bg-accent/10 [&_summary]:cursor-pointer">
             {otherScans.map(({ domain, scanId, evidenceId, responded }) => (
               <li key={domain}>
                 <a
-                  className="inline-link"
+                  className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
                   href={`/report/${domain}?scan=${scanId}#evidence-${evidenceId}`}
                 >
                   {domain}
@@ -1879,7 +1997,7 @@ export function Flow({
 function ScoreHistoryChart({
   data,
 }: {
-  data: { date: string; score: number | null }[];
+  data: { id: string; date: string; score: number | null }[];
 }) {
   const timeZone = useTimeZone();
   if (data.filter(({ score }) => score !== null).length < 2) return null;
@@ -1898,14 +2016,36 @@ function ScoreHistoryChart({
     if (score !== null) point.score = score;
     return point;
   });
+  // Pressing a point opens the report as it was at that scan.
+  const open = (state: unknown) => {
+    const index = Number(
+      (
+        state as {
+          activeTooltipIndex?: number | string;
+          activeIndex?: number | string;
+        }
+      )?.activeTooltipIndex ??
+        (state as { activeIndex?: number | string })?.activeIndex,
+    );
+    const point = data[index];
+    if (point && point.score !== null) location.assign("?scan=" + point.id);
+  };
   return (
     <div
       className="score-history-chart"
       role="group"
       aria-label="Privacy score over time"
     >
-      <h3>Privacy score over time</h3>
-      <LineChart data={chartData} height={200}>
+      <h3 className="text-base font-semibold">Privacy score over time</h3>
+      <p className="text-xs text-muted">
+        Press a point to see the report as it was then.
+      </p>
+      <LineChart
+        data={chartData}
+        height={200}
+        onClick={open}
+        className="cursor-pointer"
+      >
         <LineChart.Grid vertical={false} />
         <LineChart.XAxis
           dataKey="date"
@@ -1929,6 +2069,7 @@ function ScoreHistoryChart({
           type="linear"
           connectNulls={false}
           dot={{ r: 3 }}
+          activeDot={{ r: 6 }}
           isAnimationActive={false}
         />
         <LineChart.Tooltip
@@ -1968,11 +2109,14 @@ export function ReportContent({
   previousRewardedScan,
   scanAvailable,
   history,
+  scanCount = 0,
+  historyUnlock,
   archived,
   advanced,
   advancedAvailable,
   browserVisits,
   consentDifference,
+  benchmark,
   contentPages,
   pageDifference,
   defaultBrowserObserved,
@@ -1985,9 +2129,12 @@ export function ReportContent({
   changes,
   comparison,
   reportProblem,
+  pdfDownload,
 }: {
   /** The Report action shown with Rescan and Compare. */
   reportProblem?: ReactNode;
+  /** The Pro PDF download, shown with Rescan and Compare. */
+  pdfDownload?: ReactNode;
   /** Counted on the server from the full scan, for the Pro preview. */
   proFeatures?: ProFeature[];
   host: string;
@@ -2026,16 +2173,28 @@ export function ReportContent({
   activeStages?: readonly ScanStage[];
   previousRewardedScan?: string;
   scanAvailable: boolean;
+  /** Completed scans of the site (up to 20), shown when the history itself is Pro. */
+  scanCount?: number;
   history: {
     id: string;
     date: string;
     state: string;
     rating?: Pick<Score, "score" | "grade"> & ScoringRules;
+    /** The reader can open this scan's advanced report. */
+    unlocked?: boolean;
   }[];
+  /** For readers without Pro: what unlocking a past scan takes. */
+  historyUnlock?: {
+    signedIn: boolean;
+    balance: number;
+    pastCost: number;
+    latestCost: number;
+  };
   archived: boolean;
   advanced: boolean;
   advancedAvailable: boolean;
   consentDifference?: ReturnType<typeof compareConsentDestinations>;
+  benchmark?: ReportBenchmark;
   contentPages?: PublicContentPageSample;
   pageDifference?: { text: string; evidenceId: string };
   browserVisits: {
@@ -2112,10 +2271,6 @@ export function ReportContent({
   const requestFindings = publicRequestFindings(report);
   const providerDisclosures = publicProviderDisclosures(report);
   const analytics = selfHostedAnalyticsDisclosure(report);
-  const recipients = findings.filter(
-    (item) =>
-      item.rule === "necessary_processor" || item.rule === "independent_ads",
-  );
   const attemptedDestinations = new Map<string, DestinationVisit[]>();
   const visitLabels = {
     default: "Default visit",
@@ -2130,7 +2285,9 @@ export function ReportContent({
     )
       return;
     for (const domain of observation.externalDomains) {
-      const citations = attemptedDestinations.get(domain) ?? [];
+      // Keyed like the shared connections: by registrable domain.
+      const key = registrableDomain(domain);
+      const citations = attemptedDestinations.get(key) ?? [];
       citations.push({
         evidenceId: source.id,
         label,
@@ -2140,7 +2297,7 @@ export function ReportContent({
           observation.afterChoice?.externalDomains.includes(domain) ?? false,
         responded: observation.responseDomains?.includes(domain) ?? false,
       });
-      attemptedDestinations.set(domain, citations);
+      attemptedDestinations.set(key, citations);
     }
   }
   for (const source of report?.evidence ?? []) {
@@ -2170,16 +2327,32 @@ export function ReportContent({
   const services = recipientServices(report?.storageInventory);
   // The site's own Plausible instance, when its policy names the host.
   let plausibleHost: string | undefined;
-  const flowDestinations: FlowDestination[] = [...attemptedDestinations].map(
-    ([label, visits]) => ({
-      label,
-      evidenceIds: visits.map(({ evidenceId }) => evidenceId),
-      visits,
-      observed: true,
-      explanation: "",
-      service: services.get(label.replace(/^www\./, "")),
-    }),
+  // Which outside sites the graph shows comes from the shared connection
+  // rules, the same ones the insights network uses; the visits above only
+  // add detail to each.
+  const headings = new Map(
+    (report?.evidence ?? []).flatMap((source) =>
+      source.observation?.type === "policy_section"
+        ? [[source.id, source.observation.heading] as const]
+        : [],
+    ),
   );
+  const flowDestinations: FlowDestination[] = (
+    report ? siteConnections(report) : []
+  ).map((connection) => ({
+    label: connection.domain,
+    evidenceIds: [
+      ...connection.observedEvidenceIds,
+      ...connection.declaredEvidenceIds,
+    ],
+    visits: attemptedDestinations.get(connection.domain),
+    observed: connection.observed || undefined,
+    declared: connection.declared || undefined,
+    explanation: connection.observed
+      ? ""
+      : `Named in the policy under “${headings.get(connection.declaredEvidenceIds[0]) ?? "its recipients"}”. Not seen during the visit.`,
+    service: services.get(connection.domain),
+  }));
   for (const source of report?.evidence ?? []) {
     if (
       source.scanId !== report?.id ||
@@ -2198,7 +2371,9 @@ export function ReportContent({
       localPlausible?.match(
         /\b(?:instance at|unter|erreichbar unter)\s+(?:https:\/\/)?([a-z0-9.-]+\.[a-z]{2,})\b/i,
       )?.[1] ?? selfHostedService?.[2];
-    const hosts = new Set(source.observation.providerHosts ?? []);
+    // Outside recipients the policy names are already in the shared
+    // connections; only the site's own self-hosted service is added here.
+    const hosts = new Set<string>();
     if (selfHosted?.endsWith("." + host)) hosts.add(selfHosted);
     if (localPlausible && selfHosted) plausibleHost ??= selfHosted;
     for (const label of hosts) {
@@ -2228,7 +2403,7 @@ export function ReportContent({
     if (fields?.type !== "browser_request_fields") continue;
     const label =
       fields.relation === "cross_site"
-        ? finding.destination
+        ? registrableDomain(finding.destination)
         : fields.signature === "plausible_event"
           ? (plausibleHost ?? "Site analytics")
           : "Site requests";
@@ -2270,17 +2445,19 @@ export function ReportContent({
       label: "Provider disclosure: " + (provider.excerpt ?? provider.section),
     });
   }
-  const resourceEvidence = report?.evidence.find(
-    (source) => source.observation?.type === "html_resource_hosts",
-  );
-  const routingEvidence = report?.evidence.find(
-    (source) => source.observation?.type === "dns_cname",
-  );
   const policyTopics =
     report?.evidence.flatMap((source) => {
       const section = source.observation;
       return section?.type === "policy_section" && section.topic
-        ? [{ id: source.id, topic: section.topic, heading: section.heading }]
+        ? [
+            {
+              id: source.id,
+              topic: section.topic,
+              heading: section.heading,
+              excerpt: source.excerpt,
+              url: source.url,
+            },
+          ]
         : [];
     }) ?? [];
   const hasPolicy =
@@ -2300,6 +2477,9 @@ export function ReportContent({
   const homepageAcceptedVisit = browserVisits.find(
     ({ scenario }) => scenario === "accepted",
   );
+  const homepageRejectedVisit = browserVisits.find(
+    ({ scenario }) => scenario === "rejected",
+  );
   const measuredChoices = consentChoices.filter(
     ([scenario]) =>
       browserVisits.some((visit) => visit.scenario === scenario) ||
@@ -2308,27 +2488,6 @@ export function ReportContent({
   const missingChoices = consentChoices.filter(
     ([scenario]) =>
       !measuredChoices.some(([measured]) => scenario === measured),
-  );
-  const hasChoiceVisit = measuredChoices.some(
-    ([scenario]) => scenario !== "default",
-  );
-  const postChoiceComparison = consentDifference && (
-    <div className="mb-4 space-y-1 text-sm">
-      <h3 className="font-medium">After the consent choice</h3>
-      <p className="wrap-anywhere">{consentDifference.text}</p>
-      <div className="flex flex-wrap gap-x-4 text-xs">
-        {consentDifference.sources.map((source) => (
-          <a
-            className="inline-link"
-            key={source.id}
-            href={"#evidence-" + source.id}
-            data-citation-quote={source.excerpt}
-          >
-            {source.label} evidence
-          </a>
-        ))}
-      </div>
-    </div>
   );
   const coverageDetails = browserVisits.length > 0 &&
     missingChoices.length > 0 && (
@@ -2377,11 +2536,9 @@ export function ReportContent({
         item.rule === "policy_available" && item.evidenceIds.includes(id),
     ),
   )?.retrievedAt;
-  const [failedFavicons, setFailedFavicons] = useState<string[]>([]);
-  const siteFavicon = [
+  const siteFavicon =
     bundledSiteFavicon(host) ??
-      `/api/v1/domains/${encodeURIComponent(host)}/favicon`,
-  ].find((url): url is string => Boolean(url && !failedFavicons.includes(url)));
+    `/api/v1/domains/${encodeURIComponent(host)}/favicon`;
   const policyDocuments = report?.evidence.filter(isPolicyDocument) ?? [];
   const technicalSources =
     report?.evidence.filter((source) => !isPolicyDocument(source)) ?? [];
@@ -2419,7 +2576,7 @@ export function ReportContent({
   const summaryHeading = (
     <div className="report-summary-heading flex items-center gap-2">
       <ReportIcon name={hasCitedAnalysis ? "sparkle" : "policy"} />
-      <h2 className="text-lg! font-semibold!" id="review-summary-title">
+      <h2 className="text-lg font-semibold" id="review-summary-title">
         {hasCitedAnalysis ? "AI analysis" : "Scan summary"}
       </h2>
     </div>
@@ -2437,7 +2594,7 @@ export function ReportContent({
         <div className="flex items-center gap-2 text-muted">
           <ReportIcon name="glance" />
           <h2
-            className="text-base! font-semibold! text-foreground"
+            className="text-base font-semibold text-foreground"
             id="visit-snapshot-title"
           >
             {score?.noChoiceEvidence
@@ -2446,13 +2603,18 @@ export function ReportContent({
           </h2>
         </div>
         <a
-          className="inline-link shrink-0 text-sm"
+          className={buttonVariants({
+            size: "sm",
+            variant: "tertiary",
+            className: "shrink-0 no-underline",
+          })}
           href={"#evidence-" + headlineVisit.id}
+          aria-haspopup="dialog"
         >
-          Visit evidence ›
+          Visit evidence
         </a>
       </div>
-      <dl className="m-0 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {(
           [
             ["Requests", String(headlineVisit.requests)],
@@ -2476,7 +2638,7 @@ export function ReportContent({
         ).map(([label, value]) => (
           <Card key={label} variant="secondary" className="gap-0 px-3 py-2.5">
             <dt className="text-xs text-muted">{label}</dt>
-            <dd className="m-0 text-xl font-semibold tabular-nums">{value}</dd>
+            <dd className="text-xl font-semibold tabular-nums">{value}</dd>
           </Card>
         ))}
       </dl>
@@ -2487,7 +2649,7 @@ export function ReportContent({
       {summaryClaims.length > 0 && (
         <Card
           role="region"
-          className="report-plain-summary min-w-0 gap-2 border border-border p-4 data-[ai=true]:border-accent/25 data-[ai=true]:shadow-sm sm:p-6 [&>p]:my-0! [&>p]:text-[.93rem] [&>p]:leading-relaxed sm:[&>p]:text-base"
+          className="report-plain-summary min-w-0 gap-3 border border-border p-5 data-[ai=true]:border-accent/25 data-[ai=true]:shadow-sm sm:p-6 [&>p]:text-[.93rem] [&>p]:leading-relaxed sm:[&>p]:text-base"
           data-ai={hasCitedAnalysis || undefined}
           aria-labelledby="review-summary-title"
         >
@@ -2514,6 +2676,12 @@ export function ReportContent({
       : score?.headlineBasis === "accept_untested"
         ? "Before any choice"
         : ratingLabels[headlineScenario];
+  // Short enough for three tabs side by side on a phone.
+  const tabLabels = {
+    default: "Before choosing",
+    rejected: "After rejecting",
+    accepted: "After accepting",
+  } as const;
   const scenarioRatings = [
     {
       scenario: "default" as const,
@@ -2555,60 +2723,87 @@ export function ReportContent({
   const ratingComparison =
     advanced && scenarioRatings.length > 1 && score ? (
       <section className="mt-8" aria-labelledby="scenario-ratings-title">
-        <h2
-          id="scenario-ratings-title"
-          className="mb-2 text-xl! font-semibold!"
-        >
-          Ratings by consent choice
+        <h2 id="scenario-ratings-title" className="mb-2 text-xl font-semibold">
+          How the score was calculated
         </h2>
         <p className="max-w-prose text-sm leading-relaxed text-muted">
           {score.noChoiceEvidence
             ? "The public rating covers signed-out pages where the browser detected no consent choice."
             : "The public rating uses the visit after accepting all optional cookies."}
         </p>
-        <Separator className="mt-3" />
-        <div className="flex flex-wrap gap-x-6 gap-y-3 py-4">
-          {scenarioRatings.map(({ scenario, rating, visit }) => {
-            const label = ratingLabels[scenario];
-            return (
-              <div
-                key={label}
-                data-rating={rating?.grade.toLowerCase()}
-                className="min-w-32 flex-1"
-              >
-                <h3 className="mb-1 text-sm! font-medium!">{label}</h3>
-                <div className="flex flex-wrap items-baseline gap-x-2 text-[var(--rating,var(--muted))]">
-                  {rating?.score != null && (
-                    <span className="whitespace-nowrap text-xl font-semibold tabular-nums">
-                      {rating.score}
-                      <span className="text-sm font-normal text-muted">
-                        /100
+        {/* One calculation, one tab per cookie choice. */}
+        <Tabs
+          className="mt-3 w-full"
+          variant="secondary"
+          defaultSelectedKey={headlineScenario}
+        >
+          <Tabs.ListContainer>
+            <Tabs.List aria-label="Score by cookie choice" className="w-full">
+              {[...scenarioRatings]
+                // The public rating first.
+                .sort(
+                  (a, b) =>
+                    Number(b.scenario === headlineScenario) -
+                    Number(a.scenario === headlineScenario),
+                )
+                .map(({ scenario, rating }) => (
+                  <Tabs.Tab
+                    key={scenario}
+                    id={scenario}
+                    className="h-auto min-w-0 flex-1 px-1 py-2"
+                  >
+                    <span className="grid min-w-0 justify-items-center gap-0.5">
+                      <span className="text-center text-xs text-muted">
+                        {tabLabels[scenario]}
+                      </span>
+                      <span
+                        data-rating={rating?.grade.toLowerCase()}
+                        className="text-lg font-semibold text-[var(--rating,var(--muted))] tabular-nums"
+                      >
+                        {rating?.score ?? rating?.grade ?? "–"}
                       </span>
                     </span>
-                  )}
-                  <span className="text-sm font-medium">
-                    {rating?.grade ?? "Unrated"}
-                  </span>
-                </div>
-                {visit && evidenceById.has(visit.id) && (
-                  <a
-                    className="inline-link mt-1 inline-block text-xs"
-                    href={"#evidence-" + visit.id}
-                    aria-label={label + " visit evidence"}
-                  >
-                    Visit evidence
-                  </a>
+                    <Tabs.Indicator />
+                  </Tabs.Tab>
+                ))}
+            </Tabs.List>
+          </Tabs.ListContainer>
+          {scenarioRatings.map(({ scenario, rating, visit }) => (
+            <Tabs.Panel
+              key={scenario}
+              id={scenario}
+              className="grid gap-3 pt-4"
+            >
+              {visit && evidenceById.has(visit.id) && (
+                <a
+                  className={buttonVariants({
+                    size: "sm",
+                    variant: "tertiary",
+                    className: "justify-self-start no-underline",
+                  })}
+                  href={"#evidence-" + visit.id}
+                  aria-haspopup="dialog"
+                >
+                  What this visit recorded
+                </a>
+              )}
+              {rating &&
+                (rating.score != null || scenario === headlineScenario) && (
+                  <RatingCalculation
+                    bare
+                    score={scenario === headlineScenario ? score : rating}
+                    scenarioLabel={ratingLabels[scenario]}
+                    headline={scenario === headlineScenario}
+                    correctedRating={
+                      scenario === "default" ? correctedRating : undefined
+                    }
+                    evidenceById={evidenceById}
+                    practices={practices}
+                  />
                 )}
-              </div>
-            );
-          })}
-        </div>
-        {calculation(score, headlineScenario)}
-        {scenarioRatings.flatMap(({ scenario, rating }) =>
-          scenario !== headlineScenario && rating?.score != null
-            ? [calculation(rating, scenario)]
-            : [],
-        )}
+            </Tabs.Panel>
+          ))}
+        </Tabs>
       </section>
     ) : score &&
       (score.score != null ||
@@ -2661,7 +2856,6 @@ export function ReportContent({
       ) : (
         <ContextFindings rows={browserFindings} />
       )}
-      <FingerprintingFindings report={report} />
     </>
   );
   const findingsRows: ObservationRow[] =
@@ -2762,13 +2956,15 @@ export function ReportContent({
   );
   const documentChangeDetails = changes && (
     <div>
-      <h3>Document changes since the previous report</h3>
+      <h3 className="text-base font-semibold">
+        Document changes since the previous report
+      </h3>
       {changes.length ? (
         <ul>
           {changes.map((item) => (
             <li key={item.evidenceId}>
               <a
-                className="inline-link"
+                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
                 href={
                   hasUsableReport ? "#evidence-" + item.evidenceId : item.url
                 }
@@ -2800,8 +2996,14 @@ export function ReportContent({
     </div>
   );
   const scanAction = archived ? (
-    <a className="inline-link" href={"/report/" + host}>
-      Open the latest report to request a scan
+    <a
+      className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current whitespace-nowrap"
+      href={"/report/" + host}
+    >
+      <span className="sm:hidden">Latest report</span>
+      <span className="max-sm:hidden">
+        Open the latest report to request a scan
+      </span>
     </a>
   ) : (
     <RequestScan
@@ -2826,6 +3028,9 @@ export function ReportContent({
   const overview = (
     <ReportOverview
       companies={companies}
+      score={score ?? undefined}
+      benchmark={benchmark}
+      choiceNote={consentDifference?.text}
       visits={browserVisits.flatMap((visit) =>
         visit.scenario === "default" ||
         visit.scenario === "rejected" ||
@@ -2848,27 +3053,21 @@ export function ReportContent({
     />
   );
   // The written findings, kept but folded away below the visuals.
-  const inWords = (summaryClaims.length > 0 || findingsRows.length > 0) && (
-    <section className="report-drill mt-8" aria-labelledby="in-words-title">
-      <h2 id="in-words-title" className="mb-1 text-xl! font-semibold!">
-        In words
-      </h2>
-      <ProviderDisclosure label="Summary and findings">
-        <div className="grid gap-4">
-          {summaryClaims.length > 0 && (
-            <Card
-              role="region"
-              className="report-plain-summary min-w-0 gap-2 border border-border p-4 sm:p-6 [&>p]:my-0! [&>p]:text-[.93rem] [&>p]:leading-relaxed"
-              aria-labelledby="review-summary-title"
-            >
-              {summaryHeading}
-              <SummaryText claims={summaryClaims} />
-            </Card>
-          )}
-          <ReportObservations rows={findingsRows} />
-        </div>
-      </ProviderDisclosure>
-    </section>
+  // The summary in words opens the report, above the tiles.
+  const summaryCard = summaryClaims.length > 0 && (
+    <Card
+      role="region"
+      className="report-plain-summary mb-6 min-w-0 gap-3 border border-border p-5 data-[ai=true]:border-accent/25 data-[ai=true]:shadow-sm sm:p-6 [&>p]:text-[.93rem] [&>p]:leading-relaxed sm:[&>p]:text-base"
+      data-ai={hasCitedAnalysis || undefined}
+      aria-labelledby="review-summary-title"
+    >
+      {summaryHeading}
+      <SummaryText claims={summaryClaims} />
+    </Card>
+  );
+  // Shown open: the findings are the report, not a footnote.
+  const inWords = findingsRows.length > 0 && (
+    <ReportObservations rows={findingsRows} />
   );
   return (
     <ReportCitations evidence={report?.evidence} visits={browserVisits}>
@@ -2882,34 +3081,39 @@ export function ReportContent({
       <div className="report-domain-header mb-5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 sm:gap-x-4">
         <Avatar
           size="sm"
-          className="domain-avatar size-9 shrink-0 self-center rounded-none! bg-transparent! sm:mt-1 sm:size-12 sm:self-start"
+          className="domain-avatar size-9 shrink-0 self-center rounded-none bg-transparent sm:mt-1 sm:size-12 sm:self-start"
           aria-hidden="true"
         >
-          {siteFavicon ? (
-            <Image
-              src={siteFavicon}
-              alt=""
-              width={48}
-              height={48}
-              unoptimized
-              loading="eager"
-              className="size-full object-contain"
-              onError={() =>
-                setFailedFavicons((failed) => [...failed, siteFavicon])
-              }
-            />
-          ) : (
-            <Avatar.Fallback>
-              <ReportIcon name="globe" />
-            </Avatar.Fallback>
-          )}
+          {/* The globe holds the space until the site's icon has loaded,
+              and stays if it never does. */}
+          <Avatar.Image
+            src={siteFavicon}
+            alt=""
+            className="size-full rounded-none object-contain"
+          />
+          <Avatar.Fallback className="bg-transparent text-muted">
+            <ReportIcon name="globe" />
+          </Avatar.Fallback>
         </Avatar>
         <div className="contents sm:block">
-          <h1 className="col-start-2 row-start-1 min-w-0 self-center text-xl! font-semibold! tracking-tight [overflow-wrap:anywhere] sm:text-3xl!">
+          <h1 className="col-start-2 row-start-1 min-w-0 self-center text-xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-3xl">
             {host}
           </h1>
+          {report?.siteCategory && (
+            <Link
+              href={insightsHref(["category:" + report.siteCategory.category])}
+              aria-label={`${siteCategories[report.siteCategory.category]}: see how these sites compare`}
+              className="col-span-full w-fit no-underline sm:mt-1"
+            >
+              <Chip size="sm" variant="soft">
+                <Chip.Label>
+                  {siteCategories[report.siteCategory.category]}
+                </Chip.Label>
+              </Chip>
+            </Link>
+          )}
           {score?.score != null && (
-            <p className="report-decision col-span-full my-0! text-sm text-foreground sm:my-1!">
+            <p className="report-decision col-span-full text-sm text-foreground sm:my-1">
               {score.practiceAssessment || score.inventoryAssessment
                 ? score.verdict
                 : verdict}
@@ -2917,7 +3121,7 @@ export function ReportContent({
           )}
 
           {hasUsableReport && score?.score === null && (
-            <p className="report-decision col-span-full my-0! text-sm text-foreground sm:my-1!">
+            <p className="report-decision col-span-full text-sm text-foreground sm:my-1">
               {score.verdict}
             </p>
           )}
@@ -2971,7 +3175,7 @@ export function ReportContent({
             {score.score !== null ? (
               <>
                 <div className="flex items-end justify-between gap-3">
-                  <p className="report-score-number m-0! flex items-baseline gap-0.5 text-[var(--rating,var(--muted))] tabular-nums">
+                  <p className="report-score-number flex items-baseline gap-0.5 text-[var(--rating,var(--muted))] tabular-nums">
                     <strong className="text-4xl leading-none font-semibold tracking-tighter sm:text-5xl">
                       {score.score}
                     </strong>
@@ -3004,7 +3208,7 @@ export function ReportContent({
             ) : (
               <div className="grid gap-0.5">
                 <span className="text-xs text-muted">Accept-all rating</span>
-                <h2 className="m-0! text-xl font-semibold">Unrated</h2>
+                <h2 className="text-xl font-semibold">Unrated</h2>
               </div>
             )}
           </section>
@@ -3045,6 +3249,7 @@ export function ReportContent({
               <WatchButton host={host} saved={saved} {...keepUpdated} />
             )}
             {!archived && <ReportCompare host={host} />}
+            {hasUsableReport && pdfDownload}
             {!archived && hasUsableReport && reportProblem}
           </div>
         </div>
@@ -3112,6 +3317,7 @@ export function ReportContent({
                 sample={contentPages}
                 homepage={measuredDefaultVisit}
                 homepageAccepted={homepageAcceptedVisit}
+                homepageRejected={homepageRejectedVisit}
               />
               {sourceSection}
             </>
@@ -3150,6 +3356,7 @@ export function ReportContent({
               sample={contentPages}
               homepage={measuredDefaultVisit}
               homepageAccepted={homepageAcceptedVisit}
+              homepageRejected={homepageRejectedVisit}
             />
           )}
           {sourceSection}
@@ -3162,563 +3369,480 @@ export function ReportContent({
         </>
       ) : (
         <>
-          {overview}
-          {/* Below the score and summary, never above them. */}
-          <ReportAdvertisement
-            slot={adSlots?.banner}
-            samplePath={sampleAdUnit}
-          />
-          {(["left", "right"] as const).map((side) => (
+          <div className="grid min-w-0 gap-11 *:my-0! *:min-w-0">
+            {summaryCard}
+            {/* Below the score and summary, never above them. */}
             <ReportAdvertisement
-              key={side}
-              slot={adSlots?.rail}
+              slot={adSlots?.banner}
               samplePath={sampleAdUnit}
-              format="rail"
-              side={side}
             />
-          ))}
-          {privacyProfileAdvice}
-          {browserFindingsSection}
-          {inWords}
-
-          {ratingComparison}
-          {adPreview && (
-            <aside
-              className="my-5 rounded-lg bg-surface p-4"
-              aria-label="Advertisement placement preview"
-            >
-              <small>Advertisement</small>
-            </aside>
-          )}
-          {!advanced && (
-            <>
-              {findings.some(critical) && (
-                <Section title="Critical privacy findings">
-                  <ul>
-                    {findings.filter(critical).map((item, index) => (
-                      <li key={index}>
-                        <strong>{item.title}</strong>
-                        <p>{item.explanation}</p>
-                        <SourceLinks item={item} />
-                      </li>
-                    ))}
-                  </ul>
-                </Section>
-              )}
-              {coverageDetails}
-              {sourceSection}
-              {(advancedAvailable || previousRewardedScan) && (
-                <Section title="Advanced report">
-                  {previousRewardedScan && (
-                    <p>
-                      <a
-                        className="inline-link"
-                        href={`/report/${host}?scan=${previousRewardedScan}`}
-                      >
-                        Open the earlier report you unlocked
-                      </a>
-                    </p>
-                  )}
-                  {advancedAvailable && (
-                    <AdvancedPreview
-                      features={proFeatures}
-                      graph={
-                        <Flow
-                          host="Example site"
-                          illustrative
-                          recipients={[
-                            "First-party host",
-                            "Booking service",
-                            "Analytics service",
-                          ].map((label) => ({
-                            label,
-                            explanation: "Sample service",
-                            evidenceIds: [],
-                            declared: true,
-                          }))}
-                        />
-                      }
-                      reward={
-                        rewardTest ? (
-                          <RewardedAdTest {...rewardTest} />
-                        ) : undefined
-                      }
-                    />
-                  )}
-                </Section>
-              )}
-            </>
-          )}
+            {overview}
+            {(["left", "right"] as const).map((side) => (
+              <ReportAdvertisement
+                key={side}
+                slot={adSlots?.rail}
+                samplePath={sampleAdUnit}
+                format="rail"
+                side={side}
+              />
+            ))}
+            {privacyProfileAdvice}
+            {browserFindingsSection}
+            {inWords}
+            {ratingComparison}
+            {adPreview && (
+              <aside
+                className="my-5 rounded-lg bg-surface p-4"
+                aria-label="Advertisement placement preview"
+              >
+                <small>Advertisement</small>
+              </aside>
+            )}
+            {!advanced && (
+              <>
+                {findings.some(critical) && (
+                  <Section title="Critical privacy findings">
+                    <ul>
+                      {findings.filter(critical).map((item, index) => (
+                        <li key={index}>
+                          <strong>{item.title}</strong>
+                          <p>{item.explanation}</p>
+                          <SourceLinks item={item} />
+                        </li>
+                      ))}
+                    </ul>
+                  </Section>
+                )}
+                {coverageDetails}
+                {sourceSection}
+                {(advancedAvailable || previousRewardedScan) && (
+                  <Section title="Advanced report">
+                    {previousRewardedScan && (
+                      <Alert status="accent">
+                        <Alert.Indicator />
+                        <Alert.Content>
+                          <Alert.Title>
+                            You unlocked an earlier scan of this site
+                          </Alert.Title>
+                          <Alert.Description>
+                            Its advanced report stays open for you.
+                          </Alert.Description>
+                          <a
+                            href={`/report/${host}?scan=${previousRewardedScan}`}
+                            className={buttonVariants({
+                              size: "sm",
+                              variant: "primary",
+                              className: "mt-2 no-underline sm:hidden",
+                            })}
+                          >
+                            Open earlier report
+                          </a>
+                        </Alert.Content>
+                        <a
+                          href={`/report/${host}?scan=${previousRewardedScan}`}
+                          className={buttonVariants({
+                            size: "sm",
+                            variant: "primary",
+                            className:
+                              "hidden shrink-0 no-underline sm:inline-flex",
+                          })}
+                        >
+                          Open earlier report
+                        </a>
+                      </Alert>
+                    )}
+                    {advancedAvailable && (
+                      <AdvancedPreview
+                        features={proFeatures}
+                        graph={
+                          <Flow
+                            host="Example site"
+                            illustrative
+                            recipients={[
+                              "First-party host",
+                              "Booking service",
+                              "Analytics service",
+                            ].map((label) => ({
+                              label,
+                              explanation: "Sample service",
+                              evidenceIds: [],
+                              declared: true,
+                            }))}
+                          />
+                        }
+                        reward={
+                          rewardTest ? (
+                            <RewardedAdTest {...rewardTest} />
+                          ) : undefined
+                        }
+                      />
+                    )}
+                  </Section>
+                )}
+              </>
+            )}
+          </div>
           {advanced && (
             <>
-              {contentPages && (
-                <ReportContentPages
-                  sample={contentPages}
-                  homepage={measuredDefaultVisit}
-                  homepageAccepted={homepageAcceptedVisit}
-                />
-              )}
-              {policyTopics.length > 0 && (
-                <Section title="Topics in the privacy policy">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {Object.entries(policyTopicLabels).map(([topic, label]) => {
-                      // One row per policy section; a long section can supply
-                      // several excerpts for the same topic.
-                      const sections = new Map<
-                        string,
-                        { id: string; count: number }
-                      >();
-                      for (const source of policyTopics)
-                        if (source.topic === topic) {
-                          const entry = sections.get(source.heading);
-                          if (entry) entry.count++;
-                          else
-                            sections.set(source.heading, {
-                              id: source.id,
-                              count: 1,
-                            });
-                        }
-                      if (!sections.size) return null;
-                      return (
-                        <Card
-                          key={topic}
-                          render={(props) => <section {...props} />}
-                          className="gap-0 p-2"
-                          aria-label={label}
-                        >
-                          <h3 className="m-0! px-2 pt-1.5 pb-1 text-xs font-semibold tracking-wide text-muted uppercase">
-                            {label}
-                          </h3>
-                          <ul className="m-0! list-none p-0!">
-                            {[...sections].map(([heading, { id, count }]) => (
-                              <li key={heading}>
-                                <a
-                                  className="group flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 text-sm text-foreground no-underline hover:bg-default/60 focus-visible:outline-2 focus-visible:outline-focus"
-                                  href={"#evidence-" + id}
-                                >
-                                  <span className="min-w-0 flex-1 group-hover:underline">
-                                    {heading}
-                                  </span>
-                                  {count > 1 && (
-                                    <Chip size="sm">{count} passages</Chip>
-                                  )}
-                                  <span
-                                    aria-hidden="true"
-                                    className="shrink-0 text-muted"
-                                  >
-                                    ›
-                                  </span>
-                                </a>
-                              </li>
-                            ))}
-                          </ul>
-                        </Card>
-                      );
-                    })}
-                  </div>
-                </Section>
-              )}
-              {hasChoiceVisit && (
-                <Section title="Consent comparison">
-                  {postChoiceComparison}
-                  <p className="text-sm text-muted">
-                    Outside domains can belong to the same company.
-                  </p>
-                  <ConsentTable
-                    label="Observed consent scenarios and end-of-visit measurements"
-                    rows={measuredChoices.map(([scenario, label]) => {
-                      const visit = browserVisits.find(
-                        (item) => item.scenario === scenario,
-                      );
-                      return {
-                        label,
-                        outside: visit?.outside,
-                        cookies: visit?.cookies,
-                        source: visit?.id,
-                      };
-                    })}
+              <ChapterHeading
+                title="Advanced report"
+                description="How the site tracks you in detail, with every visit we recorded."
+              />
+              <div className="grid min-w-0 gap-11 *:my-0! *:min-w-0">
+                <Section title="Where your data flows">
+                  <Flow
+                    key={report.id}
+                    host={host}
+                    favicon={siteFavicon}
+                    recipients={flowDestinations}
                   />
-                  {controls && (
-                    <p>
-                      {controls.confidence === "low"
-                        ? "The homepage markup includes a reject option."
-                        : "The scan identified a reject control."}
-                    </p>
-                  )}
                 </Section>
-              )}
-              {coverageDetails}
-              <Section title="Where your data flows">
-                <Flow
-                  key={report.id}
-                  host={host}
-                  favicon={siteFavicon}
-                  recipients={flowDestinations}
-                />
-              </Section>
-              {report.policyClaims?.length ? (
-                <Section title="What the privacy policy says">
-                  <ul>
-                    {report.policyClaims.map((claim) => (
-                      <li key={`${claim.source}-${claim.text}`}>
-                        <strong>
-                          {
-                            {
-                              recipient: "Recipient",
-                              purpose: "Purpose",
-                              data_category: "Data collected",
-                              retention: "How long data is kept",
-                            }[claim.category]
-                          }
-                        </strong>
-                        <p>{claim.text}</p>
-                        <ProviderDisclosure
-                          label={`Policy evidence · ${claim.confidence} confidence`}
-                        >
-                          <blockquote>{claim.quote}</blockquote>
-                          <a
-                            className="inline-link"
-                            href={`#evidence-${claim.source}`}
-                            data-citation-quote={claim.quote}
-                          >
-                            View source
-                          </a>
-                        </ProviderDisclosure>
-                      </li>
-                    ))}
-                  </ul>
-                </Section>
-              ) : null}
-              <Section title="Detected services and infrastructure">
-                {recipients.length ? (
-                  <ul className="space-y-2 [&_li]:border-b [&_li]:border-separator [&_li]:py-2 [&_li]:target:bg-accent/10 [&_summary]:cursor-pointer">
-                    {recipients.map((item) => (
-                      <li key={item.rule}>
-                        <strong>
-                          {item.rule === "necessary_processor"
-                            ? "Hosting provider"
-                            : "Advertising network"}
-                        </strong>
-                        <Severity severity={item.severity} />
-                        <p>{item.explanation}</p>
-                      </li>
-                    ))}
-                  </ul>
-                ) : !resourceEvidence &&
-                  !routingEvidence &&
-                  !flowDestinations.length ? (
-                  <p>No outside services detected.</p>
-                ) : null}
-                {flowDestinations.some(({ declared }) => declared) && (
-                  <ProviderDisclosure label="Services named in the privacy policy">
-                    <ul className="space-y-2 [&_li]:border-b [&_li]:border-separator [&_li]:py-2 [&_li]:target:bg-accent/10 [&_summary]:cursor-pointer">
-                      {flowDestinations
-                        .filter(({ declared }) => declared)
-                        .map((item) => (
-                          <li key={item.label}>
-                            <strong>{item.label}</strong>
-                            <SourceLinks
-                              item={{
-                                evidenceIds: item.evidenceIds.filter(
-                                  (id) =>
-                                    !item.visits?.some(
-                                      ({ evidenceId }) => evidenceId === id,
-                                    ),
-                                ),
-                              }}
-                            />
-                          </li>
+                <CookieBanner report={report} />
+                <FingerprintingFindings report={report} />
+                {(policyTopics.length > 0 ||
+                  (report.policyClaims?.length ?? 0) > 0) && (
+                  <PolicyTopics
+                    passages={policyTopics}
+                    claims={
+                      report.policyClaims?.map((claim) => ({
+                        topic: claimTopic[claim.category],
+                        text: claim.text,
+                        confidence: claim.confidence,
+                        quote: claim.quote,
+                      })) ?? []
+                    }
+                  />
+                )}
+                {contentPages && (
+                  <ReportContentPages
+                    sample={contentPages}
+                    homepage={measuredDefaultVisit}
+                    homepageAccepted={homepageAcceptedVisit}
+                    homepageRejected={homepageRejectedVisit}
+                  />
+                )}
+                {!score.practiceAssessment && !score.inventoryAssessment && (
+                  <Section title="Detailed findings">
+                    {findings.length ? (
+                      <Accordion
+                        allowsMultipleExpanded
+                        defaultExpandedKeys={disclosureIds}
+                        className="privacy-findings"
+                      >
+                        {findings.map((item, index) => (
+                          <Accordion.Item key={index} id={"finding-" + index}>
+                            <Accordion.Heading>
+                              <Accordion.Trigger className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 text-start">
+                                <span>{item.title}</span>
+                                <Severity severity={item.severity} />
+                                <Accordion.Indicator />
+                              </Accordion.Trigger>
+                            </Accordion.Heading>
+                            <Accordion.Panel>
+                              <Accordion.Body>
+                                <p>{item.explanation}</p>
+                                <p className="text-sm text-muted">
+                                  {item.confidence} confidence
+                                </p>
+                                <SourceLinks item={item} />
+                              </Accordion.Body>
+                            </Accordion.Panel>
+                          </Accordion.Item>
                         ))}
-                    </ul>
-                  </ProviderDisclosure>
+                      </Accordion>
+                    ) : (
+                      <p>No scored findings are available for this scan.</p>
+                    )}
+                  </Section>
                 )}
-                {attemptedDestinations.size > 0 && (
-                  <ProviderDisclosure
-                    label={`External domains observed in browser visits (${attemptedDestinations.size})`}
-                  >
-                    <p>A request alone doesn&apos;t show what data was sent.</p>
-                    <ul className="space-y-2 [&_li]:border-b [&_li]:border-separator [&_li]:py-2 [&_li]:target:bg-accent/10 [&_summary]:cursor-pointer">
-                      {[...attemptedDestinations]
-                        .sort(([a], [b]) => a.localeCompare(b))
-                        .map(([domain, visits]) => (
-                          <li key={domain}>
-                            <strong>{domain}</strong>
-                            <DestinationVisits visits={visits} />
-                          </li>
-                        ))}
-                    </ul>
-                  </ProviderDisclosure>
-                )}
-                {routingEvidence?.observation?.type === "dns_cname" && (
-                  <>
-                    <h3>DNS routing aliases</h3>
-                    <ul className="space-y-2 [&_li]:border-b [&_li]:border-separator [&_li]:py-2 [&_li]:target:bg-accent/10 [&_summary]:cursor-pointer">
-                      {routingEvidence.observation.targets.map((target) => (
-                        <li key={target}>{target}</li>
-                      ))}
-                    </ul>
-                    <a href={"#evidence-" + routingEvidence.id}>
-                      View DNS evidence
-                    </a>
-                  </>
-                )}
-                {resourceEvidence?.observation?.type ===
-                  "html_resource_hosts" && (
-                  <>
-                    <h3>Hosts referenced in homepage HTML</h3>
-                    <p>
-                      Scripts and embeds on the homepage load from these hosts.
-                    </p>
-                    <ul className="space-y-2 [&_li]:border-b [&_li]:border-separator [&_li]:py-2 [&_li]:target:bg-accent/10 [&_summary]:cursor-pointer">
-                      {resourceEvidence.observation.hosts.map((hostname) => (
-                        <li key={hostname}>{hostname}</li>
-                      ))}
-                    </ul>
-                    <a href={"#evidence-" + resourceEvidence.id}>
-                      View source evidence
-                    </a>
-                  </>
-                )}
-              </Section>
-              {!score.practiceAssessment && !score.inventoryAssessment && (
-                <Section title="Detailed findings">
-                  {findings.length ? (
-                    <Accordion
-                      allowsMultipleExpanded
-                      defaultExpandedKeys={disclosureIds}
-                      className="privacy-findings"
-                    >
-                      {findings.map((item, index) => (
-                        <Accordion.Item key={index} id={"finding-" + index}>
-                          <Accordion.Heading>
-                            <Accordion.Trigger className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 text-start">
-                              <span>{item.title}</span>
-                              <Severity severity={item.severity} />
-                              <Accordion.Indicator />
-                            </Accordion.Trigger>
-                          </Accordion.Heading>
-                          <Accordion.Panel>
-                            <Accordion.Body>
-                              <p>{item.explanation}</p>
-                              <p className="text-sm text-muted">
-                                {item.confidence} confidence
-                              </p>
-                              <SourceLinks item={item} />
-                            </Accordion.Body>
-                          </Accordion.Panel>
-                        </Accordion.Item>
-                      ))}
-                    </Accordion>
-                  ) : (
-                    <p>No scored findings are available for this scan.</p>
-                  )}
-                </Section>
-              )}
-              {policyDocuments.length > 0 && (
-                <PublicSources
-                  title="Sources"
-                  evidence={policyDocuments}
-                  privacyDocumentIds={privacyDocumentIds}
-                />
-              )}
-              <Section title="Evidence">
-                {technicalSources.length ? (
-                  <ul className="space-y-2 [&_li]:border-b [&_li]:border-separator [&_li]:py-2 [&_li]:target:bg-accent/10 [&_summary]:cursor-pointer">
-                    {technicalSources.map((source) => (
-                      <li key={source.id} id={"evidence-" + source.id}>
-                        <div>
-                          <h3>{technicalSourceTitle(source)}</h3>
-                          <p>{source.excerpt}</p>
-                          {source.observation?.type ===
-                            "browser_consent_counts" && (
-                            <p>
-                              {inspectionSummary(
-                                source.observation.requestInspection,
-                              )}
-                            </p>
-                          )}
-                          {source.observation?.type ===
-                            "browser_consent_counts" &&
-                            source.observation.afterChoice && (
-                              <p>
-                                Requests after the choice:{" "}
-                                {source.observation.afterChoice.requests}.
-                                {source.observation.afterChoice.externalDomains
-                                  .length > 0 && (
-                                  <>
-                                    {" "}
-                                    External destinations in that interval:{" "}
-                                    {source.observation.afterChoice.externalDomains.join(
-                                      ", ",
-                                    )}
-                                    .
-                                  </>
-                                )}
-                              </p>
-                            )}
-                          {source.observation?.type ===
-                            "browser_consent_counts" &&
-                            source.observation.externalDomains.length > 0 && (
-                              <>
-                                <p>External domains with attempted requests</p>
-                                <ul>
-                                  {source.observation.externalDomains.map(
-                                    (hostname) => (
-                                      <li key={hostname}>
-                                        {hostname}
-                                        {source.observation?.type ===
-                                          "browser_consent_counts" &&
-                                          source.observation.responseDomains?.includes(
-                                            hostname,
-                                          ) &&
-                                          " · HTTP response observed"}
-                                      </li>
-                                    ),
-                                  )}
-                                </ul>
-                              </>
-                            )}
-                          {source.observation?.type ===
-                            "response_cookie_attributes" && (
-                            <dl className="review-factors my-3 divide-y divide-separator [&>div]:grid [&>div]:grid-cols-[1fr_auto] [&>div]:items-baseline [&>div]:gap-3 [&>div]:py-2 [&_dd]:tabular-nums [&_[data-impact=positive]_dd]:text-success [&_[data-impact=negative]_dd]:text-warning">
-                              <div>
-                                <dt>Set-Cookie headers</dt>
-                                <dd>{source.observation.count}</dd>
-                              </div>
-                              <div>
-                                <dt>Secure</dt>
-                                <dd>{source.observation.secure}</dd>
-                              </div>
-                              <div>
-                                <dt>HttpOnly</dt>
-                                <dd>{source.observation.httpOnly}</dd>
-                              </div>
-                              <div>
-                                <dt>Recognized SameSite value</dt>
-                                <dd>{source.observation.sameSite}</dd>
-                              </div>
-                            </dl>
-                          )}
-                          <p className="text-sm text-muted">
-                            Retrieved {source.retrievedAt.slice(0, 10)} UTC
-                          </p>
-                        </div>
-                        {source.url && (
+                {history.length === 0 ? (
+                  <Section id="history" title="Scan history">
+                    {scanCount > 1 ? (
+                      <Alert status="accent">
+                        <Alert.Indicator />
+                        <Alert.Content>
+                          <Alert.Title>
+                            {host} has been scanned{" "}
+                            {scanCount >= 20 ? "20+" : scanCount} times
+                          </Alert.Title>
+                          <Alert.Description>
+                            Pro shows every scan, how the score changed over
+                            time and what changed between scans.
+                          </Alert.Description>
                           <a
-                            className="inline-link"
-                            href={source.url}
-                            rel="noreferrer"
+                            href={proPlansPath}
+                            className={buttonVariants({
+                              size: "sm",
+                              className: "mt-2 justify-self-start no-underline",
+                            })}
                           >
-                            Open source
+                            See Pro
                           </a>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
+                        </Alert.Content>
+                      </Alert>
+                    ) : (
+                      <p className="text-sm text-muted">
+                        This is the first scan of {host}. Later scans will show
+                        here.
+                      </p>
+                    )}
+                  </Section>
                 ) : (
-                  <p>No source material was retrieved.</p>
-                )}
-              </Section>
-              <Section id="history" title="Scan history">
-                <ScoreHistoryChart
-                  data={history
-                    .slice()
-                    .reverse()
-                    .map(({ date, rating }) => ({
-                      date,
-                      score:
-                        rating && sameScoringRules(rating, score)
-                          ? rating.score
-                          : null,
-                    }))}
-                />
-                {score.score !== null &&
-                  history.some(
-                    ({ rating }) =>
-                      rating &&
-                      rating.score !== null &&
-                      !sameScoringRules(rating, score),
-                  ) && (
-                    <p>
-                      Some scans used different scoring rules. A change in score
-                      across versions may reflect a change in methodology.
-                    </p>
-                  )}
-                {archived && (
-                  <p>
-                    <a className="inline-link" href={"/report/" + host}>
-                      View latest scan
-                    </a>
-                  </p>
-                )}
-                <HistoryComparison comparison={comparison} />
-                {documentChangeDetails}
-                {history.length ? (
-                  <Timeline density="compact" size="sm">
-                    {history.map((item, index) => {
-                      const prior = history
-                        .slice(index + 1)
-                        .find(({ rating }) => rating !== undefined)?.rating;
-                      const delta =
-                        item.rating?.score != null &&
-                        prior?.score != null &&
-                        sameScoringRules(item.rating, prior)
-                          ? item.rating.score - prior.score
-                          : null;
-                      return (
-                        <Timeline.Item
-                          key={item.id}
-                          status={item.id === report.id ? "current" : "default"}
+                  <Section id="history" title="Scan history">
+                    <ScoreHistoryChart
+                      data={history
+                        .slice()
+                        .reverse()
+                        .map(({ id, date, rating }) => ({
+                          id,
+                          date,
+                          score:
+                            rating && sameScoringRules(rating, score)
+                              ? rating.score
+                              : null,
+                        }))}
+                    />
+                    {score.score !== null &&
+                      history.some(
+                        ({ rating }) =>
+                          rating &&
+                          rating.score !== null &&
+                          !sameScoringRules(rating, score),
+                      ) && (
+                        <p>
+                          Some scans used different scoring rules. A change in
+                          score across versions may reflect a change in
+                          methodology.
+                        </p>
+                      )}
+                    {archived && (
+                      <p>
+                        <a
+                          className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                          href={"/report/" + host}
                         >
+                          View latest scan
+                        </a>
+                      </p>
+                    )}
+                    <HistoryComparison comparison={comparison} />
+                    {documentChangeDetails}
+                    {history.length ? (
+                      <Timeline
+                        axis="center"
+                        placement="end"
+                        density="compact"
+                        size="md"
+                        itemAlign="center"
+                      >
+                        {history.map((item, index) => {
+                          const prior = history
+                            .slice(index + 1)
+                            .find(({ rating }) => rating !== undefined)?.rating;
+                          const delta =
+                            item.rating?.score != null &&
+                            prior?.score != null &&
+                            sameScoringRules(item.rating, prior)
+                              ? item.rating.score - prior.score
+                              : null;
+                          const newest =
+                            history.findIndex((h) => h.rating) === index;
+                          const current = item.id === report.id;
+                          const locked =
+                            !current &&
+                            Boolean(item.rating) &&
+                            item.unlocked === false &&
+                            Boolean(historyUnlock);
+                          const row =
+                            "flex min-h-7 w-full min-w-0 items-center gap-3 rounded-lg px-2 py-0.5 text-start transition-colors";
+                          const body = (
+                            <>
+                              <time
+                                dateTime={item.date}
+                                className="whitespace-nowrap tabular-nums"
+                              >
+                                <LocalDate
+                                  value={item.date}
+                                  options={{
+                                    month: "short",
+                                    day: "numeric",
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  }}
+                                />
+                              </time>
+                              {item.state !== "completed" && (
+                                <span className="text-muted">
+                                  {jobStateLabel(item.state)}
+                                </span>
+                              )}
+                              {item.rating && (
+                                <HistoryScore
+                                  score={item.rating.score}
+                                  grade={item.rating.grade}
+                                />
+                              )}
+                              <span className="ms-auto inline-flex shrink-0 items-center text-muted [&_svg]:size-4">
+                                {current ? (
+                                  <>
+                                    <span
+                                      className="text-accent sm:hidden"
+                                      aria-label="Viewing"
+                                    >
+                                      <ReportIcon name="eye" />
+                                    </span>
+                                    <Chip
+                                      size="sm"
+                                      variant="soft"
+                                      color="accent"
+                                      className="max-sm:hidden"
+                                    >
+                                      <Chip.Label>Viewing</Chip.Label>
+                                    </Chip>
+                                  </>
+                                ) : !locked && item.rating ? (
+                                  <ReportIcon name="forward" />
+                                ) : null}
+                              </span>
+                            </>
+                          );
+                          return (
+                            <Timeline.Item
+                              key={item.id}
+                              status={
+                                current
+                                  ? "current"
+                                  : locked
+                                    ? "muted"
+                                    : "default"
+                              }
+                              align="center"
+                              className="grid-cols-[3.75rem_auto_minmax(0,1fr)]"
+                            >
+                              {/* The change, left of the line. */}
+                              <Timeline.Content
+                                side="start"
+                                className="items-end"
+                              >
+                                {item.rating?.score != null && (
+                                  <TrendChip
+                                    size="sm"
+                                    trend={
+                                      delta === null || delta === 0
+                                        ? "neutral"
+                                        : delta > 0
+                                          ? "up"
+                                          : "down"
+                                    }
+                                    aria-label={
+                                      delta === null
+                                        ? "No earlier score to compare"
+                                        : delta === 0
+                                          ? "Score unchanged"
+                                          : `Score ${delta > 0 ? "up" : "down"} ${Math.abs(delta)} points`
+                                    }
+                                    className="tabular-nums"
+                                  >
+                                    {delta === null
+                                      ? "–"
+                                      : delta === 0
+                                        ? "±0"
+                                        : (delta > 0 ? "+" : "−") +
+                                          Math.abs(delta)}
+                                  </TrendChip>
+                                )}
+                              </Timeline.Content>
+                              <Timeline.Marker
+                                aria-label={locked ? "Locked scan" : undefined}
+                                aria-hidden={locked ? undefined : true}
+                                className="[&_svg]:size-3.5"
+                              >
+                                {locked && <ReportIcon name="lock" />}
+                              </Timeline.Marker>
+                              {/* The scan: opens its report, or offers to unlock it. */}
+                              <Timeline.Content
+                                side="end"
+                                className="w-full justify-self-stretch"
+                              >
+                                {current || !item.rating ? (
+                                  <div className={row}>{body}</div>
+                                ) : locked && historyUnlock ? (
+                                  <PastScanUnlock
+                                    host={host}
+                                    scanId={item.id}
+                                    date={item.date.slice(0, 10)}
+                                    signedIn={historyUnlock.signedIn}
+                                    balance={historyUnlock.balance}
+                                    latest={newest}
+                                    cost={
+                                      newest
+                                        ? historyUnlock.latestCost
+                                        : historyUnlock.pastCost
+                                    }
+                                    className={
+                                      row +
+                                      " cursor-pointer hover:bg-default/60"
+                                    }
+                                  >
+                                    {body}
+                                  </PastScanUnlock>
+                                ) : (
+                                  <a
+                                    href={"?scan=" + item.id}
+                                    className={row + " hover:bg-default/60"}
+                                  >
+                                    {body}
+                                  </a>
+                                )}
+                              </Timeline.Content>
+                            </Timeline.Item>
+                          );
+                        })}
+                      </Timeline>
+                    ) : (
+                      <Timeline density="compact" size="sm">
+                        <Timeline.Item status="current">
                           <Timeline.Rail>
                             <Timeline.Marker aria-hidden="true" />
-                            <Timeline.Connector />
                           </Timeline.Rail>
-                          <Timeline.Content>
-                            <time dateTime={item.date}>
-                              {item.date.slice(0, 10)}
+                          <Timeline.Content className="block">
+                            <time dateTime={report.completedAt}>
+                              {report.completedAt.slice(0, 10)}
                             </time>{" "}
-                            · {jobStateLabel(item.state)}
-                            {item.rating && (
+                            · Scan completed
+                            {score.score !== null && (
                               <>
                                 {" "}
-                                <Chip size="sm" variant="soft">
-                                  <Chip.Label>
-                                    {item.rating.score === null
-                                      ? item.rating.grade
-                                      : `${item.rating.score}/100 · ${item.rating.grade}`}
-                                  </Chip.Label>
-                                </Chip>
-                                {delta !== null && (
-                                  <span className="text-sm text-muted">
-                                    {" "}
-                                    · {delta > 0 ? "+" : ""}
-                                    {delta} points
-                                  </span>
-                                )}
-                              </>
-                            )}
-                            {item.rating && item.id !== report.id && (
-                              <>
-                                {" "}
-                                ·{" "}
-                                <a
-                                  className="inline-link"
-                                  href={"?scan=" + item.id}
-                                >
-                                  View scan
-                                </a>
+                                <HistoryScore
+                                  score={score.score}
+                                  grade={score.grade}
+                                />
                               </>
                             )}
                           </Timeline.Content>
                         </Timeline.Item>
-                      );
-                    })}
-                  </Timeline>
-                ) : (
-                  <p>{report.completedAt.slice(0, 10)} · Scan completed</p>
+                      </Timeline>
+                    )}
+                  </Section>
                 )}
-              </Section>
+              </div>
+              <ChapterHeading
+                title="Evidence"
+                description="What the scanner recorded. Every number above links here."
+              />
+              <div className="grid min-w-0 gap-11 *:my-0! *:min-w-0">
+                {coverageDetails}
+                {policyDocuments.length > 0 && (
+                  <PublicSources
+                    title="Privacy documents"
+                    evidence={policyDocuments}
+                    privacyDocumentIds={privacyDocumentIds}
+                  />
+                )}
+                <Section title="Recorded evidence">
+                  <EvidenceSection sources={technicalSources} />
+                </Section>
+              </div>
             </>
           )}
         </>

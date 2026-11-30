@@ -70,7 +70,9 @@ export function ProviderDisclosure({
         </Disclosure.Trigger>
       </Disclosure.Heading>
       <Disclosure.Content>
-        <Disclosure.Body>{children}</Disclosure.Body>
+        <Disclosure.Body className="grid gap-2 pb-3">
+          {children}
+        </Disclosure.Body>
       </Disclosure.Content>
     </Disclosure>
   );

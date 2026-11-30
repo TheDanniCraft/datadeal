@@ -1,6 +1,6 @@
 "use client";
 
-import { Accordion, Alert, Chip, Link } from "@heroui/react";
+import { Alert, Card, Chip, Link, Popover } from "@heroui/react";
 import {
   fingerprintTechniqueLabel,
   fingerprintVendorLabel,
@@ -38,53 +38,84 @@ function SourceLink({ label, href }: { label: string; href: string }) {
   );
 }
 
-function VisitDetails({ visit }: { visit: FingerprintingVisit }) {
-  if (!fingerprintingObserved(visit))
-    return (
-      <p className="my-0! text-sm text-muted">
-        No typical fingerprinting pattern and no fingerprinting service were
-        seen in this visit.
-      </p>
-    );
+/** Visits with the same techniques and services, shown once. */
+function sameVisits(visits: FingerprintingVisit[]) {
+  const groups = new Map<string, FingerprintingVisit[]>();
+  for (const visit of visits) {
+    const key = JSON.stringify([
+      visit.techniques.map((t) => t.technique),
+      visit.vendors.map((v) => v.vendor),
+    ]);
+    groups.set(key, [...(groups.get(key) ?? []), visit]);
+  }
+  return [...groups.values()];
+}
+
+/** A technique tile; pressing it explains what the technique does. */
+function Technique({
+  row,
+  visit,
+}: {
+  row: FingerprintingVisit["techniques"][number];
+  visit: FingerprintingVisit;
+}) {
+  const guide = fingerprintTechniqueGuide[row.technique];
+  const strong = strongFingerprintTechniques.has(row.technique);
   return (
-    <div className="grid gap-3 text-sm">
+    <Popover>
+      <Popover.Trigger
+        aria-label={`${fingerprintTechniqueLabel[row.technique]}: what it does`}
+        className={
+          "flex w-full min-w-0 cursor-pointer items-baseline justify-between gap-2 rounded-lg px-2.5 py-1.5 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-focus " +
+          (strong
+            ? "bg-warning/12 hover:bg-warning/20"
+            : "bg-default/50 hover:bg-default")
+        }
+      >
+        <span className="min-w-0 truncate">
+          {fingerprintTechniqueLabel[row.technique]}
+        </span>
+        <span className="shrink-0 text-xs text-muted tabular-nums">
+          {row.calls}×
+        </span>
+      </Popover.Trigger>
+      <Popover.Content className="max-w-80">
+        <Popover.Dialog className="grid gap-2">
+          <Popover.Arrow />
+          <Popover.Heading className="text-sm font-semibold">
+            {fingerprintTechniqueLabel[row.technique]}
+          </Popover.Heading>
+          <p className="text-sm">{guide.explanation}</p>
+          <p className="text-xs text-muted wrap-anywhere">
+            {row.calls} {row.calls === 1 ? "call" : "calls"},{" "}
+            {timing(visit, row.firstSeen)}
+            {row.scripts.length > 0 &&
+              " · by " + row.scripts.map(scriptName).join(", ")}
+          </p>
+          <SourceLink {...guide.source} />
+        </Popover.Dialog>
+      </Popover.Content>
+    </Popover>
+  );
+}
+
+function VisitDetails({ visits }: { visits: FingerprintingVisit[] }) {
+  const [visit] = visits;
+  const when = new Intl.ListFormat("en").format(
+    visits.map((v) => scenarioLabel[v.scenario].toLowerCase()),
+  );
+  if (!fingerprintingObserved(visit))
+    return <p className="text-sm text-muted">Nothing seen {when}.</p>;
+  return (
+    <div className="grid min-w-0 gap-3 text-sm">
+      <p className="text-xs text-muted">
+        Seen {when}. Press a technique to see how it works.
+      </p>
       {visit.techniques.length > 0 && (
-        <ul className="m-0! grid list-none gap-2 p-0!">
+        <ul className="grid list-none grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-1.5 p-0">
           {visit.techniques.map((row) => (
-            <li key={row.technique} className="grid gap-1">
-              <span className="flex flex-wrap items-center gap-2">
-                <Chip
-                  size="sm"
-                  variant="soft"
-                  color={
-                    strongFingerprintTechniques.has(row.technique)
-                      ? "warning"
-                      : "default"
-                  }
-                >
-                  <Chip.Label>
-                    {fingerprintTechniqueLabel[row.technique]}
-                  </Chip.Label>
-                </Chip>
-                <span className="text-xs text-muted">
-                  {timing(visit, row.firstSeen)} · {row.calls}{" "}
-                  {row.calls === 1 ? "call" : "calls"}
-                </span>
-              </span>
-              <span className="text-xs">
-                {fingerprintTechniqueGuide[row.technique].explanation}{" "}
-                <SourceLink
-                  {...fingerprintTechniqueGuide[row.technique].source}
-                />
-              </span>
-              <span className="text-xs text-muted wrap-anywhere">
-                {row.scripts.length
-                  ? "By " + row.scripts.map(scriptName).join(", ")
-                  : "By code without a script address"}
-                {row.scripts.length > 0 &&
-                  row.unattributed &&
-                  " and code without a script address"}
-              </span>
+            <li key={row.technique} className="min-w-0">
+              <Technique row={row} visit={visit} />
             </li>
           ))}
         </ul>
@@ -98,21 +129,13 @@ function VisitDetails({ visit }: { visit: FingerprintingVisit }) {
             {visit.vendors.map((row) => (
               <Chip key={row.vendor} size="sm" variant="soft">
                 <Chip.Label>
-                  {fingerprintVendorLabel[row.vendor]} ({row.domain},{" "}
-                  {timing(visit, row.firstSeen)})
+                  {fingerprintVendorLabel[row.vendor]} · {row.domain}
                 </Chip.Label>
               </Chip>
             ))}
           </span>
         </div>
       )}
-      <a
-        className="inline-link justify-self-start text-xs"
-        href={"#evidence-" + visit.evidenceId}
-        aria-haspopup="dialog"
-      >
-        Visit evidence
-      </a>
     </div>
   );
 }
@@ -131,12 +154,12 @@ export function FingerprintingFindings({
   const headline = fingerprintingHeadline(visits);
   return (
     <section className="mt-8 grid gap-3" aria-labelledby="fingerprinting-title">
-      <h2 id="fingerprinting-title" className="m-0! text-xl! font-semibold!">
+      <h2 id="fingerprinting-title" className="text-xl font-semibold">
         Browser fingerprinting
       </h2>
       {headline ? (
-        <Alert status="warning">
-          <Alert.Indicator />
+        <Alert status="warning" className="items-start">
+          <Alert.Indicator className="mt-0.5" />
           <Alert.Content>
             <Alert.Title>{headline}</Alert.Title>
             <Alert.Description>
@@ -147,8 +170,8 @@ export function FingerprintingFindings({
           </Alert.Content>
         </Alert>
       ) : (
-        <Alert status="success">
-          <Alert.Indicator />
+        <Alert status="success" className="items-start">
+          <Alert.Indicator className="mt-0.5" />
           <Alert.Content>
             <Alert.Title>No fingerprinting observed</Alert.Title>
             <Alert.Description>
@@ -159,39 +182,11 @@ export function FingerprintingFindings({
         </Alert>
       )}
       {headline && (
-        <Accordion className="w-full" variant="surface">
-          {visits.map((visit) => (
-            <Accordion.Item key={visit.evidenceId} id={visit.evidenceId}>
-              <Accordion.Heading>
-                <Accordion.Trigger className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-left sm:px-5">
-                  <span className="grid min-w-0 gap-0.5">
-                    <span className="font-medium">
-                      {scenarioLabel[visit.scenario]}
-                    </span>
-                    <span className="text-xs text-muted">
-                      {fingerprintingObserved(visit)
-                        ? [
-                            visit.techniques.length &&
-                              `${visit.techniques.length} ${visit.techniques.length === 1 ? "technique" : "techniques"}`,
-                            visit.vendors.length &&
-                              `${visit.vendors.length} ${visit.vendors.length === 1 ? "service" : "services"}`,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")
-                        : "Nothing observed"}
-                    </span>
-                  </span>
-                  <Accordion.Indicator className="shrink-0" />
-                </Accordion.Trigger>
-              </Accordion.Heading>
-              <Accordion.Panel>
-                <Accordion.Body className="px-4 sm:px-5">
-                  <VisitDetails visit={visit} />
-                </Accordion.Body>
-              </Accordion.Panel>
-            </Accordion.Item>
+        <Card className="grid gap-5 p-4 sm:p-5">
+          {sameVisits(visits).map((group) => (
+            <VisitDetails key={group[0].evidenceId} visits={group} />
           ))}
-        </Accordion>
+        </Card>
       )}
     </section>
   );

@@ -51,7 +51,7 @@ function Score({ rating }: { rating?: Rated }) {
   return (
     <Chip
       data-rating={rating.grade.toLowerCase()}
-      className="rounded-lg bg-[color-mix(in_oklab,var(--rating,var(--muted))_12%,var(--surface))]! text-[var(--rating,var(--muted))]!"
+      className="rounded-lg bg-[color-mix(in_oklab,var(--rating,var(--muted))_12%,var(--surface))] text-[var(--rating,var(--muted))]"
       aria-label={`${rating.score} out of 100, ${rating.grade}`}
     >
       <Chip.Label

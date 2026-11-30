@@ -23,13 +23,28 @@ import { requestFieldCollector } from "./request-fields";
 import {
   acceptAllName,
   acceptName,
+  consentControlInFrame,
+  consentPatterns,
   consentSettleMs,
+  knownConsentControls,
   otherConsentControl,
   rejectName,
   shortAcceptAllName,
   shortRejectName,
 } from "@datadeal/collector/consent";
 import { fingerprintCollector } from "@datadeal/collector/fingerprinting";
+import type { ConsentBanner as ConsentBannerRecord } from "@datadeal/contracts";
+import {
+  bannerRecord,
+  captureBanner,
+  certainReject,
+  changeLater,
+  recordedConsent,
+  walkToReject,
+  type BannerCapture,
+  type RejectWalk,
+} from "./banner-walk";
+import { inPage } from "./in-page";
 import type { BrowserFingerprinting } from "@datadeal/contracts";
 import { probeFingerprinting, readFingerprinting } from "./fingerprinting";
 import {
@@ -107,7 +122,12 @@ async function isMeasuredDocument(
   );
 }
 
-async function findConsentControl(page: Page, name: RegExp, shortName: RegExp) {
+async function findConsentControl(
+  page: Page,
+  name: RegExp,
+  shortName: RegExp,
+  known: string,
+) {
   const deadline = performance.now() + 4000;
   let ambiguous = false;
   do {
@@ -145,7 +165,7 @@ async function findConsentControl(page: Page, name: RegExp, shortName: RegExp) {
             })
             .filter({
               has: frame.getByRole("button", {
-                name: /^(?:accept|allow|alle|alles)\b/i,
+                name: /^(?:accept|allow|agree|ok|alle|alles|akzeptieren|zustimmen|einwilligen|einverstanden)\b/i,
               }),
             })
             .filter({
@@ -157,6 +177,7 @@ async function findConsentControl(page: Page, name: RegExp, shortName: RegExp) {
             .getByRole("button", { name: shortName });
           const control = frame
             .getByRole("button", { name })
+            .or(frame.locator(known))
             .or(shortControl)
             .or(plainPanel)
             .filter({ visible: true });
@@ -177,6 +198,97 @@ async function findConsentControl(page: Page, name: RegExp, shortName: RegExp) {
   return ambiguous
     ? ("inconclusive" as const)
     : ("control_unavailable" as const);
+}
+
+/**
+ * A consent banner as a visitor sees it: a visible dialog or pinned panel
+ * that talks about cookies or consent and has buttons. Recorded so a missed
+ * banner can be investigated.
+ */
+export type ConsentBanner = {
+  frameUrl: string;
+  text: string;
+  buttons: string[];
+};
+
+/** The banner hint for scan-problem reports (runs in the page). */
+function bannerHintInFrame(): { text: string; buttons: string[] } | undefined {
+  const consentText =
+    /\b(?:cookies?|consent|tracking|einwilligung|datenschutz|privacy|zustimm)/i;
+  const visible = (element: Element) => {
+    const box = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    return (
+      box.width > 0 &&
+      box.height > 0 &&
+      style.visibility !== "hidden" &&
+      style.display !== "none"
+    );
+  };
+  const label = (element: Element) =>
+    (
+      element.getAttribute("aria-label") ||
+      (element as HTMLElement).innerText ||
+      ""
+    )
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 60);
+  const panels = Array.from(document.querySelectorAll("body *")).filter(
+    (element) => {
+      const role = element.getAttribute("role");
+      const position = getComputedStyle(element).position;
+      return (
+        (element.tagName === "DIALOG" ||
+          role === "dialog" ||
+          role === "alertdialog" ||
+          position === "fixed" ||
+          position === "sticky") &&
+        visible(element)
+      );
+    },
+  );
+  for (const panel of panels) {
+    const text = ((panel as HTMLElement).innerText ?? "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!text || text.length > 4000 || !consentText.test(text)) continue;
+    const buttons = Array.from(
+      panel.querySelectorAll(
+        'button, [role="button"], a, input[type="button"], input[type="submit"]',
+      ),
+    )
+      .filter(visible)
+      .map(label)
+      .filter(Boolean);
+    if (buttons.length)
+      return { text: text.slice(0, 400), buttons: buttons.slice(0, 12) };
+  }
+  return undefined;
+}
+
+async function consentBanner(page: Page): Promise<ConsentBanner | undefined> {
+  for (const frame of page.frames()) {
+    const found = await inPage(frame, bannerHintInFrame).catch(() => undefined);
+    if (found) return { frameUrl: frame.url(), ...found };
+  }
+  return undefined;
+}
+
+/**
+ * "Pay or accept": no reject button, but a subscription offered in the
+ * consent banner as the alternative to accepting.
+ */
+async function offersSubscription(page: Page) {
+  const counts = await Promise.all(
+    page.frames().map((frame) =>
+      inPage(frame, consentControlInFrame, {
+        ...consentPatterns("rejected"),
+        mode: "subscription" as const,
+      }).catch(() => 0),
+    ),
+  );
+  return counts.some((count) => count > 0);
 }
 
 export async function observeConsent(browser: Browser, homepage: URL) {
@@ -262,6 +374,11 @@ export async function observeConsentWithCoverage(
     };
     externalDomains: string[];
     responseDomains: string[];
+    domainActivity: {
+      domain: string;
+      requests: number;
+      beforeChoice: number;
+    }[];
     network: ReturnType<ReturnType<typeof requestFieldCollector>["results"]>;
     requestInspection: {
       examined: number;
@@ -276,6 +393,17 @@ export async function observeConsentWithCoverage(
     fingerprinting: BrowserFingerprinting;
   }> = [];
   const coverage = { ...untestedConsentCoverage };
+  let banner: ConsentBanner | undefined;
+  // The full banner analysis runs on the homepage only.
+  const analyseBanner = !sampleOnSite;
+  let capture: BannerCapture | undefined;
+  let walk: Pick<RejectWalk, "path" | "steps" | "toggles"> = {
+    path: "unknown",
+    steps: [],
+  };
+  let rejectHonoured: boolean | undefined;
+  let rejectCertain = false;
+  let revisit: ConsentBannerRecord["changeLater"] = "unknown";
 
   for (const [scenario, choice, shortName] of scenarios) {
     if (!browser.isConnected()) break;
@@ -310,6 +438,10 @@ export async function observeConsentWithCoverage(
       const externalDomains = new Set<string>();
       const responseDomains = new Set<string>();
       const afterChoiceDomains = new Set<string>();
+      const activity = new Map<
+        string,
+        { requests: number; beforeChoice: number }
+      >();
       const network = requestFieldCollector(homepage, matcher);
       const fingerprint = fingerprintCollector(homepage);
       context.on("request", (request) => {
@@ -326,6 +458,15 @@ export async function observeConsentWithCoverage(
           target.domain !== homeDomain
         ) {
           if (externalDomains.size < 20) externalDomains.add(target.domain);
+          if (externalDomains.has(target.domain)) {
+            const counts = activity.get(target.domain) ?? {
+              requests: 0,
+              beforeChoice: 0,
+            };
+            counts.requests++;
+            if (choiceStart === undefined) counts.beforeChoice++;
+            activity.set(target.domain, counts);
+          }
           if (choiceStart !== undefined && afterChoiceDomains.size < 20)
             afterChoiceDomains.add(target.domain);
         }
@@ -354,9 +495,63 @@ export async function observeConsentWithCoverage(
         continue;
 
       if (choice) {
-        const candidate = await findConsentControl(page, choice, shortName);
+        const find = () =>
+          findConsentControl(
+            page,
+            choice,
+            shortName,
+            knownConsentControls[scenario],
+          );
+        let candidate = await find();
+        if (scenario === "rejected" && analyseBanner) {
+          if (typeof candidate !== "string") {
+            walk = {
+              path: "first_layer",
+              steps: [
+                (await candidate.control.innerText().catch(() => ""))
+                  .trim()
+                  .slice(0, 80) || "Reject all",
+              ],
+            };
+            rejectCertain = await certainReject(candidate.control);
+          } else if (candidate === "control_unavailable") {
+            if (await offersSubscription(page)) {
+              walk = { path: "subscription", steps: [] };
+              coverage[scenario] = "subscription_required";
+              continue;
+            }
+            // Not on the first layer: look one layer deeper.
+            const walked = await walkToReject(page, find);
+            walk = walked;
+            // A notice with only OK or close: nothing to refuse with.
+            if (
+              walked.path === "unknown" &&
+              capture &&
+              !capture.controls.some((c) =>
+                [
+                  "reject_all",
+                  "settings",
+                  "subscribe",
+                  "save_choices",
+                ].includes(c.role),
+              )
+            )
+              walk = { path: "no_choice", steps: [] };
+            if (walked.target) {
+              candidate = { ...walked.target, count: 1 };
+              rejectCertain =
+                walked.path === "second_layer" &&
+                (await certainReject(walked.target.control));
+            }
+          }
+        }
         if (typeof candidate === "string") {
-          coverage[scenario] = candidate;
+          coverage[scenario] =
+            scenario === "rejected" &&
+            candidate === "control_unavailable" &&
+            (await offersSubscription(page))
+              ? "subscription_required"
+              : candidate;
           continue;
         }
         const { control, frame } = candidate;
@@ -367,7 +562,8 @@ export async function observeConsentWithCoverage(
               .and(
                 frame
                   .getByRole("button", { name: acceptAllName })
-                  .or(frame.getByRole("button", { name: shortAcceptAllName })),
+                  .or(frame.getByRole("button", { name: shortAcceptAllName }))
+                  .or(frame.locator(knownConsentControls.accepted)),
               )
               .count()) === 1;
         }
@@ -381,13 +577,16 @@ export async function observeConsentWithCoverage(
         fingerprint.beforeChoice(await readFingerprinting(page));
         choiceStart = requests;
         await control.click({ timeout: 2000 });
+        // Some banners (OneTrust) fade out over a second or more.
         await control
-          .waitFor({ state: "hidden", timeout: 1000 })
+          .waitFor({ state: "hidden", timeout: 5000 })
           .catch((error: unknown) => {
             if (!frame.isDetached()) throw error;
           });
         if (new URL(page.url()).origin !== homepage.origin) continue;
       } else {
+        banner ??= await consentBanner(page);
+        if (analyseBanner) capture ??= await captureBanner(page);
         beforeChoice = await storageSnapshot(
           context,
           page,
@@ -413,6 +612,18 @@ export async function observeConsentWithCoverage(
         sampledAt.pathname !== landed.pathname
       )
         continue;
+      if (analyseBanner && scenario === "rejected") {
+        // What did the site record after "Reject all"?
+        const recorded = await recordedConsent(page);
+        if (recorded) {
+          const consented = recorded.purposes > 0;
+          if (rejectCertain) rejectHonoured = !consented;
+          // Not sure we pressed reject: the visit can't count as one.
+          else if (consented) continue;
+        }
+      }
+      if (analyseBanner && scenario === "accepted")
+        revisit = await changeLater(page);
       const cookies = end.cookies.total;
       const storage = end.web
         ? {
@@ -437,6 +648,9 @@ export async function observeConsentWithCoverage(
         },
         externalDomains: [...externalDomains].sort(),
         responseDomains: [...responseDomains].sort(),
+        domainActivity: [...activity]
+          .map(([domain, counts]) => ({ domain, ...counts }))
+          .sort((a, b) => a.domain.localeCompare(b.domain)),
         network: network.results(),
         requestInspection: network.inspection(),
         afterChoice:
@@ -458,7 +672,17 @@ export async function observeConsentWithCoverage(
     }
   }
 
-  return { observations, coverage };
+  return {
+    observations,
+    coverage,
+    banner,
+    ...(capture && {
+      consentBanner: bannerRecord(capture, walk, {
+        rejectHonoured,
+        changeLater: revisit,
+      }),
+    }),
+  };
 }
 
 export async function measureContentPages(

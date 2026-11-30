@@ -30,12 +30,15 @@ export default async function Home() {
         <section className="mb-16 grid gap-4" id="recent-reports">
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
             <div className="grid gap-1">
-              <h2 className="m-0 text-2xl font-semibold">Recent reports</h2>
-              <p className="m-0 text-sm text-muted">
+              <h2 className="text-2xl font-semibold">Recent reports</h2>
+              <p className="text-sm text-muted">
                 Sites people checked lately. Open any report for free.
               </p>
             </div>
-            <Link className="inline-link text-sm" href="/reports">
+            <Link
+              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
+              href="/reports"
+            >
               See all reports
             </Link>
           </div>

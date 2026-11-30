@@ -3,6 +3,8 @@ export const guaranteedPoints = 50;
 // A flight is worth about 125 points on average (collect near 250, keep it
 // half the time), so one flight buys a bit less than one report.
 export const defaultReportPointCost = 150;
+/** An older scan of a site, from its history: half the latest scan's price. */
+export const pastReportPointCost = 75;
 export const defaultRefreshPointCost = 150;
 /** Moves a waiting scan to the front of the queue: 1.5x a normal action. */
 export const queueBoostCost = 225;

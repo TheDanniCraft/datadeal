@@ -22,6 +22,7 @@
     "./storage-inventory": "./storage-inventory.ts",
     "./browser-scan": "./browser-scan.ts",
     "./fingerprinting": "./fingerprinting.ts",
+    "./consent-banner": "./consent-banner.ts",
     "./watch-schedule": "./watch-schedule.ts"
   },
   "private": true,

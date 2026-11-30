@@ -1,6 +1,16 @@
 "use client";
 
-import { Button, Chip, Form, Input, Label, Alert } from "@heroui/react";
+import {
+  Alert,
+  Button,
+  Chip,
+  Description,
+  Form,
+  Input,
+  Label,
+  Radio,
+  RadioGroup,
+} from "@heroui/react";
 import type { ApiTokenRecord } from "@datadeal/database";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -62,13 +72,12 @@ export function ApiTokens({
     >
       <AccountCard>
         <Form
-          className="flex flex-wrap items-end gap-3 p-4"
+          className="grid gap-4 p-4"
           onSubmit={(event) => {
             event.preventDefault();
             const form = new FormData(event.currentTarget);
-            const submitter = (event.nativeEvent as SubmitEvent).submitter;
             const scope =
-              submitter?.getAttribute("value") === "scans:request"
+              form.get("scope") === "scans:request"
                 ? "scans:request"
                 : "reports:read";
             void update("POST", {
@@ -88,21 +97,41 @@ export function ApiTokens({
               required
             />
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" isDisabled={busy}>
-              Create token
-            </Button>
-            {scansEnabled && (
-              <Button
-                type="submit"
-                value="scans:request"
-                variant="secondary"
-                isDisabled={busy}
-              >
-                Create scan token
-              </Button>
-            )}
-          </div>
+          {scansEnabled && (
+            <RadioGroup
+              name="scope"
+              defaultValue="reports:read"
+              orientation="horizontal"
+              variant="secondary"
+            >
+              <Label>Access</Label>
+              <Radio value="reports:read">
+                <Radio.Content>
+                  <Radio.Control>
+                    <Radio.Indicator />
+                  </Radio.Control>
+                  Read reports
+                </Radio.Content>
+                <Description>Fetch published reports</Description>
+              </Radio>
+              <Radio value="scans:request">
+                <Radio.Content>
+                  <Radio.Control>
+                    <Radio.Indicator />
+                  </Radio.Control>
+                  Request scans
+                </Radio.Content>
+                <Description>Queue scans and check their status</Description>
+              </Radio>
+            </RadioGroup>
+          )}
+          <Button
+            type="submit"
+            isDisabled={busy}
+            className="justify-self-start"
+          >
+            Create token
+          </Button>
         </Form>
         {notice && (
           <div className="px-4 py-3">

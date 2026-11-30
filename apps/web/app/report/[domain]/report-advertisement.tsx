@@ -55,7 +55,7 @@ function FundingNotice() {
             <Alert.Title
               id={title}
               render={(props) => <h2 {...props} />}
-              className="m-0! text-base! font-semibold!"
+              className="m-0 text-base font-semibold"
             >
               Help fund the next scan
             </Alert.Title>
@@ -66,12 +66,15 @@ function FundingNotice() {
             </Alert.Description>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <Link
-                className="inline-link"
+                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
                 href="/advertising-disclosure#browser-privacy"
               >
                 Ad settings
               </Link>
-              <Link className="inline-link" href="/pricing">
+              <Link
+                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                href="/pricing"
+              >
                 Ad-free Pro
               </Link>
               <Button size="sm" variant="secondary" onPress={dismiss}>
@@ -114,9 +117,15 @@ function AdFrame({
       </aside>
     );
   return (
-    <aside className="my-6" aria-label="Advertisement">
-      <small className="text-sm text-muted">Advertisement</small>
-      <div className="mt-1 flex justify-center">{children}</div>
+    // Small units (e.g. 320×50) sit centred under their label.
+    <aside
+      className="my-6 grid justify-items-center"
+      aria-label="Advertisement"
+    >
+      <small className="text-xs text-muted">Advertisement</small>
+      <div className="mt-1 flex w-full justify-center [&_div]:mx-auto [&_iframe]:mx-auto [&_ins]:mx-auto">
+        {children}
+      </div>
     </aside>
   );
 }

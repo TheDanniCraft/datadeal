@@ -1,23 +1,22 @@
 import { createHash, randomBytes } from "node:crypto";
 import { siteConfig } from "@datadeal/config";
-import {
-  defaultRefreshPointCost,
-  defaultReportPointCost,
-} from "@datadeal/contracts/paper-plane";
+import { defaultReportPointCost } from "@datadeal/contracts/paper-plane";
 import { pointsEnabled } from "./local-reward";
 
 export const developerApiPreview = siteConfig().developerApiPreview;
 
 /**
- * API requests are paid in points: a saved report read costs the same as a
- * report unlock, a new scan the same as a rescan. Null while points are off.
+ * Developer API prices in points; null while points are off. A full report
+ * costs the same as unlocking it on the site. A live request runs a fresh scan,
+ * or, when the site was scanned within the hour, returns that scan for less.
  */
-export const developerReportReadCost = pointsEnabled()
-  ? defaultReportPointCost
-  : null;
-export const developerScanCost = pointsEnabled()
-  ? defaultRefreshPointCost
-  : null;
+const priced = (points: number) => (pointsEnabled() ? points : null);
+export const developerBasicReportCost = priced(10);
+export const developerFullReportCost = priced(defaultReportPointCost);
+export const developerLiveScanCost = priced(250);
+export const developerLiveCachedCost = priced(50);
+/** How recent a scan must be for a live request to reuse it. */
+export const developerLiveCacheSeconds = 3600;
 
 export function hashDeveloperToken(secret: string) {
   return createHash("sha256").update(secret).digest("hex");

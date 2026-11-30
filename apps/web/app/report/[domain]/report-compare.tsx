@@ -108,12 +108,13 @@ export function ReportCompare({ host }: { host: string }) {
   return (
     <Modal isOpen={open} onOpenChange={changeOpen}>
       <Button
+        isIconOnly
         size="sm"
         variant="ghost"
-        className="gap-1.5 [&_svg]:size-4"
+        className="[&_svg]:size-4"
         aria-label={"Compare " + host + " with another website"}
       >
-        <ReportIcon name="compare" /> Compare
+        <ReportIcon name="compare" />
       </Button>
       <Modal.Backdrop>
         <Modal.Container size="lg">
@@ -198,7 +199,7 @@ export function ReportCompare({ host }: { host: string }) {
                         data-rating={r.grade?.toLowerCase()}
                       >
                         <Separator className="mb-4" />
-                        <h3>{r.host}</h3>
+                        <h3 className="text-base font-semibold">{r.host}</h3>
                         <div className="flex flex-wrap items-baseline gap-1 text-[var(--rating,var(--foreground))] [&_strong]:text-3xl [&_span]:basis-full [&_span]:font-semibold sm:[&_span]:basis-auto">
                           <strong>{r.score ?? "—"}</strong>
                           {r.score !== null && <small>/100</small>}
@@ -230,7 +231,7 @@ export function ReportCompare({ host }: { host: string }) {
                             {r.visitorClaim.evidenceIds.map((id, i) => (
                               <Link
                                 key={id}
-                                className="inline-link me-1"
+                                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current me-1"
                                 href={
                                   path + "#evidence-" + encodeURIComponent(id)
                                 }
@@ -253,7 +254,7 @@ export function ReportCompare({ host }: { host: string }) {
                           </ul>
                         )}
                         <Link
-                          className="inline-link"
+                          className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
                           href={path}
                           onClick={() => changeOpen(false)}
                         >

@@ -4,7 +4,7 @@ import { auth } from "../../../../../lib/auth";
 import {
   createDeveloperTokenSecret,
   developerApiPreview,
-  developerScanCost,
+  developerLiveScanCost,
 } from "../../../../../lib/developer-token";
 import { database } from "../../../../../lib/reports";
 
@@ -39,7 +39,7 @@ async function mutate(request: Request) {
     if (!parsed.success) return new Response(null, { status: 400, headers });
     if (
       parsed.data.scope === "scans:request" &&
-      (!developerApiPreview || developerScanCost === null)
+      (!developerApiPreview || developerLiveScanCost === null)
     )
       return new Response(null, { status: 503, headers });
     const { hash, secret } = createDeveloperTokenSecret();

@@ -25,7 +25,7 @@ export function AdvancedPreview({
     >
       <Card.Content className="grid gap-0 p-0 sm:grid-cols-[1.15fr_1fr]">
         <div className="flex flex-col items-start justify-center px-5 pt-6 pb-3 sm:py-8 sm:ps-8 sm:pe-2">
-          <h3 className="m-0 text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
+          <h3 className="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
             Follow your data
           </h3>
           <p className="mt-2 max-w-80 text-sm leading-relaxed text-muted">
@@ -42,7 +42,7 @@ export function AdvancedPreview({
             View Pro plans <ReportIcon name="forward" />
           </a>
         </div>
-        <figure className="relative m-0 flex min-w-0 flex-col justify-center bg-[radial-gradient(ellipse_at_center,color-mix(in_oklab,var(--accent)_9%,transparent),transparent_70%)] px-6 pt-3 pb-4 sm:ps-1 sm:pe-5">
+        <figure className="relative flex min-w-0 flex-col justify-center bg-[radial-gradient(ellipse_at_center,color-mix(in_oklab,var(--accent)_9%,transparent),transparent_70%)] px-6 pt-3 pb-4 sm:ps-1 sm:pe-5">
           <div className="mx-auto w-full max-w-88 [&_.flow-network]:h-36! sm:[&_.flow-network]:h-44! [&_.flow-root]:border-accent/30 [&_.flow-root]:shadow-sm">
             {graph}
           </div>
@@ -72,7 +72,7 @@ export function AdvancedPreview({
           </Disclosure.Heading>
           <Disclosure.Content>
             <Disclosure.Body className="border-t border-separator p-5 sm:p-6">
-              <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
+              <ul className="grid list-none gap-3 p-0 sm:grid-cols-2">
                 {features.map(({ label, detail }) => (
                   <li key={label} className="flex gap-2.5 text-sm">
                     <svg

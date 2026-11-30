@@ -1,4 +1,5 @@
 import type { ScanReport } from "@datadeal/contracts";
+import { bannerSentence, consentNeeded } from "@datadeal/scoring";
 import { acceptAllHomepage } from "@datadeal/contracts/content-page";
 import { c15tChoiceDisclosure } from "@datadeal/contracts/c15t-choice";
 import { googleCookieDeclarations } from "@datadeal/contracts/google-cookies";
@@ -251,6 +252,29 @@ function storageClaim(
   return { text, sources };
 }
 
+/** The cookie banner sentence, cited to the homepage visit before any choice. */
+function bannerClaim(report: ScanReport): VisitorClaim | undefined {
+  const banner = report.consentBanner;
+  const text = banner && bannerSentence(banner, consentNeeded(report));
+  if (!text) return;
+  const visits = report.evidence.filter(
+    (row) =>
+      row.scanId === report.id &&
+      row.kind === "observed_technical" &&
+      row.consentScenario === "default" &&
+      row.observation?.type === "browser_consent_counts",
+  );
+  const homepage =
+    visits.length === 1
+      ? visits[0]
+      : visits.find((row) => row.url && URL.parse(row.url)?.pathname === "/");
+  if (!homepage) return;
+  return {
+    text,
+    sources: [{ source: homepage.id, label: "Homepage before choosing" }],
+  };
+}
+
 export function visitorSummary(report?: ScanReport) {
   const claims: VisitorClaim[] = [];
   if (!report) return { claims };
@@ -296,6 +320,8 @@ export function visitorSummary(report?: ScanReport) {
       if (storage) claims.push(storage);
     }
   }
+  const banner = bannerClaim(report);
+  if (banner) claims.push(banner);
   for (const item of publicPolicyHighlights(report)) {
     if (
       claims.length >= 3 ||

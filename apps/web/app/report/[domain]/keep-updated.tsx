@@ -183,7 +183,7 @@ export function WatchButton({
               </Modal.Heading>
             </Modal.Header>
             <Modal.Body className="grid gap-4 text-sm">
-              <p className="m-0 text-muted">
+              <p className="text-muted">
                 DataDeal rechecks the site{" "}
                 {mode === "pro"
                   ? "every week and emails you when the score or privacy documents change"
@@ -263,7 +263,7 @@ export function WatchButton({
                       <p
                         id="watch-meaning"
                         aria-live="polite"
-                        className="m-0 min-h-10 text-xs text-muted"
+                        className="min-h-10 text-xs text-muted"
                       >
                         {meaning}
                       </p>

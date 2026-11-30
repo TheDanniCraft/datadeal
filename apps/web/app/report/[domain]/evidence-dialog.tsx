@@ -468,7 +468,7 @@ export function ReportCitations({
                   ) : (
                     <blockquote
                       lang={source.language}
-                      className="m-0 whitespace-pre-line text-sm leading-relaxed wrap-anywhere"
+                      className="whitespace-pre-line text-sm leading-relaxed wrap-anywhere"
                     >
                       {source.excerpt.slice(0, start)}
                       <mark
@@ -504,7 +504,7 @@ export function ReportCitations({
                               {source.observation.referral.excerpt}
                             </blockquote>
                             <a
-                              className="inline-link w-fit"
+                              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current w-fit"
                               href={source.observation.referral.url}
                               target="_blank"
                               rel="noreferrer"
@@ -517,7 +517,7 @@ export function ReportCitations({
                     )}
                     {sourceUrl && !selection.document && (
                       <a
-                        className="inline-link w-fit wrap-anywhere"
+                        className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current w-fit wrap-anywhere"
                         href={sourceUrl.href}
                         target="_blank"
                         rel="noreferrer"
@@ -564,7 +564,7 @@ export function ReportCitations({
                     </a>
                   ) : (
                     <a
-                      className="inline-link text-sm"
+                      className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
                       href={"#evidence-" + source.id}
                       onClick={() => setSelection(null)}
                     >
@@ -614,11 +614,11 @@ function VisitSummary({
   ];
   return (
     <div className="grid gap-4">
-      <dl className="m-0 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {stats.map(([label, value]) => (
           <Card key={label} variant="secondary" className="gap-0 px-3 py-2">
             <dt className="text-xs text-muted">{label}</dt>
-            <dd className="m-0 text-lg font-semibold tabular-nums">{value}</dd>
+            <dd className="text-lg font-semibold tabular-nums">{value}</dd>
           </Card>
         ))}
       </dl>
@@ -629,7 +629,7 @@ function VisitSummary({
       {visit.domains.length > 0 && (
         <div>
           <p className="mb-2 text-sm font-medium">Outside domains contacted</p>
-          <ul className="m-0! flex list-none flex-wrap gap-1.5 p-0!">
+          <ul className="flex list-none flex-wrap gap-1.5 p-0">
             {visit.domains.map((domain) => (
               <li key={domain} className="min-w-0">
                 <Chip className="max-w-full wrap-anywhere">{domain}</Chip>

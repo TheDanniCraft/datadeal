@@ -32,8 +32,32 @@ const policyHeadings: [PolicyTopic, RegExp][] = [
     "retention",
     /\b(?:retention|retain(?:ing)? (?:your |personal )?(?:data|information)|how long|speicherdauer|aufbewahrungsdauer)\b/i,
   ],
+  [
+    "contact",
+    /data protection officer|\bDPO\b|datenschutzbeauftragte[nr]?\b|kontaktdaten des (?:für die verarbeitung )?verantwortlichen|contact (?:details|information) of the (?:data )?controller|how to contact us|wie sie uns erreichen/i,
+  ],
+  [
+    "transfers",
+    /(?:recipients?|transfers?|processing) outside (?:of )?the (?:EU|EEA|European)|third countr(?:y|ies)|empfänger au(?:ß|ss)erhalb der (?:EU|EWR)|au(?:ß|ss)erhalb der (?:EU|EWR|europäischen union)/i,
+  ],
+  [
+    "retention",
+    /dauer der (?:daten)?speicherung|(?:daten)?speicherung (?:und|&) löschung|löschung (?:ihrer|der|von) daten|how long (?:we|do we) (?:keep|store|retain)/i,
+  ],
+  // "Purposes of processing, legal bases and …" is about the purposes first.
+  [
+    "purpose",
+    /^(?:zwecke? der (?:daten)?verarbeitung|purposes? of (?:the )?processing)/i,
+  ],
   ["legal_basis", /legal bas[ie]s|rechtsgrundlagen?/i],
-  ["rights", /your rights|ihre rechte|betroffenenrechte/i],
+  [
+    "rights",
+    /your rights|ihre rechte|deine rechte|betroffenenrechte|rights of (?:the )?data subjects?/i,
+  ],
+  [
+    "sharing",
+    /kategorien von empfängern|categories of recipients|empfänger(?:kategorien)?$/i,
+  ],
   [
     "collection",
     /\bhow (?:is|was) (?:your )?(?:personal )?(?:data|information) collected\b/i,
@@ -102,13 +126,38 @@ function sectionExcerpt(blocks: string[], limit: number) {
   return excerpt;
 }
 
+/** "3.1.9 Kategorien von Empfängern" → "3.1.9". */
+function sectionNumber(title: string) {
+  return /^(\d{1,2}(?:\.\d{1,2})*)\.?\s/.exec(title)?.[1];
+}
+
 export function extractPolicySections($: CheerioAPI, documentUrl?: URL) {
   const emphasisHeading = "p:has(> :is(b, strong):only-child)";
+  // A numbered title in bold that opens a paragraph and ends with a line
+  // break, the body following in the same paragraph:
+  // <p><strong>12. Dauer der Speicherung<br></strong>Die Dauer …</p>
+  const leadHeading = "p:has(> :is(b, strong):first-child)";
   const accessibleHeading = '[role="heading"][aria-level="2"]';
-  const headingSelector = `h1, h2, h3, h4, h5, h6, ${emphasisHeading}, ${accessibleHeading}`;
+  const headingSelector = `h1, h2, h3, h4, h5, h6, ${emphasisHeading}, ${leadHeading}, ${accessibleHeading}`;
+  const leadTitle = (element: Parameters<CheerioAPI>[0]) => {
+    const paragraph = $(element);
+    const first = paragraph.contents().first();
+    const bold = paragraph.children().first();
+    // Text before the bold part means it isn't a title.
+    if (first[0] !== bold[0]) return undefined;
+    const title = bold.text().replace(/\s+/g, " ").trim();
+    const broken = bold.find("br").length > 0 || bold.next().is("br");
+    return broken &&
+      /^\d{1,2}(?:\.\d{1,2})*\.?\s/.test(title) &&
+      title.length <= 200
+      ? title
+      : undefined;
+  };
   const content = $("main").first().length
     ? $("main").first()
     : $("body").first();
+  // Line breaks separate words: "Summary<br>OTTO" is "Summary OTTO".
+  content.find("br").before(" ");
   const sections: {
     title: string;
     excerpt: string;
@@ -124,12 +173,16 @@ export function extractPolicySections($: CheerioAPI, documentUrl?: URL) {
     .toArray()
     .filter((element) => {
       const heading = $(element);
-      if (!heading.is(emphasisHeading)) return true;
+      if (heading.is("h1, h2, h3, h4, h5, h6") || heading.is(accessibleHeading))
+        return true;
       const title = heading.text().replace(/\s+/g, " ").trim();
-      return (
-        title.length <= 140 &&
+      if (
+        heading.is(emphasisHeading) &&
+        title.length <= 200 &&
         title === heading.children().text().replace(/\s+/g, " ").trim()
-      );
+      )
+        return true;
+      return leadTitle(element) !== undefined;
     });
   const anchors = headings.map((element) => {
     const heading = $(element);
@@ -141,16 +194,31 @@ export function extractPolicySections($: CheerioAPI, documentUrl?: URL) {
   const boundaries = new Set(anchors);
   for (const [index, element] of headings.entries()) {
     const heading = $(element);
-    const title = heading.text().replace(/\s+/g, " ").trim();
-    const matched = policyHeadings.find(([, pattern]) => pattern.test(title));
+    const lead = leadTitle(element);
+    const title = lead ?? heading.text().replace(/\s+/g, " ").trim();
+    // Topic words decide, not the section number.
+    const words = title.replace(/^\d{1,2}(?:\.\d{1,2})*\.?\s+/, "");
+    const matched = policyHeadings.find(([, pattern]) => pattern.test(words));
     if (!matched) continue;
     const following = $(anchors[index]).nextAll().toArray();
-    const end = following.findIndex(
-      (node) => boundaries.has(node) || node.name === "h1",
-    );
+    // "3.1.9 Recipients" owns 3.1.9.1, 3.1.9.2 …: a numbered section runs
+    // on through its own subsections.
+    const number = sectionNumber(title);
+    const end = following.findIndex((node) => {
+      if (node.name === "h1") return true;
+      if (!boundaries.has(node)) return false;
+      const next = sectionNumber(
+        leadTitle(node) ?? $(node).text().replace(/\s+/g, " ").trim(),
+      );
+      return !number || !next?.startsWith(number + ".");
+    });
     const siblings = $(end === -1 ? following : following.slice(0, end));
+    // The lead paragraph's own text after its title opens the section.
+    const opening = lead
+      ? heading.text().replace(/\s+/g, " ").trim().slice(lead.length).trim()
+      : "";
     const excerpt = sectionExcerpt(
-      siblings.toArray().map((sibling) => $(sibling).text()),
+      [opening, ...siblings.toArray().map((sibling) => $(sibling).text())],
       matched[0] === "purpose" ? 1600 : 800,
     );
     if (!excerpt) continue;

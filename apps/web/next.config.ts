@@ -10,6 +10,14 @@ const config: NextConfig = {
   ...(process.env.DATADEAL_STANDALONE === "true" && {
     output: "standalone",
     outputFileTracingRoot: resolve(__dirname, "../.."),
+    // The PDF report reads the site font from disk.
+    outputFileTracingIncludes: {
+      "/api/v1/domains/[domain]/pdf": ["./app/fonts/Inter.ttf"],
+      "/insights/facts/[key]/image": [
+        "./app/fonts/Inter-Regular.ttf",
+        "./app/fonts/Inter-Bold.ttf",
+      ],
+    },
   }),
   transpilePackages: [
     "@datadeal/contracts",

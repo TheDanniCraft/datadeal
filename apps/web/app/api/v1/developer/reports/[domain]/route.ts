@@ -1,18 +1,26 @@
-import { domain, siteDomain } from "@datadeal/contracts";
-import { createHash } from "node:crypto";
+import { siteDomain } from "@datadeal/contracts";
+import { createHash, randomUUID } from "node:crypto";
 import {
   developerApiPreview,
-  developerReportReadCost,
+  developerBasicReportCost,
+  developerFullReportCost,
   readDeveloperToken,
 } from "../../../../../../lib/developer-token";
-import { publishedReportPayload } from "../../../../../../lib/published-report";
+import {
+  fullReportPayload,
+  publishedReportPayload,
+} from "../../../../../../lib/published-report";
 import { database } from "../../../../../../lib/reports";
-
 import { pointApiUsage } from "../../../../../../lib/point-usage";
 
 const headers = { "Cache-Control": "private, no-store" };
 
-async function readReport(
+/**
+ * A site's latest published report. `?detail=basic` (the default) is the
+ * public summary; `?detail=full` adds the complete scan record. Every read is
+ * charged; an Idempotency-Key makes a retry replay the same response for free.
+ */
+export async function GET(
   request: Request,
   { params }: { params: Promise<{ domain: string }> },
 ) {
@@ -47,63 +55,72 @@ async function readReport(
   const parsed = siteDomain.safeParse((await params).domain);
   if (!parsed.success)
     return Response.json({ code: "invalid_domain" }, { status: 400, headers });
+  const detail = new URL(request.url).searchParams.get("detail") ?? "basic";
+  if (detail !== "basic" && detail !== "full")
+    return Response.json({ code: "invalid_detail" }, { status: 400, headers });
 
-  const conflict = () =>
-    Response.json({ code: "idempotency_conflict" }, { status: 409, headers });
-  let charge: { key: string; requestHash: string; points: number } | undefined;
-  if (request.method === "POST") {
-    const key = request.headers.get("Idempotency-Key");
-    if (!key || !/^[A-Za-z0-9._:-]{1,160}$/.test(key))
-      return Response.json(
-        { code: "invalid_idempotency_key" },
-        { status: 400, headers },
-      );
-    const requestHash = createHash("sha256")
-      .update("report:read\0" + parsed.data)
-      .digest("hex");
-    if (developerReportReadCost === null)
-      return Response.json(
-        { code: "paid_read_unavailable" },
-        { status: 503, headers },
-      );
-    charge = { key, requestHash, points: developerReportReadCost };
-  }
+  const given = request.headers.get("Idempotency-Key");
+  if (given !== null && !/^[A-Za-z0-9._:-]{1,160}$/.test(given))
+    return Response.json(
+      { code: "invalid_idempotency_key" },
+      { status: 400, headers },
+    );
+  const points =
+    detail === "full" ? developerFullReportCost : developerBasicReportCost;
+  if (points === null)
+    return Response.json(
+      { code: "paid_read_unavailable" },
+      { status: 503, headers },
+    );
+  const charge = {
+    // Without a key every read is its own charge.
+    key: given ?? "read:" + randomUUID(),
+    requestHash: createHash("sha256")
+      .update(`report:${detail}\0${parsed.data}`)
+      .digest("hex"),
+    points,
+  };
 
   const load = async () => {
-    const payload = await publishedReportPayload(parsed.data);
-    return payload.report && !payload.report.demo ? payload : null;
+    const payload =
+      detail === "full"
+        ? await fullReportPayload(parsed.data)
+        : await publishedReportPayload(parsed.data);
+    return payload?.report && !payload.report.demo ? payload : null;
   };
-  const missing = () =>
-    Response.json({ code: "report_unavailable" }, { status: 404, headers });
-  if (!charge) {
-    const payload = await load();
-    return payload ? Response.json(payload, { headers }) : missing();
-  }
   const result = await pointApiUsage(
     verified.userId,
     charge,
     parsed.data,
-    "report_read",
+    detail === "full" ? "report_full" : "report_read",
     load,
   );
-  if (result.code === "report_unavailable") return missing();
-  if (result.code === "conflict") return conflict();
+  if (result.code === "report_unavailable")
+    return Response.json(
+      { code: "report_unavailable" },
+      { status: 404, headers },
+    );
+  if (result.code === "conflict")
+    return Response.json(
+      { code: "idempotency_conflict" },
+      { status: 409, headers },
+    );
   if (result.code === "insufficient")
     return Response.json(
-      { code: "insufficient_points", required: charge.points },
+      { code: "insufficient_points", required: points },
       { status: 402, headers },
     );
   if (result.code === "applied" || result.code === "replayed")
     return Response.json(result.response, {
-      headers:
-        result.code === "replayed"
-          ? { ...headers, "Idempotency-Replayed": "true" }
-          : headers,
+      headers: {
+        ...headers,
+        "DataDeal-Points-Charged":
+          result.code === "replayed" ? "0" : String(points),
+        ...(result.code === "replayed" && { "Idempotency-Replayed": "true" }),
+      },
     });
   return Response.json(
     { code: "point_debit_unavailable" },
     { status: 503, headers },
   );
 }
-
-export { readReport as GET, readReport as POST };

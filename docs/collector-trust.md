@@ -22,15 +22,16 @@ Volunteer computing (BOINC, Bayanihan) solved this for untrusted machines decade
 - **Credibility-based fault tolerance** (Sarmenta, MIT 2001): every host gets a credibility from its spot-check record. A result is accepted when the combined credibility of agreeing results passes a threshold. This lets trusted hosts need less replication and new hosts more, and it beats plain voting by orders of magnitude.
 - **Backtracking and blacklisting**: when a host is caught, everything it contributed is re-checked or discarded.
 
-BOINC's *adaptive replication* is the same idea in production: hosts with a long validation streak are replicated less often.
+BOINC's _adaptive replication_ is the same idea in production: hosts with a long validation streak are replicated less often.
 
 Sources:
+
 - [Sarmenta, sabotage tolerance (CCGRID 2001)](https://sciweavers.org/node/191376)
 - [Sarmenta PhD thesis](https://groups.csail.mit.edu/cag/bayanihan/papers/phd/sarmenta-phd-abstract.html)
 - [BOINC platform paper](https://arxiv.org/pdf/1903.01699)
 - [Einstein@Home quorum](https://arxiv.org/pdf/1303.0028)
 
-A different, cryptographic tool exists for the page content itself: **zkTLS / TLSNotary**. A notary holds part of the TLS session keys, so the browser can prove that a response really came from the site's server without being able to forge it ([TLSNotary review](https://arxiv.org/html/2409.17670v1), [FOSDEM 2026 talk](https://fosdem.org/schedule/event/QZ8NAZ-tlsnotary)). It proves *what the server sent*, not what the browser did with it (cookies, third-party requests). It is heavy, so it is listed as a later phase.
+A different, cryptographic tool exists for the page content itself: **zkTLS / TLSNotary**. A notary holds part of the TLS session keys, so the browser can prove that a response really came from the site's server without being able to forge it ([TLSNotary review](https://arxiv.org/html/2409.17670v1), [FOSDEM 2026 talk](https://fosdem.org/schedule/event/QZ8NAZ-tlsnotary)). It proves _what the server sent_, not what the browser did with it (cookies, third-party requests). It is heavy, so it is listed as a later phase.
 
 ## The design
 

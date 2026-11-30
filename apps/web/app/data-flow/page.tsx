@@ -220,7 +220,7 @@ export default async function DataFlowPage({
                 <div className="mt-5 grid gap-2">
                   <Separator />
                   <ProviderDisclosure label="Evidence by website">
-                    <ul className="m-0 list-none p-0">
+                    <ul className="list-none p-0">
                       {references.map(
                         ({ domain: site, scanId, evidenceId, responded }) => (
                           <li

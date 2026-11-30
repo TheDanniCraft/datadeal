@@ -181,3 +181,72 @@ it.skipIf(!url)(
     }
   },
 );
+
+it.skipIf(!url)(
+  "charges half for a past scan and lists which scans a reader unlocked",
+  async () => {
+    const sql = postgres(url!),
+      db = connect(url!);
+    const id = randomUUID(),
+      host = "history-" + id + ".example.org",
+      older = randomUUID(),
+      latest = randomUUID(),
+      userId = randomUUID(),
+      stamp = new Date().toISOString();
+    try {
+      await sql`insert into domains(name) values(${host})`;
+      await sql`insert into "user"(id,name,email) values(${userId},'Reader',${userId + "@example.org"})`;
+      for (const [scan, age] of [
+        [older, "2 days"],
+        [latest, "1 hour"],
+      ] as const) {
+        const report = {
+          id: scan,
+          domain: host,
+          demo: false,
+          partial: false,
+          completedAt: stamp,
+          findings: [],
+          evidence: [
+            {
+              id: "visit",
+              kind: "observed_technical",
+              retrievedAt: stamp,
+              scanId: scan,
+              excerpt: "A measured request",
+              consentScenario: "default",
+              observation: {
+                type: "browser_consent_counts",
+                requests: 1,
+                cookies: 0,
+                externalDomains: ["static.example.org"],
+              },
+            },
+          ],
+        };
+        await sql`insert into scans(id,domain,state,report,requested_at)
+          values(${scan},${host},'completed',${sql.json(report)}, now() - ${age}::interval)`;
+      }
+      await sql`insert into report_point_accounts(user_id, balance) values(${userId}, 300)`;
+      expect(await db.spendOnReport(host, older, userId, [])).toBe("unlocked");
+      expect((await db.reportPointWallet(userId)).balance).toBe(225);
+      expect([
+        ...(await db.unlockedScans([older, latest], userId, [])),
+      ]).toEqual([older]);
+      expect(await db.spendOnReport(host, latest, userId, [])).toBe("unlocked");
+      expect((await db.reportPointWallet(userId)).balance).toBe(75);
+      expect((await db.unlockedScans([older, latest], userId, [])).size).toBe(
+        2,
+      );
+      expect((await db.unlockedScans([older, latest], null, [])).size).toBe(0);
+    } finally {
+      await sql`delete from scan_reward_grants where user_id=${userId}`;
+      await sql`delete from report_point_ledger where user_id=${userId}`;
+      await sql`delete from report_point_accounts where user_id=${userId}`;
+      await sql`delete from scans where domain=${host}`;
+      await sql`delete from domains where name=${host}`;
+      await sql`delete from "user" where id=${userId}`;
+      await Promise.all([db.close(), sql.end()]);
+    }
+  },
+);

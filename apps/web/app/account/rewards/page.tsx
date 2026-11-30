@@ -19,6 +19,7 @@ import { pointOperations as operations } from "./operations";
 import { LocalDate } from "../../../lib/local-date";
 import { RewardFromQuery } from "../../rewards/reward-modal";
 import { FlyForPoints } from "./fly-for-points";
+import { CappedList } from "../capped-list";
 import { BuyPoints } from "./buy-points";
 import {
   describePointPacks,
@@ -91,24 +92,26 @@ export default async function RewardsWallet() {
       <AccountSection title="Recent activity">
         {wallet.activity.length ? (
           <AccountCard>
-            {wallet.activity.map((entry) => (
-              <AccountRow
-                key={entry.id}
-                title={operations[entry.operation] ?? "Points"}
-                description={<LocalDate value={entry.created_at} />}
-              >
-                <Chip
-                  size="sm"
-                  color={entry.delta > 0 ? "success" : "default"}
-                  className="font-semibold tabular-nums"
+            <CappedList>
+              {wallet.activity.map((entry) => (
+                <AccountRow
+                  key={entry.id}
+                  title={operations[entry.operation] ?? "Points"}
+                  description={<LocalDate value={entry.created_at} />}
                 >
-                  {(entry.delta > 0 ? "+" : "") + entry.delta}
-                </Chip>
-              </AccountRow>
-            ))}
+                  <Chip
+                    size="sm"
+                    color={entry.delta > 0 ? "success" : "default"}
+                    className="font-semibold tabular-nums"
+                  >
+                    {(entry.delta > 0 ? "+" : "") + entry.delta}
+                  </Chip>
+                </AccountRow>
+              ))}
+            </CappedList>
           </AccountCard>
         ) : (
-          <p className="m-0 text-sm text-muted">
+          <p className="text-sm text-muted">
             Your first earned or spent points will appear here.
           </p>
         )}

@@ -1,16 +1,17 @@
+import type { PointApiKind } from "@datadeal/database";
 import { database } from "./reports";
 
 type Charge = { key: string; points: number; requestHash: string };
 
 /**
  * Pay for a developer API request with points: replay a known key first, then
- * charge before the work (a saved report read, or admitting a scan).
+ * charge before the work (a report read, or admitting a scan).
  */
 export async function pointApiUsage(
   userId: string,
   charge: Charge,
   domain: string,
-  kind: "report_read" | "scan",
+  kind: PointApiKind,
   loadReport?: () => Promise<object | null>,
 ) {
   if (!database) return { code: "unavailable" } as const;

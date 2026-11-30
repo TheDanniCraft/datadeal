@@ -172,7 +172,7 @@ it("publishes bounded request categories, scoped destinations and evidence witho
   );
   expect(
     inspectionSummary({ examined: 18, matched: 2, limitReached: true }),
-  ).toMatch(/18 HTTP requests; 2 matched.*limit/);
+  ).toMatch(/2 of 18 requests carried data.*too large/);
   expect(summarizeDefaultVisit({ outside: 1 })).toBe(
     "During the tested homepage visit, the browser tried to reach 1 outside domain.",
   );

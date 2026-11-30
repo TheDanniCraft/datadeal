@@ -405,7 +405,8 @@ export default defineBackground(() => {
     }
     if (
       message?.type === "sync-form-reminders" &&
-      sender.url === browser.runtime.getURL("/popup.html")
+      (sender.url === browser.runtime.getURL("/popup.html") ||
+        sender.url === browser.runtime.getURL("/options.html"))
     ) {
       void synchronize()
         .then(() => respond(true))

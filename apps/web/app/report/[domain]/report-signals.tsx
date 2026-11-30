@@ -152,7 +152,7 @@ export function ReportSignalIcons({
   const list = signalList(signals);
   return (
     <ul
-      className={"m-0! flex list-none flex-wrap gap-2.5 p-0! " + className}
+      className={"m-0 flex list-none flex-wrap gap-2.5 p-0 " + className}
       aria-label="Report highlights"
     >
       {list.map((signal) =>

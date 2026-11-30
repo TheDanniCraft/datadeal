@@ -58,7 +58,7 @@ function PlanTitle({
 
 function BenefitList() {
   return (
-    <ul className="m-0 grid list-none gap-2 p-4 text-sm sm:grid-cols-2">
+    <ul className="grid list-none gap-2 p-4 text-sm sm:grid-cols-2">
       {proPlanFeatures.map((benefit) => (
         <li key={benefit} className="flex items-start gap-2">
           <svg

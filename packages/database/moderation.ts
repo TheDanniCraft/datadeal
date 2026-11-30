@@ -13,7 +13,6 @@ export type FlagReason = "score_wrong" | "behaves_differently" | "other";
 /** Most a reporter puts at stake on one flag. */
 export const flagStake = 25;
 /** Anonymous problem reports a network may send per day. */
-export const anonymousFlagsPerDay = 5;
 /** Open flags on one report that send it to a re-check without a moderator. */
 export const flagsForRecheck = 3;
 
@@ -122,56 +121,48 @@ export function moderationStorage(sql: Sql) {
      * re-checks and the moderation queue at once.
      */
     async flagReport(
-      reporter: { userId: string } | { networkHash: string },
+      userId: string,
       scanId: string,
       reason: FlagReason,
       note: string | null,
       stakePoints: boolean,
     ) {
-      const userId = "userId" in reporter ? reporter.userId : null;
-      const networkHash =
-        "networkHash" in reporter ? reporter.networkHash : null;
       return sql.begin(async (tx) => {
         const [scan] = await tx<{ domain: string }[]>`
           select domain from scans where id = ${scanId}
             and state in ('completed', 'partially_completed')`;
         if (!scan) return { status: "not_found" as const };
-        if (!userId) {
-          // Anonymous: no points to hold, so one per network and report, and a
-          // few a day per network.
-          const [{ recent }] = await tx<{ recent: number }[]>`
-            select count(*)::int as recent from report_flags
-            where user_id is null and network_hash = ${networkHash}
-              and created_at > now() - interval '1 day'`;
-          if (recent >= anonymousFlagsPerDay)
-            return { status: "limited" as const };
-        }
+        const [role] =
+          await tx`select 1 from account_roles where user_id = ${userId}`;
         const id = randomUUID();
-        const inserted = userId
-          ? await tx`
-              insert into report_flags(id, scan_id, domain, user_id, reason, note)
-              values(${id}, ${scanId}, ${scan.domain}, ${userId}, ${reason}, ${note})
-              on conflict (scan_id, user_id) do nothing returning id`
-          : await tx`
-              insert into report_flags(id, scan_id, domain, network_hash, reason, note)
-              values(${id}, ${scanId}, ${scan.domain}, ${networkHash}, ${reason}, ${note})
-              on conflict (scan_id, network_hash) where user_id is null do nothing
-              returning id`;
+        const inserted = await tx`
+          insert into report_flags(id, scan_id, domain, user_id, reason, note)
+          values(${id}, ${scanId}, ${scan.domain}, ${userId}, ${reason}, ${note})
+          on conflict (scan_id, user_id) do nothing returning id`;
         if (!inserted.length) return { status: "duplicate" as const };
-        const stake =
-          userId && stakePoints
-            ? await takePoints(tx, userId, flagStake, "report_flag_stake", id)
-            : 0;
-        if (stake)
+        // The whole stake or no report: a free report is a free way to fill
+        // the moderation queue. Moderators and admins report without one.
+        let stake = 0;
+        if (stakePoints && !role) {
+          const [account] = await tx<{ balance: number }[]>`
+            select balance from report_point_accounts where user_id = ${userId}`;
+          if ((account?.balance ?? 0) < flagStake) {
+            await tx`delete from report_flags where id = ${id}`;
+            return { status: "insufficient" as const, stake: flagStake };
+          }
+          stake = await takePoints(
+            tx,
+            userId,
+            flagStake,
+            "report_flag_stake",
+            id,
+          );
           await tx`update report_flags set stake = ${stake} where id = ${id}`;
+        }
         const [{ open }] = await tx<{ open: number }[]>`
           select count(*)::int as open from report_flags
           where scan_id = ${scanId} and status = 'open'`;
-        const [role] = userId
-          ? await tx`select 1 from account_roles where user_id = ${userId}`
-          : [];
-        const trusted =
-          userId && (await collectorCredibility(tx, userId, null)) >= 0.8;
+        const trusted = (await collectorCredibility(tx, userId, null)) >= 0.8;
         if (open >= flagsForRecheck || role || trusted)
           await openDispute(tx, scanId, scan.domain, "Reported by visitors");
         return { status: "flagged" as const, stake };

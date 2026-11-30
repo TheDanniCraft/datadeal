@@ -1,4 +1,5 @@
 import type { PublishedScoring, ScanReport } from "@datadeal/contracts";
+import { fingerprintingVisits } from "./fingerprinting";
 
 export type ProFeature = { label: string; detail: string };
 
@@ -46,6 +47,14 @@ export function proFeatures(
     items > 5 && {
       label: "Full score breakdown",
       detail: `All ${items} items that lower the score`,
+    },
+    !!report.consentBanner && {
+      label: "Cookie banner check",
+      detail: "The banner redrawn and checked against EU guidance",
+    },
+    fingerprintingVisits(report.evidence, report.id).length > 0 && {
+      label: "Browser fingerprinting",
+      detail: "Which techniques the site uses, explained",
     },
     choices > 1 && {
       label: "Consent comparison",

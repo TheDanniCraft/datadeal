@@ -106,10 +106,12 @@ export function SaveSite({
   const [busy, setBusy] = useState(false);
   return (
     <Button
+      isIconOnly
       size="sm"
       variant="ghost"
-      className={"gap-1.5 [&_svg]:size-4" + (saved ? " text-accent" : "")}
+      className={"[&_svg]:size-4" + (saved ? " text-accent" : "")}
       isDisabled={busy}
+      aria-label={"Save " + domain}
       aria-pressed={saved}
       onPress={async () => {
         setBusy(true);
@@ -133,7 +135,6 @@ export function SaveSite({
       >
         <path d="M6 3h12v18l-6-4-6 4z" />
       </svg>
-      {saved ? "Saved" : "Save"}
     </Button>
   );
 }

@@ -112,7 +112,7 @@ export function RewardModal({
               standalone={standalone}
             />
           ) : failed ? (
-            <p className="m-0 p-8 text-sm text-muted">
+            <p className="p-8 text-sm text-muted">
               This reward is no longer available.
             </p>
           ) : (

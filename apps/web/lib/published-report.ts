@@ -4,8 +4,12 @@ import {
   verifiedAcceptAllRating,
   verifiedRejectRating,
 } from "@datadeal/scoring";
-import { domainLookup, policySummarySentence } from "@datadeal/contracts";
-import { lookup } from "./reports";
+import {
+  domainLookup,
+  policySummarySentence,
+  scanReport,
+} from "@datadeal/contracts";
+import { database, demoMode, lookup } from "./reports";
 import { publicPolicyHighlights } from "./policy-highlights";
 import { practiceTakeaways } from "./practice-takeaways";
 import { visitorPractice } from "./visitor-practice";
@@ -26,8 +30,57 @@ import {
   selfHostedAnalyticsDisclosure,
 } from "./request-findings";
 
+type Lookup = Awaited<ReturnType<typeof lookup>>;
+
+/** The public (basic) report of a site's latest published scan. */
 export async function publishedReportPayload(host: string) {
-  const result = await lookup(host);
+  return payloadFrom(await lookup(host));
+}
+
+/** One specific scan of a site, as `lookup` would return it if it were the latest. */
+async function scanLookup(
+  host: string,
+  scanId: string,
+): Promise<Lookup | null> {
+  const [row] = (await database?.archivedReports(host, scanId, demoMode)) ?? [];
+  const parsed = row && scanReport.safeParse(row.report);
+  if (!parsed?.success || parsed.data.id !== scanId) return null;
+  return {
+    host,
+    report: parsed.data,
+    score: evaluateHeadline(parsed.data).rating,
+    history: [] as Lookup["history"],
+  };
+}
+
+/**
+ * The full report: the public summary plus the complete scan record (every
+ * visit, the cookie banner, fingerprinting, policy sections and evidence) and
+ * the score for each cookie choice. `scanId` picks one scan; otherwise the
+ * latest published one.
+ */
+export async function fullReportPayload(host: string, scanId?: string) {
+  const result = scanId ? await scanLookup(host, scanId) : await lookup(host);
+  if (!result) return null;
+  const basic = await payloadFrom(result);
+  const snapshot = result.report;
+  if (!basic.report || !snapshot) return basic;
+  const headline = evaluateHeadline(snapshot);
+  return {
+    ...basic,
+    full: {
+      scan: snapshot,
+      ratings: {
+        headline: headline.rating,
+        beforeChoice: evaluate(snapshot),
+        afterRejecting: verifiedRejectRating(snapshot) ?? null,
+        afterAcceptingAll: verifiedAcceptAllRating(snapshot) ?? null,
+      },
+    },
+  };
+}
+
+async function payloadFrom(result: Lookup) {
   const defaultVisit = defaultVisitEvidence(result.report);
   const observation = defaultVisit?.observation;
   const requestFindings = publicRequestFindings(result.report);

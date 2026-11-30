@@ -1,7 +1,9 @@
 import { Card } from "@heroui/react/card";
 import {
-  developerReportReadCost,
-  developerScanCost,
+  developerBasicReportCost,
+  developerFullReportCost,
+  developerLiveCachedCost,
+  developerLiveScanCost,
 } from "../../lib/developer-token";
 
 function cost(amount: number | null) {
@@ -11,11 +13,12 @@ function cost(amount: number | null) {
 }
 export function ApiRates() {
   return (
-    <dl className="grid w-full grid-cols-3 gap-3">
+    <dl className="grid w-full grid-cols-2 gap-3 md:grid-cols-4">
       {[
-        ["Current report", "Free"],
-        ["Saved report", cost(developerReportReadCost)],
-        ["New scan", cost(developerScanCost)],
+        ["Basic report", cost(developerBasicReportCost)],
+        ["Full report", cost(developerFullReportCost)],
+        ["Live scan", cost(developerLiveScanCost)],
+        ["Live, scanned within the hour", cost(developerLiveCachedCost)],
       ].map(([name, value]) => (
         <div key={name}>
           <dt className="text-sm text-muted">{name}</dt>
@@ -29,7 +32,7 @@ export function ApiExample() {
   return (
     <Card variant="secondary" className="min-w-0 p-5">
       <Card.Header>
-        <Card.Title>Request a published report</Card.Title>
+        <Card.Title>Read a site's basic report</Card.Title>
       </Card.Header>
       <Card.Content>
         <pre className="whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed">

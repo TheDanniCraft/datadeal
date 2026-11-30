@@ -286,3 +286,23 @@ export function ModerationLogTable({ entries }: { entries: LogEntry[] }) {
     </Table>
   );
 }
+
+/** Copies a ready-made brief for an AI coding agent to the clipboard. */
+export function CopyBrief({ brief }: { brief: string }) {
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      onPress={async () => {
+        try {
+          await navigator.clipboard.writeText(brief);
+          toast.success("Brief copied. Paste it into Claude Code.");
+        } catch {
+          toast.danger("Couldn't copy. Select the text and copy it instead.");
+        }
+      }}
+    >
+      Copy brief for AI
+    </Button>
+  );
+}

@@ -136,7 +136,7 @@ export function MethodologyPage() {
             </Accordion.Heading>
             <Accordion.Panel>
               <Accordion.Body className="text-foreground">
-                <ul className="m-0 list-none divide-y divide-border p-0">
+                <ul className="list-none divide-y divide-border p-0">
                   {[
                     ...costLabels.map(
                       ([key, label]) =>

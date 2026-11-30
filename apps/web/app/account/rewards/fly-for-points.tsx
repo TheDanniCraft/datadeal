@@ -89,17 +89,17 @@ export function FlyForPoints({ freeFlights }: { freeFlights: string[] }) {
       })}
     >
       <div className="grid gap-1">
-        <h2 id="fly-title" className="m-0 text-lg font-semibold">
+        <h2 id="fly-title" className="text-lg font-semibold">
           Fly for points
         </h2>
-        <p className="m-0 text-sm leading-relaxed text-muted">
+        <p className="text-sm leading-relaxed text-muted">
           Watch a short ad, then fly the paper plane. Collect before it flies
           away for{" "}
           <span className="whitespace-nowrap">1–{flightCap} points</span>, or
           miss and get nothing.
         </p>
         {remaining.length > 0 && (
-          <p className="m-0 text-sm font-medium text-accent">
+          <p className="text-sm font-medium text-accent">
             {remaining.length === 1
               ? "You have 1 free flight."
               : `You have ${remaining.length} free flights.`}

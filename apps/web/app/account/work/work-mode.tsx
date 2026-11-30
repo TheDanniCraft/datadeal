@@ -4,6 +4,7 @@ import { Alert, Button, Chip, Spinner } from "@heroui/react";
 import { useCallback, useEffect, useState } from "react";
 import { AccountCard, AccountRow, AccountStat } from "../account-ui";
 import { LocalDate } from "../../../lib/local-date";
+import { CappedList } from "../capped-list";
 
 type HistoryJob = {
   id: string;
@@ -230,7 +231,10 @@ export function WorkMode({
 
       {phase.kind === "no-extension" && extensionUrl && (
         <p className="text-sm">
-          <a className="inline-link" href={extensionUrl}>
+          <a
+            className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+            href={extensionUrl}
+          >
             Get the DataDeal extension
           </a>
         </p>
@@ -283,40 +287,44 @@ export function WorkMode({
         </h2>
         {summary.history.length ? (
           <AccountCard>
-            {summary.history.map((job) => {
-              const chip = outcomeChip[job.outcome ?? ""];
-              return (
-                <AccountRow
-                  key={job.id}
-                  title={job.domain}
-                  description={
-                    <>
-                      <LocalDate
-                        value={job.at}
-                        options={{
-                          month: "short",
-                          day: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        }}
-                      />
-                      {" · "}
-                      {job.outcome ? outcomeNote[job.outcome] : "Measuring now"}
-                    </>
-                  }
-                >
-                  {chip ? (
-                    <Chip color={chip.color} variant="soft" size="sm">
-                      {job.outcome === "accepted" && job.points > 0
-                        ? `+${job.points}`
-                        : chip.label}
-                    </Chip>
-                  ) : (
-                    <Spinner size="sm" aria-label="Measuring" />
-                  )}
-                </AccountRow>
-              );
-            })}
+            <CappedList>
+              {summary.history.map((job) => {
+                const chip = outcomeChip[job.outcome ?? ""];
+                return (
+                  <AccountRow
+                    key={job.id}
+                    title={job.domain}
+                    description={
+                      <>
+                        <LocalDate
+                          value={job.at}
+                          options={{
+                            month: "short",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          }}
+                        />
+                        {" · "}
+                        {job.outcome
+                          ? outcomeNote[job.outcome]
+                          : "Measuring now"}
+                      </>
+                    }
+                  >
+                    {chip ? (
+                      <Chip color={chip.color} variant="soft" size="sm">
+                        {job.outcome === "accepted" && job.points > 0
+                          ? `+${job.points}`
+                          : chip.label}
+                      </Chip>
+                    ) : (
+                      <Spinner size="sm" aria-label="Measuring" />
+                    )}
+                  </AccountRow>
+                );
+              })}
+            </CappedList>
           </AccountCard>
         ) : (
           <p className="text-sm text-muted">

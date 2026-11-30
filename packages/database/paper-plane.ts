@@ -9,6 +9,7 @@ import {
   resolveFlight,
   guaranteedPoints,
   defaultReportPointCost,
+  pastReportPointCost,
 } from "@datadeal/contracts/paper-plane";
 import type { Sql, TransactionSql } from "postgres";
 import { applyReportPoints } from "./report-points";
@@ -314,9 +315,18 @@ export function paperPlaneStorage(sql: Sql) {
               where browser.id=g.scan_id and browser.hash=g.holder_hash
             )`;
         if (temporary) return "owned";
+        // The latest complete scan costs the full price; an older one, once a
+        // newer complete scan exists, half of it.
+        const [newer] = await tx`
+          select 1 from scans s join scans target on target.id = ${scanId}
+          where s.domain = ${host} and s.requested_at > target.requested_at
+            and s.state in ('completed','partially_completed')
+            and s.report->'demo' = 'false'::jsonb
+            and s.report->'partial' is distinct from 'true'::jsonb
+          limit 1`;
         const debit = await applyReportPoints(tx, {
           userId,
-          delta: -defaultReportPointCost,
+          delta: -(newer ? pastReportPointCost : defaultReportPointCost),
           operation: "domain_unlock",
           referenceId: randomUUID(),
         });

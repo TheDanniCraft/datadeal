@@ -3,8 +3,10 @@ import { browserStorageSummary } from "./browser-storage";
 import { storageInventory } from "./storage-inventory";
 import { dataPractice, practiceScenario } from "./data-practice";
 import { browserFingerprinting } from "./fingerprinting";
+import { consentBanner } from "./consent-banner";
 export * from "./data-practice";
 export * from "./fingerprinting";
+export * from "./consent-banner";
 export * from "./browser-storage";
 
 export const scanStage = z.enum([
@@ -28,12 +30,16 @@ export const policyTopic = z.enum([
   "legal_basis",
   "transfers",
   "rights",
+  // Who to contact: the controller and the data protection officer.
+  "contact",
 ]);
 export type PolicyTopic = z.infer<typeof policyTopic>;
 
 const consentOutcome = z.enum([
   "measured",
   "control_unavailable",
+  // "Pay or accept": the only alternative to accepting is a paid subscription.
+  "subscription_required",
   "inconclusive",
   "untested",
 ]);
@@ -221,6 +227,18 @@ export const browserVisit = z.object({
     .optional(),
   externalDomains: z.array(domain).max(20),
   responseDomains: z.array(domain).max(20).optional(),
+  // Requests to each outside domain in this visit, and how many of them
+  // went out before a consent choice.
+  domainActivity: z
+    .array(
+      z.object({
+        domain,
+        requests: z.number().int().nonnegative(),
+        beforeChoice: z.number().int().nonnegative(),
+      }),
+    )
+    .max(20)
+    .optional(),
   afterChoice: z
     .object({
       requests: z.number().int().nonnegative(),
@@ -440,6 +458,8 @@ const publishedScoring = z.object({
           others: z.number().min(0).max(100),
           otherItems: z.number().int().nonnegative(),
           raw: z.number().min(0).max(100),
+          /** Cookie banner deductions and bonus, after coverage. */
+          banner: z.number().int().min(-10).max(4).optional(),
         })
         .optional(),
     })
@@ -459,6 +479,31 @@ const publishedScoring = z.object({
   confidence: z.enum(["Moderate", "Low"]),
 });
 export type PublishedScoring = z.infer<typeof publishedScoring>;
+/**
+ * What kind of site it is, one of a fixed list so groups can be compared.
+ * The order is the order the insights filter lists them in.
+ */
+export const siteCategories = {
+  shop: "Shop",
+  news: "News and magazines",
+  social: "Social network",
+  search: "Search",
+  portal: "Portal and email",
+  streaming: "Video, music and streaming",
+  software: "Software and tech",
+  finance: "Banking and finance",
+  health: "Health",
+  travel: "Travel and transport",
+  public: "Government and public",
+  education: "Education and reference",
+  entertainment: "Games and entertainment",
+  other: "Other",
+} as const;
+export type SiteCategory = keyof typeof siteCategories;
+export const siteCategory = z.enum(
+  Object.keys(siteCategories) as [SiteCategory, ...SiteCategory[]],
+);
+
 export const policyBrief = z
   .array(
     z.strictObject({
@@ -498,6 +543,8 @@ export const scanReport = z.object({
   // (the site blocks the server's scanner).
   collectedBy: z.literal("visitor_browser").optional(),
   consentCoverage: consentCoverage.optional(),
+  /** The cookie banner, captured and walked on the homepage. */
+  consentBanner: consentBanner.optional(),
   pageSample: z
     .object({
       discovered: z.number().int().nonnegative(),
@@ -521,6 +568,22 @@ export const scanReport = z.object({
     .optional(),
   evidence: z.array(evidence),
   findings: z.array(finding),
+  /** The homepage's own description of itself, from its HTML head. */
+  siteIdentity: z
+    .object({
+      title: z.string().max(200),
+      description: z.string().max(400).optional(),
+      name: z.string().max(100).optional(),
+    })
+    .optional(),
+  /** What kind of site it is, as the analyst read it. */
+  siteCategory: z
+    .object({
+      category: siteCategory,
+      confidence: z.enum(["low", "moderate", "high"]),
+      model: z.string().min(1).max(100),
+    })
+    .optional(),
   preferredPolicyEvidenceId: z.string().min(1).max(100).optional(),
   policyBrief: policyBrief.optional(),
   // A later reading of existing evidence never enters the original score calculation.
@@ -714,3 +777,11 @@ export function isActiveScan(state: ScanState | null | undefined): boolean {
     state !== "failed"
   );
 }
+
+export {
+  companySlug,
+  registrableDomain,
+  siteConnections,
+  type ConnectionPurpose,
+  type SiteConnection,
+} from "./site-connections";

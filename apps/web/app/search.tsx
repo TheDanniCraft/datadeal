@@ -63,11 +63,11 @@ export function DomainSearch({
                 size="sm"
                 key={host}
                 aria-hidden="true"
-                className="size-5 rounded-none! bg-transparent!"
+                className="size-5 rounded-none bg-transparent"
               >
                 {iconHost === host && (
                   <Avatar.Image
-                    className="rounded-none! object-contain!"
+                    className="rounded-none object-contain"
                     alt=""
                     src={
                       bundledSiteFavicon(host) ??
@@ -75,7 +75,7 @@ export function DomainSearch({
                     }
                   />
                 )}
-                <Avatar.Fallback className="bg-transparent!">◎</Avatar.Fallback>
+                <Avatar.Fallback className="bg-transparent">◎</Avatar.Fallback>
               </Avatar>
             </InputGroup.Prefix>
           )}

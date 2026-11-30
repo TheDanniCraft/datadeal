@@ -408,7 +408,7 @@ export function PaperPlane({
           ) : null}
         </svg>
 
-        <p className="absolute top-4 left-[8%] m-0 text-xs text-white/60">
+        <p className="absolute top-4 left-[8%] text-xs text-white/60">
           max {flightCap.toLocaleString("en")} pts
         </p>
 
@@ -449,26 +449,26 @@ export function PaperPlane({
             <span className="text-xl font-semibold opacity-80">pts</span>
           </p>
           {banked && (
-            <p className="m-0 text-sm font-semibold text-white/90">
+            <p className="text-sm font-semibold text-white/90">
               {final === null
                 ? `Still flying: ${live} pts`
                 : `The plane reached ${final} pts`}
             </p>
           )}
           {missed && (
-            <p className="m-0 text-sm font-semibold text-white/90">
+            <p className="text-sm font-semibold text-white/90">
               You collected nothing this time
             </p>
           )}
           {holding && (
             <div className="mt-3 grid w-[min(22rem,90%)] gap-1.5 rounded-2xl bg-black/30 px-5 py-4 backdrop-blur-sm">
-              <p className="m-0 text-sm font-semibold">
+              <p className="text-sm font-semibold">
                 The plane reached {flightCheckpoint} pts
               </p>
-              <p className="m-0 text-xs text-white/80">
+              <p className="text-xs text-white/80">
                 Collect now or risk flying on. It can fly away at any moment.
               </p>
-              <p className="m-0 mt-1 text-[.7rem] text-white/70">
+              <p className="mt-1 text-[.7rem] text-white/70">
                 Decide within 10 seconds or it flies on
               </p>
               <ProgressBar
@@ -489,14 +489,14 @@ export function PaperPlane({
 
       {/* Side panel */}
       <aside className="flex min-h-0 flex-col gap-4 bg-surface p-5 pt-6 sm:p-6">
-        <h2 className="m-0 pe-8 text-lg font-semibold">
+        <h2 className="pe-8 text-lg font-semibold">
           {state === "choose" ? "Your ad is done" : "Paper plane"}
         </h2>
 
         {state === "choose" ? (
           signedIn ? (
             <div className="grid gap-2">
-              <p className="m-0 text-sm text-muted">Choose one reward.</p>
+              <p className="text-sm text-muted">Choose one reward.</p>
               {(
                 [
                   [
@@ -526,7 +526,7 @@ export function PaperPlane({
             </div>
           ) : (
             <div className="grid gap-3">
-              <p className="m-0 text-sm text-muted">
+              <p className="text-sm text-muted">
                 Open the full report for {reward.domain} in this browser for 24
                 hours, including rescans.
               </p>
@@ -539,7 +539,7 @@ export function PaperPlane({
                 Open report for 24 hours
               </Button>
               <Link
-                className="inline-link text-sm"
+                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
                 href={"/account?returnTo=/rewards/" + reward.id}
               >
                 Sign in to keep the report or fly for points
@@ -548,7 +548,7 @@ export function PaperPlane({
           )
         ) : state === "points" || state === "unlocked" ? (
           <div className="grid gap-3">
-            <p className="m-0 text-sm">
+            <p className="text-sm">
               {state === "points"
                 ? `${guaranteedPoints} points were added to your wallet.`
                 : `The full report for ${reward.domain} is now in your account.`}
@@ -581,7 +581,7 @@ export function PaperPlane({
             </Card>
 
             {state === "ready" && (
-              <ol className="m-0 grid list-none gap-2.5 p-0 text-sm">
+              <ol className="grid list-none gap-2.5 p-0 text-sm">
                 {[
                   "Press Start and the plane takes off.",
                   `The number grows from 1 to ${flightCap} points, faster and faster.`,
@@ -642,20 +642,20 @@ export function PaperPlane({
                   </div>
                 )}
                 {banked && (
-                  <p className="m-0 flex items-center gap-2">
+                  <p className="flex items-center gap-2">
                     <span className="size-2 rounded-full bg-success" />
                     <strong className="tabular-nums">{payout}</strong>
                     <span className="text-muted">you collected</span>
                   </p>
                 )}
-                <p className="m-0 flex items-center gap-2">
+                <p className="flex items-center gap-2">
                   <span className="size-2 rounded-full bg-accent" />
                   <strong className="tabular-nums">{final ?? live}</strong>
                   <span className="text-muted">
                     {final === null ? "still flying…" : "the plane reached"}
                   </span>
                 </p>
-                <p className="m-0 text-xs text-muted">
+                <p className="text-xs text-muted">
                   {missed && lateTap
                     ? `Your tap arrived just after it flew away at ${final ?? live} pts. Your points are unchanged.`
                     : missed
@@ -723,7 +723,7 @@ export function PaperPlane({
               )}
               {banked && !standalone && (
                 <Link
-                  className="inline-link text-center text-xs"
+                  className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-center text-xs"
                   href="/account/rewards"
                 >
                   Open points wallet

@@ -15,9 +15,58 @@ import localFont from "next/font/local";
 import Link from "next/link";
 import Script from "next/script";
 import { brand } from "@datadeal/config";
+import { linkVariants } from "@heroui/styles";
+import { Separator } from "@heroui/react/separator";
 import { SiteNavigation } from "./site-navigation";
 import { ScanToastProvider } from "./report/[domain]/request-scan";
 import "./globals.css";
+
+// HeroUI's link style, muted for the footer.
+const footerLink = linkVariants().base({
+  className: "text-sm font-normal text-muted",
+});
+
+const footerColumns = [
+  [
+    "Explore",
+    [
+      ["/reports", "Reports"],
+      ["/insights", "Insights"],
+      ["/data-flow", "Data flow"],
+      ["/methodology", "Methodology"],
+    ],
+  ],
+  [
+    "Product",
+    [
+      ["/pricing", "Pricing"],
+      ["/developers", "API docs"],
+      ["/account", "Account"],
+    ],
+  ],
+  [
+    "Legal",
+    [
+      ["/privacy", "Privacy"],
+      ["/privacy#cookies", "Cookies"],
+      ["/advertising-disclosure", "Advertising disclosure"],
+      ["/terms", "Terms"],
+      ["/imprint", "Imprint"],
+    ],
+  ],
+] as const;
+
+/** The "D" mark next to the name, in the header and the footer. */
+function BrandMark() {
+  return (
+    <span
+      className="grid size-8 place-items-center rounded-xl bg-accent font-extrabold text-accent-foreground"
+      aria-hidden="true"
+    >
+      D
+    </span>
+  );
+}
 
 const inter = localFont({
   src: "./fonts/Inter.ttf",
@@ -64,7 +113,7 @@ export default async function Layout({
           }}
         />
       </head>
-      <body>
+      <body className="m-0 bg-background font-[family-name:var(--font-ui)] text-base leading-[1.55] text-foreground">
         {measurement && <AudienceMeasurement {...measurement} />}
         <a
           className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3"
@@ -78,13 +127,8 @@ export default async function Layout({
               className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight"
               href="/"
             >
-              <span
-                className="grid size-8 place-items-center rounded-xl bg-accent font-extrabold text-accent-foreground"
-                aria-hidden="true"
-              >
-                D
-              </span>
-              DataDeal
+              <BrandMark />
+              {brand.name}
             </Link>
             <SiteNavigation />
           </div>
@@ -92,16 +136,51 @@ export default async function Layout({
         <main id="main" className="mx-auto min-h-[69vh] max-w-[68.5rem] px-5">
           {children}
         </main>
-        <footer className="mx-auto flex max-w-[68.5rem] flex-wrap items-center gap-x-5 gap-y-2 border-t border-border px-5 py-8 text-sm text-muted [&_a]:py-1 hover:[&_a]:underline">
-          <Link href="/">DataDeal</Link>
-          <Link href="/developers">API docs</Link>
-          <Link href="/data-flow">Data flow</Link>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/privacy#cookies">Cookies</Link>
-          <Link href="/advertising-disclosure">Advertising disclosure</Link>
-          <Link href="/terms">Terms</Link>
-          <Link href="/imprint">Imprint</Link>
-          <PrivacySettingsLink hideWithoutAds />
+        <footer className="mt-16 border-t border-border bg-surface">
+          <div className="mx-auto grid max-w-[68.5rem] grid-cols-2 gap-10 px-5 py-12 md:grid-cols-[1.5fr_repeat(3,1fr)]">
+            <div className="col-span-2 grid content-start gap-3 md:col-span-1">
+              <Link
+                href="/"
+                className="inline-flex w-fit items-center gap-2.5 text-lg font-bold tracking-tight"
+              >
+                <BrandMark />
+                {brand.name}
+              </Link>
+              <p className="max-w-64 text-sm text-muted">{brand.tagline}</p>
+            </div>
+            {footerColumns.map(([title, links]) => (
+              <nav
+                key={title}
+                aria-label={title}
+                className="grid content-start gap-3"
+              >
+                <h2 className="text-sm font-semibold">{title}</h2>
+                <ul className="grid list-none gap-2 p-0">
+                  {links.map(([href, label]) => (
+                    <li key={href}>
+                      <Link href={href} className={footerLink}>
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                  {title === "Legal" && (
+                    <li>
+                      <PrivacySettingsLink
+                        hideWithoutAds
+                        className={footerLink}
+                      />
+                    </li>
+                  )}
+                </ul>
+              </nav>
+            ))}
+          </div>
+          <div className="mx-auto max-w-[68.5rem] px-5">
+            <Separator />
+            <p className="py-6 text-xs text-muted">
+              © {new Date().getFullYear()} {brand.name}
+            </p>
+          </div>
         </footer>
         <ScanToastProvider />
         {ads && (

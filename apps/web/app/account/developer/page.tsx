@@ -22,8 +22,10 @@ import {
 import { pointsEnabled } from "../../../lib/local-reward";
 import {
   developerApiPreview,
-  developerReportReadCost,
-  developerScanCost,
+  developerBasicReportCost,
+  developerFullReportCost,
+  developerLiveCachedCost,
+  developerLiveScanCost,
 } from "../../../lib/developer-token";
 import { database } from "../../../lib/reports";
 import { ApiTokens } from "./api-tokens";
@@ -56,7 +58,12 @@ function Amount({ value }: { value: string }) {
   );
 }
 
-const activityLabels = { report_read: "Saved report", scan: "Scan request" };
+const activityLabels = {
+  report_read: "Basic report",
+  report_full: "Full report",
+  live_cached: "Live, scanned within the hour",
+  scan: "Live scan",
+} as const;
 
 export default async function DeveloperAccountPage({
   searchParams,
@@ -174,8 +181,12 @@ export default async function DeveloperAccountPage({
         title="Prices"
         description={
           <>
-            What each request costs. Checking a scan’s status is free. See the{" "}
-            <Link className={linkVariants().base()} href="/developers">
+            What each request costs. Checking a live scan’s status is free, and
+            so is its report once the scan is done. Details are in the{" "}
+            <Link
+              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+              href="/developers"
+            >
               API documentation
             </Link>
             .
@@ -184,14 +195,21 @@ export default async function DeveloperAccountPage({
       >
         <AccountCard>
           <AccountStats stackOnMobile>
-            <AccountStat label="Current report" value="Free" />
             <AccountStat
-              label="Saved report"
-              value={pointCost(developerReportReadCost)}
+              label="Basic report"
+              value={pointCost(developerBasicReportCost)}
             />
             <AccountStat
-              label="New scan"
-              value={pointCost(developerScanCost)}
+              label="Full report"
+              value={pointCost(developerFullReportCost)}
+            />
+            <AccountStat
+              label="Live scan"
+              value={pointCost(developerLiveScanCost)}
+            />
+            <AccountStat
+              label="Live, scanned within the hour"
+              value={pointCost(developerLiveCachedCost)}
             />
           </AccountStats>
         </AccountCard>
@@ -200,7 +218,7 @@ export default async function DeveloperAccountPage({
         <>
           <ApiTokens
             records={tokens}
-            scansEnabled={developerApiPreview && developerScanCost !== null}
+            scansEnabled={developerApiPreview && developerLiveScanCost !== null}
           />
           <AccountSection
             title="Point activity"
@@ -223,11 +241,11 @@ export default async function DeveloperAccountPage({
                         {entry.refundedAt && " · points returned"}
                       </span>
                       <AccountDetails label="Request details">
-                        <p className="m-0">
+                        <p>
                           Idempotency key <code>{entry.requestKey}</code>
                         </p>
                         {entry.scanId && (
-                          <p className="m-0">
+                          <p>
                             Scan <code>{entry.scanId}</code>
                           </p>
                         )}
@@ -303,7 +321,7 @@ export default async function DeveloperAccountPage({
                           </time>
                         </span>
                         <AccountDetails label="Transaction details">
-                          <p className="m-0">
+                          <p>
                             Reference <code>{entry.reference}</code>
                           </p>
                         </AccountDetails>

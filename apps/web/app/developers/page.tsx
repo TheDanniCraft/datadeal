@@ -17,25 +17,19 @@ const endpoints = [
     "GET",
     "/reports/:domain",
     "reports:read",
-    "Read the current published report. A domain without a report returns 404.",
+    "Read the latest published report. By default you get the basic report: the score, verdict, summary and key findings. Add ?detail=full for the full report as well: every recorded visit, the cookie banner check, fingerprinting, policy sections, evidence and the score for each cookie choice. A domain without a report returns 404 and costs nothing.",
   ],
   [
     "POST",
-    "/reports/:domain",
-    "reports:read",
-    "Save a snapshot of the current public report. Retry with the same idempotency key to retrieve the same result.",
-  ],
-  [
-    "POST",
-    "/scans/:domain",
+    "/live/:domain",
     "scans:request",
-    "Queue a new scan. A successful request returns HTTP 202 with a scan ID and a Location header for checking progress.",
+    'Get the site as it is now. If it was scanned within the last hour, the full report comes back at once (HTTP 200, status "cached") at the lower price. Otherwise a fresh scan is queued (HTTP 202, status "queued") with a scan ID and a Location header for checking progress.',
   ],
   [
     "GET",
     "/scans/status/:id",
     "scans:request",
-    "Check your scan by ID. The status includes the points charged and refunded, and a report path when the result is published. Status checks are free.",
+    "Check a live scan by ID: the points charged and refunded, and once it is done, its full report. Status checks are free, and so is the report of a scan you paid for.",
   ],
 ] as const;
 export default function DevelopersPage() {
@@ -100,9 +94,12 @@ export default function DevelopersPage() {
                 (localPointsEnabled()
                   ? " Buy a pack or earn them by flying the paper plane."
                   : " Buy a pack on your Points page.")}{" "}
-              Your developer account shows the balance and the points each
-              request used. Failed or unusable scans are refunded automatically,
-              and retries aren't charged twice.
+              Every response says what it cost in the{" "}
+              <code>DataDeal-Points-Charged</code> header. Like prompt caching,
+              a live request is cheaper when the site was scanned within the
+              hour. Failed or unusable scans are refunded automatically, and a
+              retry with the same <code>Idempotency-Key</code> isn&apos;t
+              charged twice.
             </p>
           </section>
           <section id="endpoints">
@@ -113,7 +110,7 @@ export default function DevelopersPage() {
             {endpoints.map(([verb, path, scope, description]) => (
               <div className="space-y-2" key={verb + path}>
                 <Separator className="mb-2" />
-                <h3 className="flex items-center gap-3">
+                <h3 className="flex items-center gap-3 text-lg font-semibold">
                   <Chip size="sm">{verb}</Chip>
                   <code>{path}</code>
                 </h3>
@@ -129,9 +126,10 @@ export default function DevelopersPage() {
               Errors and retries
             </h2>
             <p>
-              Send an <code>Idempotency-Key</code> with each POST. Use 1–160
-              letters, digits, periods, underscores, colons or hyphens. Retry
-              the same operation with the same key to avoid a second charge.
+              Send an <code>Idempotency-Key</code> with each live request, and
+              optionally with report reads. Use 1–160 letters, digits, periods,
+              underscores, colons or hyphens. Retry the same request with the
+              same key to get the same response without a second charge.
             </p>
             <dl className="divide-y divide-separator">
               {[
@@ -163,7 +161,7 @@ export default function DevelopersPage() {
               ))}
             </dl>
             <Link
-              className="text-accent underline underline-offset-2"
+              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
               href="/account/developer"
             >
               Open developer account

@@ -23,6 +23,7 @@ import {
 } from "@datadeal/scanner";
 import { analyzeInventory } from "./inventory-analysis";
 import { analysisFailure, analyzeWithRetry } from "./analysis-retry";
+import { consentProblem } from "./consent-problem";
 import {
   consentSettleMs,
   measureContentPages,
@@ -278,13 +279,29 @@ export async function runWorker(
           const homepage = new URL(homepageSource.url);
           const browser = await launchBrowser();
           try {
-            const { observations, coverage } = await observeConsentWithCoverage(
-              browser,
-              homepage,
-              undefined,
-              compareIdentifiers,
-            );
+            const { observations, coverage, banner, consentBanner } =
+              await observeConsentWithCoverage(
+                browser,
+                homepage,
+                undefined,
+                compareIdentifiers,
+              );
             report.consentCoverage = coverage;
+            if (consentBanner) report.consentBanner = consentBanner;
+            const problem = consentProblem(
+              coverage,
+              banner,
+              homepage,
+              consentBanner?.rejectPath,
+            );
+            if (problem)
+              await db
+                .reportScanProblem({
+                  scanId: job.id,
+                  domain: job.domain,
+                  ...problem,
+                })
+                .catch(() => undefined);
             report.partial = !(
               observations.some(({ scenario }) => scenario === "default") &&
               report.findings.some(({ rule }) => rule === "policy_available")
@@ -443,6 +460,23 @@ export async function runWorker(
           return undefined;
         });
         if (inventory) report.storageInventory = inventory;
+        // What kind of site it is, for the insights. Optional like the rest.
+        const category = await analyzer
+          .categorize?.(report, AbortSignal.timeout(60_000))
+          .catch((error: unknown) => {
+            const { reason, providerStatus } = analysisFailure(error);
+            console.warn(
+              JSON.stringify({
+                event: "category_unavailable",
+                scanId: job.id,
+                reason,
+                providerStatus,
+              }),
+            );
+            return null;
+          });
+        if (category)
+          report.siteCategory = { ...category, model: analyzer.model };
       }
       if (!(await renewLease("publication"))) continue;
       // A report that fails validation fails this job, not the whole worker.
@@ -472,6 +506,32 @@ export async function runWorker(
           hasReport: published && report !== null,
         }),
       );
+      // Keep the cross-site insights current. Never fails the scan.
+      if (published && report && !report.demo) {
+        await db.refreshSiteFacts().catch(() => undefined);
+        // Group new vendor names by company ("Google Tag Manager" → Google),
+        // then rebuild the sites that name them. Never fails the scan.
+        await (async () => {
+          const vendors = await db.ungroupedVendors();
+          if (!vendors.length || !analyzer.groupVendors) return;
+          const companies = await analyzer.groupVendors(
+            vendors,
+            AbortSignal.timeout(90_000),
+          );
+          await db.setVendorCompanies(companies, analyzer.model);
+          await db.refreshSiteFacts();
+        })().catch((error: unknown) => {
+          const { reason, providerStatus } = analysisFailure(error);
+          console.warn(
+            JSON.stringify({
+              event: "vendor_grouping_unavailable",
+              scanId: job.id,
+              reason,
+              providerStatus,
+            }),
+          );
+        });
+      }
       // Tell watchers what changed. Mail problems never fail the scan.
       if (published && mailer && report && !report.demo)
         await db

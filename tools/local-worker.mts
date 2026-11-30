@@ -41,6 +41,12 @@ const replayDomain =
 // Scoring v2 dry run on a saved scan: classify, research, score, print.
 const inventoryDomain =
   args[0] === "--inventory" && args.length === 3 ? args[1] : undefined;
+// Site types for scans published before categories existed.
+const categorize = args[0] === "--categorize";
+const applyCategories = categorize && args[1] === "--apply";
+// Companies for the vendor names already in the facts.
+const groupVendors = args[0] === "--group-vendors";
+const applyGroups = groupVendors && args[1] === "--apply";
 const recoverDomain =
   args[0] === "--recover-summary" &&
   (args.length === 3 || (args.length === 4 && args[3] === "--apply"))
@@ -56,10 +62,12 @@ if (
   !scanDomain &&
   !replayDomain &&
   !recoverDomain &&
-  !inventoryDomain
+  !inventoryDomain &&
+  !(categorize && args.length <= 2 && (args.length === 1 || applyCategories)) &&
+  !(groupVendors && args.length <= 2 && (args.length === 1 || applyGroups))
 )
   throw new Error(
-    "Use --smoke, --scan DOMAIN, --replay DOMAIN SCAN_ID, or --recover-summary DOMAIN SCAN_ID [--apply].",
+    "Use --smoke, --scan DOMAIN, --replay DOMAIN SCAN_ID, --recover-summary DOMAIN SCAN_ID [--apply], --categorize [--apply], or --group-vendors [--apply].",
   );
 if (!smoke && !scanDomain) {
   if (!process.env.DATABASE_URL)
@@ -82,7 +90,57 @@ try {
       model + " (Claude subscription)",
       complete,
     );
-    if (recoverDomain) {
+    if (groupVendors) {
+      const db = connect(process.env.DATABASE_URL!);
+      try {
+        await db.refreshSiteFacts();
+        const vendors = await db.ungroupedVendors(1000);
+        console.info(`${vendors.length} vendor names without a company.`);
+        for (let at = 0; at < vendors.length; at += 80) {
+          const batch = vendors.slice(at, at + 80);
+          const companies = await analyzer.groupVendors!(
+            batch,
+            AbortSignal.timeout(180_000),
+          );
+          for (const [vendor, company] of companies)
+            console.info(`${vendor} → ${company}`);
+          if (applyGroups)
+            await db.setVendorCompanies(companies, analyzer.model);
+        }
+        if (applyGroups) await db.refreshSiteFacts();
+        else console.info("Dry run. Add --apply to save the companies.");
+      } finally {
+        await db.close();
+      }
+    } else if (categorize) {
+      const db = connect(process.env.DATABASE_URL!);
+      try {
+        const reports = await db.uncategorizedReports();
+        console.info(`${reports.length} sites without a type.`);
+        for (const report of reports) {
+          const found = await analyzer.categorize!(
+            report,
+            AbortSignal.timeout(90_000),
+          ).catch((error: unknown) => {
+            console.warn(report.domain, "failed:", String(error));
+            return null;
+          });
+          if (!found) continue;
+          console.info(
+            `${report.domain}: ${found.category} (${found.confidence})`,
+          );
+          if (applyCategories)
+            await db.setSiteCategory(report.id, {
+              ...found,
+              model: analyzer.model,
+            });
+        }
+        if (applyCategories) await db.refreshSiteFacts();
+        else console.info("Dry run. Add --apply to save the types.");
+      } finally {
+        await db.close();
+      }
+    } else if (recoverDomain) {
       const db = connect(process.env.DATABASE_URL!);
       try {
         const { report, output } = await db.policyReviewSource(

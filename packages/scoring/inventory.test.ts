@@ -119,7 +119,7 @@ describe("calibration", () => {
     expect(r).toMatchObject({
       score: 99,
       grade: "Excellent",
-      rulesRevision: "contextual-practices-9",
+      rulesRevision: "contextual-practices-10",
     });
   });
 

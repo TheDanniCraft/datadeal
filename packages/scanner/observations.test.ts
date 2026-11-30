@@ -52,6 +52,49 @@ it("pairs collection, disclosure and purpose wording with the passage beneath ea
   ).toEqual(rows.map(([, text, topic]) => [topic, text]));
 });
 
+it("reads numbered bold titles that open a paragraph, with their subsections", () => {
+  const $ = load(`<main>
+    <p><strong>2.&nbsp; Kontaktdaten des Datenschutzbeauftragten<br></strong>Sie erreichen ihn unter</p>
+    <p>E-Mail: dsb@example.de</p>
+    <p><strong>3. Zwecke der Datenverarbeitung, Rechtsgrundlagen und berechtigte Interessen, die von dem Verantwortlichen oder einem Dritten verfolgt werden</strong></p>
+    <p><strong>3.1. Vertrag<br></strong>Wir verarbeiten Bestelldaten.</p>
+    <p><strong>3.9 Kategorien von Empfängern</strong></p>
+    <p><strong>3.9.1 Auftragsverarbeiter<br></strong>Dienstleister hosten den Shop.</p>
+    <p><strong>Wichtig: </strong>bold words inside a sentence are no title.</p>
+    <p><strong>12. Dauer der Speicherung der Daten<br></strong>Solange es nötig ist.</p>
+    <p><strong>13. Ihre Rechte<br></strong>Sie haben ein Recht auf Löschung.</p>
+  </main>`);
+  expect(
+    extractPolicySections($).map(({ topic, title, excerpt }) => [
+      topic,
+      title,
+      excerpt,
+    ]),
+  ).toEqual([
+    [
+      "contact",
+      "2. Kontaktdaten des Datenschutzbeauftragten",
+      "Sie erreichen ihn unter E-Mail: dsb@example.de",
+    ],
+    [
+      "purpose",
+      expect.stringMatching(/^3\. Zwecke der Datenverarbeitung/),
+      expect.stringContaining("Wir verarbeiten Bestelldaten."),
+    ],
+    [
+      "sharing",
+      "3.9 Kategorien von Empfängern",
+      "3.9.1 Auftragsverarbeiter Dienstleister hosten den Shop. Wichtig: bold words inside a sentence are no title.",
+    ],
+    [
+      "retention",
+      "12. Dauer der Speicherung der Daten",
+      "Solange es nötig ist.",
+    ],
+    ["rights", "13. Ihre Rechte", "Sie haben ein Recht auf Löschung."],
+  ]);
+});
+
 it("recognizes combined privacy links without mistaking cookie settings for a policy", () => {
   expect(isPrivacyLinkLabel("Privacy and cookies")).toBe(true);
   expect(isPrivacyLinkLabel("Cookies & Datenschutz")).toBe(true);

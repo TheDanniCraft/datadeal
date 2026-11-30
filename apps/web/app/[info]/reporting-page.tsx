@@ -1,6 +1,6 @@
 import { Card } from "@heroui/react/card";
 import { Chip } from "@heroui/react/chip";
-import { anonymousFlagsPerDay, flagStake } from "@datadeal/database";
+import { flagStake } from "@datadeal/database";
 import { blockedScanPoints } from "@datadeal/database";
 
 /** How "Report a problem" works: why it holds points, and what happens next. */
@@ -56,14 +56,14 @@ export function ReportingPage() {
             </Card.Content>
           </Card>
         </section>
-        <section aria-labelledby="anonymous">
-          <h2 id="anonymous">Without an account</h2>
+        <section aria-labelledby="account">
+          <h2 id="account">Why reporting needs an account</h2>
           <p>
-            You can report without signing in. No points are involved, so
-            anonymous reports are limited to one per report and{" "}
-            {anonymousFlagsPerDay} a day from the same network. To tell them
-            apart we keep a keyed hash of your network range, not your IP
-            address.
+            Every report puts {flagStake} points at stake. That keeps reports
+            honest: a wrong report costs the reporter, a right one pays back
+            more. Without an account there is nothing at stake, and limits per
+            network are easy to get around, so you need to sign in and hold the
+            points to report.
           </p>
         </section>
         <section aria-labelledby="next">

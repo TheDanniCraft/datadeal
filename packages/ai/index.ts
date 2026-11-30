@@ -11,6 +11,14 @@ import {
   publishDataPractices,
 } from "./practices";
 export { publishDataPractices } from "./practices";
+import { categoryInput, categoryInstructions, parseCategory } from "./category";
+import { companyInput, companyInstructions, parseCompanies } from "./companies";
+export { parseCompanies } from "./companies";
+export {
+  categoryInput,
+  categoryPromptVersion,
+  parseCategory,
+} from "./category";
 import {
   declaredPlausibleCloud,
   scopedHostingEvidence,
@@ -89,6 +97,16 @@ export interface EvidenceAnalyzer {
   analyze(
     evidence: readonly Evidence[],
   ): Promise<z.infer<typeof candidateList>>;
+  /** The company behind each vendor name ("Google Tag Manager" → Google). */
+  groupVendors?(
+    vendors: readonly string[],
+    signal: AbortSignal,
+  ): Promise<Map<string, string>>;
+  /** What kind of site it is, from what the site says about itself. */
+  categorize?(
+    report: ScanReport,
+    signal: AbortSignal,
+  ): Promise<ReturnType<typeof parseCategory>>;
   /** Scoring v2: classifies the value-free storage and recipient inventory. */
   classifyInventory?(
     inventory: Pick<StorageInventory, "storage" | "recipients">,
@@ -981,6 +999,25 @@ export function completionAnalyzer(
         16000,
       );
       return completeAnalysisReview(jsonOutput(output), supplied, complete);
+    },
+    async groupVendors(vendors, signal) {
+      if (!vendors.length) return new Map();
+      const output = await complete(
+        companyInstructions,
+        companyInput(vendors),
+        signal,
+        4000,
+      );
+      return parseCompanies(jsonOutput(output), vendors);
+    },
+    async categorize(report, signal) {
+      const output = await complete(
+        categoryInstructions,
+        JSON.stringify(categoryInput(report)),
+        signal,
+        256,
+      );
+      return parseCategory(jsonOutput(output));
     },
     classifyInventory: (inventory, evidence, itemIds) =>
       classifyInventory(complete, jsonOutput, inventory, evidence, itemIds),

@@ -38,10 +38,12 @@ export function ReportContentPages({
   sample,
   homepage,
   homepageAccepted,
+  homepageRejected,
 }: {
   sample: PublicContentPageSample;
   homepage?: Visit;
   homepageAccepted?: Visit;
+  homepageRejected?: Visit;
 }) {
   if (!sample.pages.length) return null;
   const greatest = biggestContentPageDifference(sample, homepage);
@@ -62,7 +64,11 @@ export function ReportContentPages({
     {
       key: "home",
       name: "Homepage",
-      visits: { default: homepage, accepted: homepageAccepted },
+      visits: {
+        default: homepage,
+        rejected: homepageRejected,
+        accepted: homepageAccepted,
+      },
     },
     ...sample.pages.map((page) => ({
       key: page.path,
@@ -77,6 +83,15 @@ export function ReportContentPages({
       ) as Partial<Record<Scenario, Visit>>,
     })),
   ];
+  // A page none of the visits could measure (it redirected, timed out or
+  // showed a bot check) is a row of dashes: count it instead of listing it.
+  const unmeasured = rows.filter(
+    (row) => row.key !== "home" && !Object.keys(row.visits).length,
+  ).length;
+  const measured = rows.filter(
+    (row) => row.key === "home" || Object.keys(row.visits).length,
+  );
+  if (measured.length < 2) return null;
   const shown = columns.filter(([scenario]) =>
     rows.some((row) => row.visits[scenario]),
   );
@@ -87,15 +102,20 @@ export function ReportContentPages({
     : undefined;
 
   return (
-    <section aria-labelledby="content-pages-title" className="min-w-0 py-4">
-      <h2 id="content-pages-title" className="text-xl! font-semibold!">
-        Other pages we visited
-      </h2>
-      <p className="mt-1 mb-3 text-sm text-muted">
-        {greatest && homepage && greatestName
-          ? `The ${names.get(greatestName.path)} page reached ${domainCount(greatest.outside)} before you choose, the homepage ${homepage.outside}.`
-          : "Outside domains the browser reached on each page."}
-      </p>
+    <section
+      aria-labelledby="content-pages-title"
+      className="grid min-w-0 gap-3"
+    >
+      <div>
+        <h2 id="content-pages-title" className="text-xl font-semibold">
+          Other pages we visited
+        </h2>
+        <p className="text-sm text-muted">
+          {greatest && homepage && greatestName
+            ? `The ${names.get(greatestName.path)} page reached ${domainCount(greatest.outside)} before you choose, the homepage ${homepage.outside}.`
+            : "Outside domains the browser reached on each page. Press a number to see that visit."}
+        </p>
+      </div>
       <Table className="min-w-0">
         <Table.ScrollContainer>
           <Table.Content
@@ -117,7 +137,7 @@ export function ReportContentPages({
               ))}
             </Table.Header>
             <Table.Body>
-              {rows.map((row) => (
+              {measured.map((row) => (
                 <Table.Row key={row.key} id={row.key}>
                   <Table.Cell className="font-medium">
                     <span title={row.path}>{row.name}</span>
@@ -136,6 +156,13 @@ export function ReportContentPages({
           </Table.Content>
         </Table.ScrollContainer>
       </Table>
+      {unmeasured > 0 && (
+        <p className="text-xs text-muted">
+          {unmeasured === 1
+            ? "1 more page couldn't be measured."
+            : `${unmeasured} more pages couldn't be measured.`}
+        </p>
+      )}
     </section>
   );
 }

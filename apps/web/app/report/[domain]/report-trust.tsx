@@ -9,6 +9,7 @@ import {
   RadioGroup,
   Spinner,
   TextArea,
+  buttonVariants,
 } from "@heroui/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -81,7 +82,7 @@ export function ReportProblem({
   const [result, setResult] = useState<
     | { kind: "sent"; stake: number }
     | { kind: "duplicate" }
-    | { kind: "limited" }
+    | { kind: "points" }
     | { kind: "sign_in" }
     | { kind: "error" }
   >();
@@ -102,8 +103,8 @@ export function ReportProblem({
         ? { kind: "sent", stake: body.stake ?? 0 }
         : body?.status === "duplicate"
           ? { kind: "duplicate" }
-          : body?.status === "limited"
-            ? { kind: "limited" }
+          : body?.status === "insufficient"
+            ? { kind: "points" }
             : response?.status === 401
               ? { kind: "sign_in" }
               : { kind: "error" },
@@ -112,18 +113,15 @@ export function ReportProblem({
   }
 
   const noteRequired = reason === "other";
-  const label = (
-    <>
-      <ReportIcon name="flag" /> Report
-    </>
-  );
+  const label = <ReportIcon name="flag" />;
 
   return (
     <>
       <Button
+        isIconOnly
         size="sm"
         variant="danger-soft"
-        className="gap-1.5 [&_svg]:size-4"
+        className="[&_svg]:size-4"
         aria-label={"Report a problem with the " + host + " report"}
         onPress={() => {
           setResult(undefined);
@@ -152,6 +150,42 @@ export function ReportProblem({
                         ? `We hold ${result.stake} points until then. If the report turns out wrong, you get them back plus ${stake} points.`
                         : "Other visitors' browsers will re-check the site as well."}
                     </Alert.Description>
+                  </Alert.Content>
+                </Alert>
+              ) : !signedIn ? (
+                <Alert status="accent">
+                  <Alert.Indicator />
+                  <Alert.Content>
+                    <Alert.Title>Sign in to report a problem</Alert.Title>
+                    <Alert.Description>
+                      {stake > 0
+                        ? `A report holds ${stake} points until a moderator decides. You get them back with a reward if you're right.`
+                        : "Reports are tied to an account so they can't be sent in bulk."}
+                    </Alert.Description>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <a
+                        href={
+                          "/account?returnTo=" +
+                          encodeURIComponent("/report/" + host)
+                        }
+                        className={buttonVariants({
+                          size: "sm",
+                          className: "no-underline",
+                        })}
+                      >
+                        Sign in
+                      </a>
+                      <Link
+                        href="/reporting"
+                        className={buttonVariants({
+                          size: "sm",
+                          variant: "tertiary",
+                          className: "no-underline",
+                        })}
+                      >
+                        How reporting works
+                      </Link>
+                    </div>
                   </Alert.Content>
                 </Alert>
               ) : (
@@ -186,11 +220,14 @@ export function ReportProblem({
                     value={note}
                     onChange={(event) => setNote(event.target.value)}
                   />
-                  <p className="m-0 text-muted">
-                    {signedIn && stake > 0
-                      ? `Reporting deducts ${stake} points from your balance. `
-                      : "No points are involved without an account. "}
-                    <Link className="inline-link" href="/reporting">
+                  <p className="text-muted">
+                    {stake > 0
+                      ? `Reporting holds ${stake} points until a moderator decides. `
+                      : ""}
+                    <Link
+                      className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                      href="/reporting"
+                    >
                       How reporting works
                     </Link>
                   </p>
@@ -205,8 +242,8 @@ export function ReportProblem({
                         <Alert.Title>
                           {result.kind === "duplicate"
                             ? "You already reported this report."
-                            : result.kind === "limited"
-                              ? "Too many reports from your network today. Sign in to send more."
+                            : result.kind === "points"
+                              ? `You need ${stake} points to report. Earn or buy them on the Points page.`
                               : result.kind === "sign_in"
                                 ? "Sign in to report this one."
                                 : "Couldn't send it. Try again in a moment."}

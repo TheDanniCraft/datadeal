@@ -73,7 +73,7 @@ export function BuyPoints({
               <Modal.Heading>Buy points</Modal.Heading>
             </Modal.Header>
             <Modal.Body className="grid gap-4 text-sm">
-              <p className="m-0 text-muted">
+              <p className="text-muted">
                 Points open reports, skip the scan line, keep sites updated and
                 pay for Developer API requests. Packs are a one-time payment.
               </p>

@@ -12,6 +12,7 @@ import {
   toast,
 } from "@heroui/react";
 import { ReportIcon } from "./report-icon";
+import { ItemCard } from "@heroui-pro/react/item-card";
 import { useCallback, useState } from "react";
 import { RewardModal } from "../../rewards/reward-modal";
 import { useRewardedAd } from "../../../lib/ads/rewarded-ad";
@@ -150,25 +151,39 @@ function TestOffer({
             <Modal.Body>
               {signedIn ? (
                 <div className="grid gap-4">
-                  <p className="m-0 text-sm leading-relaxed text-muted">
-                    Watch one short ad, then choose:
+                  <p className="text-sm leading-relaxed text-muted">
+                    Watch one short ad. Afterwards you pick one of these:
                   </p>
-                  <ul className="m-0! grid list-none gap-2 p-0!">
-                    {[
+                  <ul className="grid list-none gap-2 p-0 sm:grid-cols-2">
+                    {(
                       [
-                        "Keep this report",
-                        "This scan stays in your account for good. A newer scan of the site needs a new unlock.",
-                      ],
-                      [
-                        "Or fly the paper plane",
-                        `Collect before it flies away for 1–${flightCap} points, or miss and get nothing. Points unlock any report later.`,
-                      ],
-                    ].map(([title, text]) => (
-                      <li key={title}>
-                        <Card variant="secondary" className="gap-0 p-3">
-                          <p className="m-0 font-medium">{title}</p>
-                          <p className="m-0 text-sm text-muted">{text}</p>
-                        </Card>
+                        [
+                          "bookmark",
+                          "Keep this report",
+                          "This scan stays in your account for good. A newer scan of the site needs a new unlock.",
+                        ],
+                        [
+                          "plane",
+                          "Fly the paper plane",
+                          `Collect it before it flies away for 1–${flightCap} points, or miss and get nothing. Points unlock any report later.`,
+                        ],
+                      ] as const
+                    ).map(([icon, title, text]) => (
+                      <li key={title} className="min-w-0">
+                        <ItemCard
+                          variant="secondary"
+                          className="h-full items-start"
+                        >
+                          <ItemCard.Icon className="bg-accent/15 text-accent [&_svg]:size-4">
+                            <ReportIcon name={icon} />
+                          </ItemCard.Icon>
+                          <ItemCard.Content>
+                            <ItemCard.Title>{title}</ItemCard.Title>
+                            <ItemCard.Description className="whitespace-normal">
+                              {text}
+                            </ItemCard.Description>
+                          </ItemCard.Content>
+                        </ItemCard>
                       </li>
                     ))}
                   </ul>
@@ -186,7 +201,7 @@ function TestOffer({
                     className="grid content-between gap-4"
                   >
                     <div>
-                      <h3 className="m-0 text-base font-semibold">
+                      <h3 className="text-base font-semibold">
                         Continue as guest
                       </h3>
                       <p className="mt-1 mb-0 text-sm leading-relaxed text-muted">
@@ -205,7 +220,7 @@ function TestOffer({
                   </Card>
                   <Card className="grid content-between gap-4">
                     <div>
-                      <h3 className="m-0 text-base font-semibold">
+                      <h3 className="text-base font-semibold">
                         Sign in to keep it
                       </h3>
                       <p className="mt-1 mb-0 text-sm leading-relaxed text-muted">
@@ -302,7 +317,7 @@ export function RewardedAdTest({
       <Separator />
       <div className="grid min-w-0 gap-y-2 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-6 sm:gap-y-0 sm:px-8">
         <div className="min-w-0 self-center sm:col-start-1 sm:row-span-2">
-          <h3 className="m-0 text-base font-semibold">One-domain access</h3>
+          <h3 className="text-base font-semibold">One-domain access</h3>
           <p className="mt-1 mb-0 max-w-prose text-sm leading-relaxed text-muted">
             {description}
           </p>
@@ -311,7 +326,10 @@ export function RewardedAdTest({
               You have {pointBalance.toLocaleString("en")} of the{" "}
               {defaultReportPointCost} points that unlock a scan
               {ads ? " without an ad" : ""}.{" "}
-              <a className="inline-link" href="/account/rewards">
+              <a
+                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                href="/account/rewards"
+              >
                 {ads ? "My points" : "Get points"}
               </a>
             </p>

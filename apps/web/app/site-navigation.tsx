@@ -7,6 +7,7 @@ import { DomainSearch } from "./search";
 
 const destinations = [
   ["/reports", "Reports"],
+  ["/insights", "Insights"],
   ["/methodology", "Methodology"],
   ["/pricing", "Pricing"],
   ["/account/developer", "Developers"],

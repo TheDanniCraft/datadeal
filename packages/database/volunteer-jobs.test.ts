@@ -512,17 +512,19 @@ describe.skipIf(!url)("PostgreSQL work mode", () => {
       const reporters: string[] = [];
       for (const label of ["flag-a", "flag-b", "flag-c"])
         reporters.push(await insertTestUser(sql, label));
-      await sql.begin((tx) =>
-        applyReportPoints(tx, {
-          userId: reporters[0],
-          delta: 40,
-          operation: "test_grant",
-          referenceId: randomUUID(),
-        }),
-      );
+      // Every reporter needs the full stake to report.
+      for (const userId of reporters)
+        await sql.begin((tx) =>
+          applyReportPoints(tx, {
+            userId,
+            delta: 40,
+            operation: "test_grant",
+            referenceId: randomUUID(),
+          }),
+        );
       expect(
         await db.flagReport(
-          { userId: reporters[0] },
+          reporters[0],
           scanId,
           "score_wrong",
           "Looks off",
@@ -531,17 +533,11 @@ describe.skipIf(!url)("PostgreSQL work mode", () => {
       ).toEqual({ status: "flagged", stake: 25 });
       expect(await balance(sql, reporters[0])).toBe(15);
       expect(
-        await db.flagReport(
-          { userId: reporters[0] },
-          scanId,
-          "other",
-          null,
-          true,
-        ),
+        await db.flagReport(reporters[0], scanId, "other", null, true),
       ).toEqual({ status: "duplicate" });
       for (const reporter of reporters.slice(1))
         await db.flagReport(
-          { userId: reporter },
+          reporter,
           scanId,
           "behaves_differently",
           null,
@@ -561,29 +557,38 @@ describe.skipIf(!url)("PostgreSQL work mode", () => {
     }
   });
 
-  it("takes anonymous reports without points, once per network", async () => {
+  it("refuses a report without the full stake, except from moderators", async () => {
     const db = connect(url!);
     const sql = postgres(url!);
     try {
-      const domain = "anonymous." + randomUUID() + ".dd-test.dev";
+      const domain = "stake." + randomUUID() + ".dd-test.dev";
       const scanId = randomUUID();
       await sql`insert into domains(name) values (${domain})`;
       await sql`insert into scans(id, domain, state, report) values (${scanId}, ${domain},
         'completed', ${JSON.stringify(workerReport(scanId, domain, []))}::text::jsonb)`;
-      const networkHash = randomBytes(32).toString("hex");
+      const poor = await insertTestUser(sql, "poor-reporter");
+      await sql.begin((tx) =>
+        applyReportPoints(tx, {
+          userId: poor,
+          delta: 10,
+          operation: "test_grant",
+          referenceId: randomUUID(),
+        }),
+      );
+      expect(await db.flagReport(poor, scanId, "other", "Odd", true)).toEqual({
+        status: "insufficient",
+        stake: 25,
+      });
+      // Nothing was kept or taken.
+      expect(await balance(sql, poor)).toBe(10);
+      const [left] = await sql`select 1 from report_flags
+        where scan_id = ${scanId} and user_id = ${poor}`;
+      expect(left).toBeUndefined();
+      const moderator = await insertTestUser(sql, "stake-moderator");
+      await sql`insert into account_roles(user_id, role) values (${moderator}, 'moderator')`;
       expect(
-        await db.flagReport({ networkHash }, scanId, "other", "Odd", true),
+        await db.flagReport(moderator, scanId, "score_wrong", null, true),
       ).toEqual({ status: "flagged", stake: 0 });
-      expect(
-        await db.flagReport({ networkHash }, scanId, "score_wrong", null, true),
-      ).toEqual({ status: "duplicate" });
-      const [flag] = await sql<{ id: string }[]>`
-        select id from report_flags where scan_id = ${scanId}`;
-      const moderator = await insertTestUser(sql, "anonymous-moderator");
-      expect(await db.decideFlag(moderator, flag.id, true)).toBe(true);
-      expect(
-        (await db.moderationQueue()).flags.some((row) => row.id === flag.id),
-      ).toBe(false);
     } finally {
       await Promise.all([db.close(), sql.end()]);
     }

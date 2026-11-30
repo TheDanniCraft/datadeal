@@ -30,12 +30,18 @@ export function ImprintPage() {
           <h2 id="imprint-contact">Contact</h2>
           <p>
             Email:{" "}
-            <a className="inline-link" href={"mailto:" + operator.email}>
+            <a
+              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+              href={"mailto:" + operator.email}
+            >
               {operator.email}
             </a>
             <br />
             Phone:{" "}
-            <a className="inline-link" href={phone}>
+            <a
+              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+              href={phone}
+            >
               {operator.phone}
             </a>
           </p>

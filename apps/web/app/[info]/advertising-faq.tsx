@@ -89,7 +89,11 @@ function BrowserGuidance() {
         <p className="leading-relaxed">{instructions}</p>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {sources.map(([label, href]) => (
-            <a key={href} className="inline-link" href={href}>
+            <a
+              key={href}
+              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+              href={href}
+            >
               {label}
             </a>
           ))}
@@ -101,7 +105,10 @@ function BrowserGuidance() {
     return (
       <div className={disclosureStyles}>
         {guides.map((guide) => (
-          <details key={guide.browser}>
+          <details
+            key={guide.browser}
+            className="[&>summary]:cursor-pointer [&>summary]:font-semibold"
+          >
             <summary>{guide.browser}</summary>
             {guide.content}
           </details>
@@ -137,7 +144,9 @@ function BrowserGuidance() {
 export function AdvertisingPrivacyHelp() {
   return (
     <section id="browser-privacy" className="scroll-mt-6 space-y-3">
-      <h2 className="mt-8 text-2xl">Browser privacy settings</h2>
+      <h2 className="mt-8 text-2xl font-semibold tracking-tight">
+        Browser privacy settings
+      </h2>
       <p>
         In the EEA, the UK and Switzerland, Google’s consent message asks before
         ads use cookies or personal data. You can change that choice any time in
@@ -149,7 +158,7 @@ export function AdvertisingPrivacyHelp() {
         extension can also stop an ad request. You can keep these protections on
         and read the free report.
       </p>
-      <h3 className="pt-2 font-medium">Check your desktop browser</h3>
+      <h3 className="pt-2 text-lg font-medium">Check your desktop browser</h3>
       <BrowserGuidance />
     </section>
   );

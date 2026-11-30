@@ -48,7 +48,7 @@ export function HistoryComparison({
                       {sources.map(({ id, label }) => (
                         <a
                           key={id}
-                          className="inline-link"
+                          className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
                           href={
                             (index ? "" : "?scan=" + visit.scanId) +
                             "#evidence-" +
@@ -92,11 +92,14 @@ export function HistoryComparison({
             <p>The recorded destination lists matched.</p>
           )}
           <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-            <a className="inline-link" href={destinations.previous.href}>
+            <a
+              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+              href={destinations.previous.href}
+            >
               Earlier browser visit
             </a>
             <a
-              className="inline-link"
+              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
               href={"#evidence-" + destinations.current.evidenceId}
             >
               Later browser visit
@@ -109,16 +112,19 @@ export function HistoryComparison({
           <ul className="space-y-4">
             {policy.map((change) => (
               <li key={change.current.evidenceId + change.quote}>
-                <h4 className="font-medium">{change.heading}</h4>
+                <h4 className="text-sm font-medium">{change.heading}</h4>
                 <blockquote className="my-2 border-s-2 border-accent ps-3">
                   {change.quote}
                 </blockquote>
                 <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-                  <a className="inline-link" href={change.previous.href}>
+                  <a
+                    className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                    href={change.previous.href}
+                  >
                     Earlier policy section
                   </a>
                   <a
-                    className="inline-link"
+                    className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
                     href={"#evidence-" + change.current.evidenceId}
                     data-citation-quote={change.quote}
                   >

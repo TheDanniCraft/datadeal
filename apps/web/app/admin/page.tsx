@@ -2,7 +2,11 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Chip } from "@heroui/react/chip";
 import { linkVariants } from "@heroui/styles";
-import type { FlagReason } from "@datadeal/database";
+import type {
+  FlagReason,
+  ScanProblemDetails,
+  ScanProblemKind,
+} from "@datadeal/database";
 import { requireStaffPage } from "../../lib/moderation-auth";
 import {
   AccountCard,
@@ -11,7 +15,7 @@ import {
   AccountSection,
 } from "../account/account-ui";
 import { AdminScreen } from "./admin-screen";
-import { AdminAction, ReasonAction } from "./admin-actions";
+import { AdminAction, CopyBrief, ReasonAction } from "./admin-actions";
 
 export const metadata: Metadata = {
   title: "Moderation",
@@ -38,6 +42,39 @@ function ReportLink({ domain }: { domain: string }) {
   );
 }
 
+const problemKinds: Record<ScanProblemKind, string> = {
+  consent_control_missed: "Banner not operated",
+  consent_choice_failed: "Choice failed",
+};
+
+const choiceNames: Record<string, string> = {
+  accepted: "accept all",
+  rejected: "reject all",
+};
+
+/** A brief an admin can hand to an AI coding agent as is. */
+function problemBrief(
+  domain: string,
+  kind: ScanProblemKind,
+  details: ScanProblemDetails,
+) {
+  const choices = details.scenarios
+    .map(
+      (scenario) =>
+        `${choiceNames[scenario] ?? scenario} (${details.outcomes[scenario]})`,
+    )
+    .join(", ");
+  return [
+    `DataDeal's scanner could not make a cookie choice on ${domain} (${details.homepage}).`,
+    `Failed: ${choices}. Kind: ${kind}.`,
+    details.banner
+      ? `The banner it saw (frame ${details.banner.frameUrl}) says: "${details.banner.text}"\nIts buttons: ${details.banner.buttons.map((label) => `"${label}"`).join(", ")}.`
+      : "It did not record a banner.",
+    "Find out why, in the repository's consent detection: packages/collector/consent.ts (button names and known consent-platform selectors, shared with the browser extension) and findConsentControl in apps/worker/consent-observation.ts. control_unavailable means no button matched; inconclusive means several matched or the visit failed after the click.",
+    `Fix it without matching unrelated buttons on other sites, add a test, and confirm with a real visit to ${domain}.`,
+  ].join("\n\n");
+}
+
 function Empty({ title, children }: { title: string; children: string }) {
   return (
     <AccountEmpty symbol="shield" title={title}>
@@ -48,7 +85,10 @@ function Empty({ title, children }: { title: string; children: string }) {
 
 export default async function ModerationQueuePage() {
   const { role, database } = await requireStaffPage();
-  const { flags, disputes, devices, pairs } = await database.moderationQueue();
+  const [{ flags, disputes, devices, pairs }, problems] = await Promise.all([
+    database.moderationQueue(),
+    database.scanProblems(),
+  ]);
   return (
     <AdminScreen
       title="Moderation"
@@ -171,6 +211,83 @@ export default async function ModerationQueuePage() {
           </AccountCard>
         ) : (
           <Empty title="No disputes">Every published report is settled.</Empty>
+        )}
+      </AccountSection>
+
+      <AccountSection
+        title="Scan problems"
+        description="Cookie banners the scanner saw but could not operate. Copy the brief into an AI coding agent to improve detection, then mark it fixed. Dismiss it when there is nothing to fix; it stays quiet for 90 days."
+      >
+        {problems.length ? (
+          <AccountCard>
+            {problems.map((problem) => (
+              <AccountRow
+                key={problem.id}
+                title={
+                  <span className="flex flex-wrap items-center gap-2">
+                    <ReportLink domain={problem.domain} />
+                    <Chip size="sm" variant="soft" color="warning">
+                      {problemKinds[problem.kind]}
+                    </Chip>
+                    {problem.occurrences > 1 && (
+                      <Chip size="sm" variant="soft">
+                        {`${problem.occurrences} scans`}
+                      </Chip>
+                    )}
+                  </span>
+                }
+                description={
+                  <>
+                    <span className="block">
+                      {"Couldn't " +
+                        problem.details.scenarios
+                          .map((scenario) => choiceNames[scenario] ?? scenario)
+                          .join(" or ")}
+                    </span>
+                    {problem.details.banner && (
+                      <span className="block">
+                        {"Buttons: " +
+                          problem.details.banner.buttons.join(" · ")}
+                      </span>
+                    )}
+                  </>
+                }
+              >
+                <CopyBrief
+                  brief={problemBrief(
+                    problem.domain,
+                    problem.kind,
+                    problem.details,
+                  )}
+                />
+                <AdminAction
+                  endpoint="rescan"
+                  body={{ domain: problem.domain }}
+                  label="Rescan with worker"
+                  done="Worker scan queued"
+                  variant="outline"
+                />
+                <AdminAction
+                  endpoint="scan-problems"
+                  body={{ id: problem.id, status: "fixed" }}
+                  label="Mark fixed"
+                  done="Marked fixed"
+                  variant="primary"
+                />
+                <AdminAction
+                  endpoint="scan-problems"
+                  body={{ id: problem.id, status: "dismissed" }}
+                  label="Dismiss"
+                  done="Dismissed"
+                  variant="ghost"
+                />
+              </AccountRow>
+            ))}
+          </AccountCard>
+        ) : (
+          <Empty title="No scan problems">
+            The scanner operated every cookie banner it saw.
+          </Empty>
         )}
       </AccountSection>
 

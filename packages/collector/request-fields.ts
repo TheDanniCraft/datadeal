@@ -328,6 +328,12 @@ function classify(
   };
 }
 
+/**
+ * Requests inspected per phase. Reading a request is cheap next to the visit
+ * itself, so this only guards against pages that never stop polling.
+ */
+export const inspectedRequestsPerPhase = 4096;
+
 export function requestFieldCollector(
   homepage: URL,
   matcher?: IsolatedIdentifierMatcher,
@@ -345,7 +351,7 @@ export function requestFieldCollector(
   return {
     request(request: Request, phase: Network["phase"]) {
       if (!/^https?:\/\//i.test(request.url())) return;
-      if (examinedByPhase[phase] >= 512) {
+      if (examinedByPhase[phase] >= inspectedRequestsPerPhase) {
         markLimited();
         return;
       }

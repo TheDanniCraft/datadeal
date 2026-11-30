@@ -43,19 +43,19 @@ export function PointsPricing({
       })}
     >
       <div className="grid gap-1">
-        <h2 id="points-title" className="m-0! text-lg font-semibold">
+        <h2 id="points-title" className="text-lg font-semibold">
           Points
         </h2>
-        <p className="m-0! text-sm text-muted">
+        <p className="text-sm text-muted">
           Pay as you go, without a subscription. Saving sites to your Library is
           always free.
         </p>
       </div>
       <div className="grid gap-6 md:grid-cols-2">
         <div className="grid content-start gap-3">
-          <h3 className="m-0! text-sm font-semibold">Get points</h3>
+          <h3 className="text-sm font-semibold">Get points</h3>
           {packs.length ? (
-            <ul className="m-0! grid list-none gap-2 p-0! text-sm">
+            <ul className="grid list-none gap-2 p-0 text-sm">
               {packs.map((pack) => (
                 <li
                   key={pack.product}
@@ -79,37 +79,38 @@ export function PointsPricing({
               ))}
             </ul>
           ) : (
-            <p className="m-0! text-sm text-muted">
+            <p className="text-sm text-muted">
               Point packs are not available right now.
             </p>
           )}
-          <p className="m-0! text-sm text-muted">
+          <p className="text-sm text-muted">
             {earn
               ? `Or earn them free: watch a short ad, then fly the paper plane for 1–${flightCap} points.`
               : `Coming soon: earn points free by watching a short ad and flying the paper plane for 1–${flightCap} points.`}
           </p>
           {packs.length > 0 && (
-            <Link className="inline-link text-sm" href="/account/rewards">
+            <Link
+              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
+              href="/account/rewards"
+            >
               Buy points
             </Link>
           )}
         </div>
         <div className="grid content-start gap-3">
-          <h3 className="m-0! text-sm font-semibold">What they cost</h3>
-          <dl className="m-0! grid gap-2 text-sm">
+          <h3 className="text-sm font-semibold">What they cost</h3>
+          <dl className="grid gap-2 text-sm">
             {prices.map(([label, cost]) => (
               <div
                 key={label}
                 className="flex items-baseline justify-between gap-3"
               >
                 <dt className="text-muted">{label}</dt>
-                <dd className="m-0 font-semibold tabular-nums">
-                  {points(cost)}
-                </dd>
+                <dd className="font-semibold tabular-nums">{points(cost)}</dd>
               </div>
             ))}
           </dl>
-          <p className="m-0! text-xs text-muted">
+          <p className="text-xs text-muted">
             Watched sites recheck on the schedule you pick, from hourly to every
             90 days.
           </p>

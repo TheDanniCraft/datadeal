@@ -416,9 +416,21 @@ async function findControl(tabId: number, choice: ConsentChoice) {
     ambiguous ||= found.length > 0;
     await delay(150);
   } while (Date.now() < deadline);
-  return ambiguous
-    ? ("inconclusive" as const)
-    : ("control_unavailable" as const);
+  if (ambiguous) return "inconclusive" as const;
+  if (choice === "rejected") {
+    // Pay or accept: a subscription instead of a reject button.
+    const offers = await within(
+      browser.scripting.executeScript({
+        target: { tabId, allFrames: true },
+        func: consentControlInFrame,
+        args: [{ ...patterns, mode: "subscription" as const }],
+      }),
+      scriptTimeout,
+    ).catch(() => []);
+    if (offers.some((frame) => (frame.result as number) > 0))
+      return "subscription_required" as const;
+  }
+  return "control_unavailable" as const;
 }
 
 type Pending = {

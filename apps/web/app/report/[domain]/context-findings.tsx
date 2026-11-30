@@ -20,7 +20,7 @@ function citationLinks(citations: Citation[]) {
     <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
       {unique.map(({ id, label, quote }) => (
         <a
-          className="inline-link inline-flex min-h-8 items-center wrap-anywhere"
+          className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current inline-flex min-h-8 items-center wrap-anywhere"
           key={JSON.stringify([id, quote])}
           href={"#evidence-" + id}
           aria-haspopup="dialog"
@@ -79,7 +79,7 @@ function choiceEvidence(rows: PracticeTakeaway[]) {
     <>
       {Array.from(visits, ([id, visit]) => (
         <div key={id} className="grid gap-1.5">
-          <p className="m-0! wrap-anywhere font-medium">{visit.label}</p>
+          <p className="wrap-anywhere font-medium">{visit.label}</p>
           {citationLinks(visit.items)}
         </div>
       ))}
@@ -112,7 +112,7 @@ function LinkedVisit({ row }: { row: PracticeTakeaway }) {
   return (
     <div className="grid gap-1">
       <a
-        className="inline-link inline-flex min-h-9 w-fit items-center wrap-anywhere font-medium"
+        className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current inline-flex min-h-9 w-fit items-center wrap-anywhere font-medium"
         aria-haspopup="dialog"
         href={"#evidence-" + primary.source}
         data-citation-quote={primary.quote}
@@ -124,9 +124,9 @@ function LinkedVisit({ row }: { row: PracticeTakeaway }) {
       >
         {section ? "Visit to " + section : "Visit evidence"}
       </a>
-      <p className="m-0!">{row.significance}</p>
+      <p>{row.significance}</p>
       {row.unknowns.length > 0 && (
-        <p className="m-0! text-xs text-muted">{row.unknowns.join(" ")}</p>
+        <p className="text-xs text-muted">{row.unknowns.join(" ")}</p>
       )}
     </div>
   );
@@ -179,7 +179,7 @@ export function ContextFindings({ rows }: { rows: PracticeTakeaway[] }) {
       className="report-drill mt-8"
       aria-labelledby="data-practices-title"
     >
-      <h2 id="data-practices-title" className="mb-2 text-xl! font-semibold!">
+      <h2 id="data-practices-title" className="mb-2 text-xl font-semibold">
         Browser findings
       </h2>
       <Accordion className="w-full">
@@ -218,7 +218,7 @@ export function ContextFindings({ rows }: { rows: PracticeTakeaway[] }) {
                     ))
                   ) : (
                     <>
-                      <p className="m-0!">
+                      <p>
                         {choice
                           ? "The site’s cookie policy explains that it saves this preference so it can apply your choice."
                           : first.quietVisit
@@ -248,7 +248,7 @@ export function ContextFindings({ rows }: { rows: PracticeTakeaway[] }) {
                               ),
                           )}
                       {!!unknowns.length && (
-                        <p className="m-0! text-xs leading-relaxed text-muted">
+                        <p className="text-xs leading-relaxed text-muted">
                           {unknowns.join(" ")}
                         </p>
                       )}

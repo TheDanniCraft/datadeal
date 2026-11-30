@@ -19,10 +19,10 @@ export default async function ReportsPage() {
   return (
     <div className="grid gap-8 py-10 md:py-14">
       <header className="grid gap-3">
-        <h1 className="m-0 text-3xl font-semibold tracking-tight md:text-4xl">
+        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
           All reports
         </h1>
-        <p className="m-0 max-w-prose text-sm leading-relaxed text-muted">
+        <p className="max-w-prose text-sm leading-relaxed text-muted">
           {reports.length} sites scanned in the last 90 days, newest first.
           Every report is free to open; the advanced view is a short ad away.
         </p>
@@ -33,7 +33,7 @@ export default async function ReportsPage() {
       {reports.length ? (
         <RecentReportList reports={reports} />
       ) : (
-        <p className="m-0 text-sm text-muted">
+        <p className="text-sm text-muted">
           No reports yet. Check a website above to create the first one.
         </p>
       )}

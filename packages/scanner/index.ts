@@ -9,7 +9,7 @@ import { resolvePublicAddress } from "./public-address";
 import { detectHosting, hostingHeaderNames, isEuropean } from "./hosting";
 export { resolvePublicAddress } from "./public-address";
 import { request } from "node:https";
-import { load } from "cheerio";
+import { load, type CheerioAPI } from "cheerio";
 import { discoverSitemap, linkedDocuments } from "./sitemap";
 import { vendorPassages, vendorPolicyLinks } from "./vendor-research";
 import { contentPageSample } from "./content-pages";
@@ -656,7 +656,44 @@ export async function scan(
       sitemap.discoveryLimited,
       options?.contentPageLimit,
     ),
+    siteIdentity: siteIdentity($),
     evidence,
     findings,
+  };
+}
+
+/** Collapses whitespace and cuts text to `limit` characters at a word. */
+function clip(text: string | undefined, limit: number) {
+  const clean = (text ?? "").replace(/\s+/g, " ").trim();
+  if (clean.length <= limit) return clean;
+  const cut = clean.slice(0, limit - 1);
+  return cut.slice(0, Math.max(cut.lastIndexOf(" "), limit / 2)) + "…";
+}
+
+/**
+ * How the homepage describes itself in its HTML head: title, description
+ * and site name. Used to tell what kind of site it is.
+ */
+export function siteIdentity($: CheerioAPI) {
+  const meta = (selector: string) => $(selector).first().attr("content");
+  const title = clip(
+    $("head title").first().text() || $("title").first().text(),
+    200,
+  );
+  const description = clip(
+    meta('meta[name="description" i]') ??
+      meta('meta[property="og:description"]'),
+    400,
+  );
+  const name = clip(
+    meta('meta[property="og:site_name"]') ??
+      meta('meta[name="application-name" i]'),
+    100,
+  );
+  if (!title && !description) return undefined;
+  return {
+    title,
+    ...(description ? { description } : {}),
+    ...(name ? { name } : {}),
   };
 }

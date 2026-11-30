@@ -40,18 +40,18 @@ export function RecentReportList({
                 href={`/report/${domain}`}
               >
                 <ItemCard className="h-full min-h-16 px-4 group-hover:bg-surface-secondary">
-                  <ItemCard.Icon className="size-8 shrink-0 rounded-none! bg-transparent! p-0!">
+                  <ItemCard.Icon className="size-8 shrink-0 rounded-none bg-transparent p-0">
                     <Avatar
                       size="sm"
                       aria-hidden="true"
-                      className="size-8 rounded-none! bg-transparent!"
+                      className="size-8 rounded-none bg-transparent"
                     >
                       <Avatar.Image
-                        className="size-full rounded-none! object-contain!"
+                        className="size-full rounded-md bg-white object-contain p-0.5"
                         alt=""
                         src={`/api/v1/domains/${domain}/favicon`}
                       />
-                      <Avatar.Fallback className="bg-transparent! text-muted">
+                      <Avatar.Fallback className="bg-transparent text-muted">
                         <ReportIcon name="globe" />
                       </Avatar.Fallback>
                     </Avatar>
@@ -77,7 +77,7 @@ export function RecentReportList({
                   <ItemCard.Action>
                     <Chip
                       data-rating={grade.toLowerCase()}
-                      className="h-10 w-12 justify-center rounded-xl bg-[color-mix(in_oklab,var(--rating,var(--muted))_12%,var(--surface))]! p-0 text-[var(--rating,var(--muted))]!"
+                      className="h-10 w-12 justify-center rounded-xl bg-[color-mix(in_oklab,var(--rating,var(--muted))_12%,var(--surface))] p-0 text-[var(--rating,var(--muted))]"
                       aria-label={
                         score === null
                           ? "Unrated"

@@ -34,7 +34,16 @@ export { creemCreditsClient, CreemCreditError } from "./creem-credit-client";
 // Creem-held credits are kept for history and export only; API usage is paid in points.
 import { nativeUsageStorage } from "./native-usage";
 import { pointStorage, refundApiPointScan } from "./points";
-export { pointPackReference } from "./points";
+import { insightStorage } from "./site-facts";
+export { pointPackReference, type PointApiKind } from "./points";
+export {
+  insightMinimum,
+  parseTags,
+  connectionFilter,
+  matchesConnection,
+  siteFacts,
+  type SiteFacts,
+} from "./site-facts";
 import {
   apiCreditStorage,
   applyApiCreditCharge,
@@ -49,10 +58,12 @@ import { submitBrowserScanTx } from "./browser-uploads";
 import { volunteerStorage, settleVerifyJobs } from "./volunteer-jobs";
 import { moderationStorage } from "./moderation";
 import { moderationLookupStorage } from "./moderation-lookup";
+import { scanProblemStorage } from "./scan-problems";
 import { visitorOnlyMaxScore } from "./collector-trust";
 export * from "./collector-trust";
 export type { Role, FlagReason } from "./moderation";
-export { anonymousFlagsPerDay, flagStake } from "./moderation";
+export { flagStake } from "./moderation";
+export type { ScanProblemDetails, ScanProblemKind } from "./scan-problems";
 import {
   nextWatchCheck,
   watchCheckCost,
@@ -371,6 +382,8 @@ export function connect(url: string, { reusePool = false } = {}) {
     ...volunteerStorage(sql),
     ...moderationStorage(sql),
     ...moderationLookupStorage(sql),
+    ...insightStorage(sql),
+    ...scanProblemStorage(sql),
     close: () => sql.end(),
     async privacyProfile(userId: string) {
       const [row] =
@@ -645,6 +658,40 @@ export function connect(url: string, { reusePool = false } = {}) {
           ? [{ domain: row.domain, score: row.score, grade: row.grade }]
           : [],
       );
+    },
+    /**
+     * Cookies and outside domains of every published site's homepage visits,
+     * one row per site and consent choice, from each site's latest scan.
+     * Feeds the "compared with other sites" figures on a report.
+     */
+    async consentVisitFigures() {
+      return sql<
+        {
+          domain: string;
+          scenario: "default" | "rejected" | "accepted";
+          cookies: number;
+          outside: number;
+        }[]
+      >`
+        with latest as (
+          select distinct on (domain) domain, report
+          from scans where report->'demo' = 'false'::jsonb
+            and state in ('completed', 'partially_completed')
+            and domain !~ '(^|\\.)(example\\.(com|org|net)|test|invalid|localhost|example)$'
+          order by domain, requested_at desc, id desc
+          limit 20000
+        )
+        select l.domain, v.scenario, v.cookies, v.outside from latest l
+        cross join lateral (
+          select distinct on (e->>'consentScenario')
+            e->>'consentScenario' as scenario,
+            (e->'observation'->>'cookies')::int as cookies,
+            jsonb_array_length(e->'observation'->'externalDomains') as outside
+          from jsonb_array_elements(l.report->'evidence') with ordinality as x(e, n)
+          where e->'observation'->>'type' = 'browser_consent_counts'
+            and e->>'consentScenario' in ('default', 'rejected', 'accepted')
+          order by e->>'consentScenario', n
+        ) v`;
     },
     /** The latest published rating of each domain, in the order given. */
     async latestReports(domains: string[]) {

@@ -1,3 +1,4 @@
+import { bannerAdjustment } from "./banner";
 import {
   fingerprintTechniqueLabel,
   fingerprintVendorLabel,
@@ -15,7 +16,7 @@ import type {
 } from "@datadeal/contracts/storage-inventory";
 import { gradeForScore, methodologyVersion } from "./grades";
 
-export const inventoryRulesRevision = "contextual-practices-9";
+export const inventoryRulesRevision = "contextual-practices-10";
 type Scenario = "default" | "rejected" | "accepted";
 
 /** Costs from docs/scoring-v2.md. The analyst classifies; these numbers decide. */
@@ -195,7 +196,11 @@ export function scanCoverage(
       "the Accept all option couldn't be tested, so this rates the visit before any choice",
     );
   }
-  if (report.consentCoverage?.rejected !== "measured") {
+  // Pay or accept has no free reject option to test: nothing is missing.
+  if (
+    report.consentCoverage?.rejected !== "measured" &&
+    report.consentCoverage?.rejected !== "subscription_required"
+  ) {
     c *= w.rejectUntested;
     reasons.push("the reject option couldn't be tested");
   }
@@ -461,6 +466,7 @@ function itemVerdict(costs: Cost[]) {
 /** Scoring v2 rating for one scenario, or undefined if not classified. */
 export function inventoryRating(
   report: Pick<ScanReport, "storageInventory"> &
+    Partial<Pick<ScanReport, "consentBanner">> &
     Partial<CoverageInput> &
     Partial<HostingInput>,
   scenario: Scenario,
@@ -480,7 +486,16 @@ export function inventoryRating(
     costs.length ? unknown / costs.length : 0,
     options.acceptUntested,
   );
-  const score = Math.round(50 + (raw - 50) * coverage);
+  // The cookie banner moves the score a little, after coverage
+  // (docs/consent-banner-analysis.md).
+  const banner = bannerAdjustment({
+    consentBanner: report.consentBanner,
+    storageInventory: inventory,
+  });
+  const score = Math.min(
+    100,
+    Math.max(0, Math.round(50 + (raw - 50) * coverage) + (banner ?? 0)),
+  );
   const confidence =
     coverage >= 0.85 && classified >= itemCount * 0.9 ? "Moderate" : "Low";
   return {
@@ -522,6 +537,7 @@ export function inventoryRating(
           ? costs.filter(({ cost }) => cost > 0).length - 1
           : 0,
         raw: Math.round(raw * 10) / 10,
+        ...(banner !== undefined && { banner }),
       },
     },
   };

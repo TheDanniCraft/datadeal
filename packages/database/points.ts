@@ -16,7 +16,12 @@ export function pointPackReference(orderId: string) {
   ].join("-");
 }
 
-export type PointApiKind = "report_read" | "scan";
+/**
+ * Developer API charges: a basic or full report read, a live request answered
+ * from a scan finished within the hour, or a fresh scan.
+ */
+export type PointApiKind =
+  "report_read" | "report_full" | "live_cached" | "scan";
 export type PointApiCharge = {
   key: string;
   requestHash: string;
@@ -42,8 +47,10 @@ class RollBack extends Error {
 
 const operationName = {
   report_read: "api_report_read",
+  report_full: "api_report_full",
+  live_cached: "api_live_cached",
   scan: "api_scan",
-} as const;
+} as const satisfies Record<PointApiKind, string>;
 
 async function pointReplay(
   sql: Sql | TransactionSql,
@@ -256,8 +263,9 @@ export function pointStorage(sql: Sql, enqueue: Enqueue) {
         : ({ code: "conflict" } as const);
     },
     /**
-     * Charge points before the work, in one transaction with it: a saved
-     * report read stores the response; a scan is admitted to the queue. A
+     * Charge points before the work, in one transaction with it: a report
+     * read stores the response, so a retry with the same key replays it for
+     * free; a scan is admitted to the queue. A
      * rejected scan or a short balance rolls everything back.
      */
     async chargeApiPoints(
@@ -273,7 +281,7 @@ export function pointStorage(sql: Sql, enqueue: Enqueue) {
         !/^[a-f0-9]{64}$/.test(requestHash) ||
         !Number.isSafeInteger(points) ||
         points <= 0 ||
-        (kind === "report_read" && !payload)
+        (kind !== "scan" && !payload)
       )
         return { code: "invalid" } as const;
       try {

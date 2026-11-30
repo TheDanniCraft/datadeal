@@ -3,8 +3,10 @@ type Inspection = { examined: number; matched: number; limitReached: boolean };
 export function inspectionSummary(inspection?: Inspection) {
   if (!inspection) return "Request contents were not inspected in this scan.";
   return (
-    `Inspected ${inspection.examined} HTTP requests; ${inspection.matched} matched recognized data fields.` +
-    (inspection.limitReached ? " The inspection limit was reached." : "")
+    (inspection.matched
+      ? `${inspection.matched} of ${inspection.examined} requests carried data we recognise, such as IDs or page addresses.`
+      : `None of the ${inspection.examined} requests carried data we recognise, such as IDs or page addresses.`) +
+    (inspection.limitReached ? " A few were too large to read in full." : "")
   );
 }
 

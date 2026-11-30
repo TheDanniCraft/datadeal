@@ -130,6 +130,30 @@ export function scanRewardStorage(sql: Sql) {
           and (g.user_id = ${user} or (g.holder_hash = ${hash} and g.expires_at > now()))`;
       return Boolean(grant);
     },
+    /** Which of these scans the reader has unlocked, as an account or this browser. */
+    async unlockedScans(
+      scanIds: readonly string[],
+      userId: string | null,
+      guests: readonly { scanId: string; holderHash: string }[],
+    ) {
+      const ids = scanIds.filter(
+        (id) => scanReport.shape.id.safeParse(id).success,
+      );
+      if (!ids.length) return new Set<string>();
+      const rows = await sql<{ id: string }[]>`
+        select distinct g.scan_id as id from scan_reward_grants g
+        where g.scan_id = any(${sql.array(ids)}::uuid[])
+          and (g.user_id = ${userId} or (
+            g.expires_at > now() and exists (
+              select 1 from unnest(
+                ${sql.array(guests.map(({ scanId }) => scanId))}::uuid[],
+                ${sql.array(guests.map(({ holderHash }) => holderHash))}::text[]
+              ) as guest(scan_id, holder_hash)
+              where guest.scan_id = g.scan_id and guest.holder_hash = g.holder_hash
+            )
+          ))`;
+      return new Set(rows.map((row) => row.id));
+    },
     async previousRewardedScan(
       domain: string,
       currentScanId: string,

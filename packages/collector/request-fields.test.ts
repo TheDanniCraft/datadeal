@@ -1,6 +1,9 @@
 import type { Request } from "playwright";
 import { expect, it } from "vitest";
-import { requestFieldCollector } from "./request-fields";
+import {
+  inspectedRequestsPerPhase,
+  requestFieldCollector,
+} from "./request-fields";
 
 it("recognizes a Permutive visitor and event only in the same record at a documented endpoint", () => {
   const event = {
@@ -131,7 +134,7 @@ it("preserves late answered signals and examines post-click requests even after 
     collector.request(request, phase);
     collector.response(request);
   }
-  for (let i = 0; i < 513; i++)
+  for (let i = 0; i <= inspectedRequestsPerPhase; i++)
     record("https://service" + i + ".com/?language=en", "before_choice");
   record("https://events.example.net/?gclid=private", "after_choice");
   expect(collector.results()).toHaveLength(24);
@@ -143,8 +146,8 @@ it("preserves late answered signals and examines post-click requests even after 
     }),
   );
   expect(collector.inspection()).toEqual({
-    examined: 513,
-    matched: 513,
+    examined: inspectedRequestsPerPhase + 1,
+    matched: inspectedRequestsPerPhase + 1,
     limitReached: true,
   });
   expect(JSON.stringify(collector.results())).not.toContain("private");

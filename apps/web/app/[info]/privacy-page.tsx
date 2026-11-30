@@ -87,7 +87,10 @@ export function PrivacyPage() {
                 hideWithoutAds
                 className={buttonVariants({ variant: "secondary", size: "sm" })}
               />
-              <Link className="inline-link" href="/advertising-disclosure">
+              <Link
+                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                href="/advertising-disclosure"
+              >
                 How ads work
               </Link>
             </div>
@@ -117,9 +120,8 @@ export function PrivacyPage() {
             </p>
             <p>
               When you report a problem with a report, we store the reason, your
-              note and your account ID. Without an account we store a keyed hash
-              of your network range instead, to limit repeated reports.
-              Moderators see the reports; they are not published.
+              note and your account ID. Moderators see the reports; they are not
+              published.
             </p>
           </section>
           <section aria-labelledby="account">
@@ -140,7 +142,10 @@ export function PrivacyPage() {
               subscriptions.
             </p>
             <p>
-              <Link className="inline-link" href="/account">
+              <Link
+                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                href="/account"
+              >
                 Open account settings
               </Link>
             </p>
@@ -244,7 +249,10 @@ export function PrivacyPage() {
               Signed-in Pro members load no Google ad scripts.
             </p>
             <div className="mt-3">
-              <PrivacySettingsLink hideWithoutAds className="inline-link" />
+              <PrivacySettingsLink
+                hideWithoutAds
+                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+              />
             </div>
           </section>
           <section aria-labelledby="contact">
@@ -258,12 +266,18 @@ export function PrivacyPage() {
               For questions about how we handle your data, or to exercise your
               rights to access, correction, deletion, restriction, portability
               or objection, email{" "}
-              <a className="inline-link" href={"mailto:" + operator.email}>
+              <a
+                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                href={"mailto:" + operator.email}
+              >
                 {operator.email}
               </a>
               . You can also complain to a data protection supervisory
               authority.{" "}
-              <Link className="inline-link" href="/imprint">
+              <Link
+                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                href="/imprint"
+              >
                 Imprint
               </Link>
             </p>

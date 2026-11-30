@@ -11,6 +11,7 @@ const iconPaths = {
   mail: "M3 5h18v14H3z M3 6l9 7 9-7",
   docs: "M3 4h6a4 4 0 0 1 3 1.5A4 4 0 0 1 15 4h6v15h-6a4 4 0 0 0-3 1.5A4 4 0 0 0 9 19H3z M12 6v14",
   arrow: "M5 12h14 m-6-6 6 6-6 6",
+  work: "M4 8h16v11H4z M9 8V5h6v3 M4 13h16",
   shield: "M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z m-3 9 2 2 4-4",
 } as const;
 
