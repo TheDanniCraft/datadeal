@@ -10,7 +10,12 @@ import { Pool } from "pg";
 import { z } from "zod";
 import { guestReportHolders, localRewardEnabled } from "./local-reward";
 import { appOrigin, siteConfig } from "@datadeal/config";
-import { escapeHtml, mailer } from "@datadeal/database";
+import {
+  mailer,
+  mailHtml,
+  mailText,
+  type MailContent,
+} from "@datadeal/database";
 
 function rewardVerificationId(token: string) {
   return "report-unlocks:" + createHash("sha256").update(token).digest("hex");
@@ -38,23 +43,21 @@ function configureAuth() {
   if (!transport) throw new Error("Invalid authentication mail configuration");
   const outbox = transport.transport === "local" ? transport.file : null;
   const send = transport.transport === "usesend" ? transport.send : null;
-  async function deliver(
-    email: string,
-    subject: string,
-    message: string,
-    url: string,
-  ) {
+  async function deliver(email: string, subject: string, content: MailContent) {
     if (outbox) {
       // The local outbox holds only the newest link, for the browser tests.
-      await writeFile(outbox, url + "\n", { encoding: "utf8", mode: 0o600 });
+      await writeFile(outbox, (content.action?.href ?? "") + "\n", {
+        encoding: "utf8",
+        mode: 0o600,
+      });
       return;
     }
     if (!send) throw new Error("Account email delivery unavailable");
     await send({
       to: email,
       subject,
-      text: message + "\n\n" + url,
-      html: `<p>${escapeHtml(message)}</p>\n<p><a href="${escapeHtml(url)}">${escapeHtml(subject)}</a></p>\n<p style="color:#666;font-size:13px">${escapeHtml(url)}</p>`,
+      text: mailText(content),
+      html: mailHtml(content),
     });
   }
 
@@ -119,12 +122,17 @@ function configureAuth() {
         async sendDeleteAccountVerification({ user, token }) {
           const confirmation = new URL("/account/delete", origin);
           confirmation.searchParams.set("token", token);
-          await deliver(
-            user.email,
-            "Confirm DataDeal account deletion",
-            "Confirming deletion ends your DataDeal Pro subscriptions and permanently removes your account. Open this link while signed in. It expires in 10 minutes.",
-            confirmation.href,
-          );
+          await deliver(user.email, "Confirm DataDeal account deletion", {
+            preview: "Confirm that you want to delete your DataDeal account.",
+            heading: "Delete your DataDeal account?",
+            paragraphs: [
+              "Confirming ends your DataDeal Pro subscriptions and permanently removes your account, your library and your points. This can't be undone.",
+              "Open the link while signed in. It expires in 10 minutes.",
+            ],
+            action: { label: "Confirm deletion", href: confirmation.href },
+            footer:
+              "You get this email because someone asked to delete the DataDeal account for this address. If that wasn't you, ignore it: nothing happens without the link.",
+          });
         },
       },
     },
@@ -146,12 +154,16 @@ function configureAuth() {
               });
             }
           }
-          await deliver(
-            email,
-            "Sign in to DataDeal",
-            "Use this link to sign in to DataDeal. It expires in 10 minutes.",
-            url,
-          );
+          await deliver(email, "Sign in to DataDeal", {
+            preview: "Your sign-in link. It expires in 10 minutes.",
+            heading: "Sign in to DataDeal",
+            paragraphs: [
+              "Press the button to sign in. The link works once and expires in 10 minutes.",
+            ],
+            action: { label: "Sign in", href: url },
+            footer:
+              "You get this email because someone entered this address on datadeal.app. If that wasn't you, ignore it: no account is created or changed without the link.",
+          });
         },
       }),
     ],

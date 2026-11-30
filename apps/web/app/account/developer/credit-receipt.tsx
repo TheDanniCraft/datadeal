@@ -39,7 +39,7 @@ export async function CreditReceipt({ reference }: { reference: string }) {
     <AccountScreen
       current="/account/developer"
       title="Your purchase"
-      description={`Signed in as ${session.user.email}.`}
+      description={"Signed in as " + session.user.email}
     >
       {receipt ? (
         <CheckoutReturnNotice

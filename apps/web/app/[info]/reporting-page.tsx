@@ -2,21 +2,17 @@ import { Card } from "@heroui/react/card";
 import { Chip } from "@heroui/react/chip";
 import { flagStake } from "@datadeal/database";
 import { blockedScanPoints } from "@datadeal/database";
+import { PageHeader } from "../page-header";
 
 /** How "Report a problem" works: why it holds points, and what happens next. */
 export function ReportingPage() {
   const back = flagStake + blockedScanPoints;
   return (
-    <article className="mx-auto max-w-3xl space-y-9 py-10 md:py-16">
-      <header className="space-y-4">
-        <h1 className="text-4xl font-semibold tracking-tight md:text-6xl">
-          How reporting works
-        </h1>
-        <p className="text-lg leading-relaxed text-muted">
-          If a report looks wrong, tell us. A moderator checks it, and
-          visitors&apos; browsers measure the site again.
-        </p>
-      </header>
+    <article className="space-y-10 py-10 md:space-y-12 md:py-16">
+      <PageHeader title="How reporting works">
+        If a report looks wrong, tell us. A moderator checks it, and
+        visitors&apos; browsers measure the site again.
+      </PageHeader>
       <div className="max-w-prose space-y-10 leading-relaxed [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:tracking-tight [&_p]:mt-3">
         <section aria-labelledby="stake">
           <h2 id="stake">Why reporting costs {flagStake} points</h2>

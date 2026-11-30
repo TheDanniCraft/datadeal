@@ -1,3 +1,4 @@
+import { hostname } from "node:os";
 import { recordVisits } from "./visit-evidence";
 import { createHash } from "node:crypto";
 import {
@@ -82,6 +83,7 @@ export async function runWorker(
   const mailer = alertMailer();
   let stopping = false;
   let nextCleanupAt = 0;
+  const workerName = `${hostname()}:${process.pid}`;
   let nextMonitoringAt = 0;
   for (const signal of ["SIGINT", "SIGTERM"] as const)
     process.on(signal, () => {
@@ -123,6 +125,14 @@ export async function runWorker(
     while (!stopping) {
       if (Date.now() >= nextCleanupAt) {
         nextCleanupAt = Date.now() + 60_000;
+        // Lets the site say scans are paused when no worker can scan.
+        await db
+          .workerHeartbeat(
+            workerName,
+            Boolean(analyzer),
+            analyzer ? undefined : "no_api_key",
+          )
+          .catch(() => undefined);
         try {
           if (
             site.profile !== "production" &&

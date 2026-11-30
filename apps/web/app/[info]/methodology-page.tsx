@@ -1,5 +1,5 @@
 "use client";
-import { Accordion, Card, Separator } from "@heroui/react";
+import { Accordion, Card, Chip, Separator } from "@heroui/react";
 import {
   breadth,
   consentPenalty,
@@ -11,6 +11,7 @@ import {
   methodologyVersion,
 } from "@datadeal/scoring";
 import { ratingGuidance } from "../../lib/rating-guidance";
+import { PageHeader, sectionHeading } from "../page-header";
 
 const ratingColors = {
   Excellent: "text-(--rating-excellent)",
@@ -20,7 +21,7 @@ const ratingColors = {
   Poor: "text-(--rating-poor)",
   Critical: "text-(--rating-critical)",
 } as const;
-const headingStyle = "mb-4 text-2xl font-semibold tracking-tight";
+const headingStyle = "mb-4 " + sectionHeading;
 
 const costLabels: [keyof typeof inventoryCosts, string][] = [
   [
@@ -47,17 +48,12 @@ const extraCosts: [string, string][] = [
 
 export function MethodologyPage() {
   return (
-    <article className="mx-auto w-full max-w-4xl space-y-10 py-10 sm:space-y-12 sm:py-16">
-      <div className="max-w-2xl">
-        <h1 className="my-3 text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">
-          Scoring methodology
-        </h1>
-        <p className="leading-relaxed">
-          DataDeal compares what a website discloses with what happens during a
-          browser visit. Each rating links back to the evidence that changed its
-          score.
-        </p>
-      </div>
+    <article className="space-y-10 py-10 md:space-y-12 md:py-16">
+      <PageHeader title="Scoring methodology">
+        DataDeal compares what a website discloses with what happens during a
+        browser visit. Each rating links back to the evidence that changed its
+        score.
+      </PageHeader>
       <section aria-labelledby="rating-bands">
         <h2 className={headingStyle} id="rating-bands">
           What the ratings mean
@@ -88,9 +84,11 @@ export function MethodologyPage() {
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-sm leading-relaxed">
-          <strong className="me-1">Unrated</strong> The scan has too little
-          verified evidence to publish a number.
+        <p className="mt-4 flex flex-wrap items-center gap-2 text-sm leading-relaxed">
+          <Chip size="sm" variant="soft">
+            Unrated
+          </Chip>
+          The scan has too little verified evidence to publish a number.
         </p>
       </section>
       <section aria-labelledby="calculation">
@@ -126,7 +124,7 @@ export function MethodologyPage() {
             the scale, because we can&apos;t vouch for what we didn&apos;t see.
           </p>
         </div>
-        <Accordion className="mt-4">
+        <Accordion variant="surface" className="mt-4">
           <Accordion.Item id="costs">
             <Accordion.Heading>
               <Accordion.Trigger>
@@ -186,9 +184,13 @@ export function MethodologyPage() {
       </section>
       <footer className="grid gap-4 text-sm">
         <Separator />
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <strong>Version {methodologyVersion}</strong>
-          <span>Each report keeps the evidence behind its rating.</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Chip size="sm" variant="soft">
+            Version {methodologyVersion}
+          </Chip>
+          <span className="text-muted">
+            Each report keeps the evidence behind its rating.
+          </span>
         </div>
       </footer>
     </article>

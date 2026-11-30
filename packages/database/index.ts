@@ -86,6 +86,7 @@ import { watchlistAlerts } from "./watchlist-alerts";
 import { sendScanAlerts, type AlertMailer } from "./alert-mail";
 export { alertMailer, alertMessage, type AlertMailer } from "./alert-mail";
 export { escapeHtml, mailer, type Mailer, type OutgoingMail } from "./mail";
+export { mailHtml, mailText, type MailContent } from "./mail-layout";
 
 export type { ApiTokenRecord } from "./api-tokens";
 export type { ScanStage } from "@datadeal/contracts";
@@ -774,6 +775,34 @@ export function connect(url: string, { reusePool = false } = {}) {
         group by destination
         order by sites desc, destination
         limit 12`;
+    },
+    /** Points this account got back for a scan it paid for, if any. */
+    async scanRefund(userId: string, scanId: string) {
+      const [row] = await sql<{ points: number }[]>`
+        select l.delta::int as points from report_point_refreshes r
+        join report_point_ledger l on l.user_id = r.user_id
+          and l.operation = 'scan_refresh_refund' and l.reference_id = r.scan_id
+        where r.user_id = ${userId} and r.scan_id = ${scanId}`;
+      return row?.points ?? 0;
+    },
+    /** Records that a worker is alive and whether it can scan. */
+    async workerHeartbeat(worker: string, scanning: boolean, reason?: string) {
+      await sql`
+        insert into worker_heartbeats (worker, scanning, reason, seen_at)
+        values (${worker}, ${scanning}, ${reason ?? null}, now())
+        on conflict (worker) do update
+        set scanning = excluded.scanning, reason = excluded.reason, seen_at = now()`;
+      await sql`delete from worker_heartbeats where seen_at < now() - interval '1 day'`;
+    },
+    /**
+     * Whether scans run: a worker that can scan checked in within the last
+     * three minutes. False while every worker lacks its AI key or is down.
+     */
+    async scanningAvailable() {
+      const [row] = await sql<{ available: boolean }[]>`
+        select exists (select 1 from worker_heartbeats
+          where scanning and seen_at > now() - interval '3 minutes') as available`;
+      return row?.available ?? false;
     },
     async pruneExpiredPrivateData() {
       const [counts] = await sql<

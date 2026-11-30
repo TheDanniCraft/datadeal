@@ -47,7 +47,7 @@ export function AccountScreen({
       }
     >
       {current && <AccountNavigation current={current} />}
-      <section className="min-w-0 space-y-7 wrap-anywhere">
+      <section className="min-w-0 space-y-7 wrap-break-word">
         <header className="space-y-2">
           <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
             {title}
@@ -74,16 +74,18 @@ export function AccountEmpty({
   action?: ReactNode;
 }) {
   return (
-    <EmptyState className="my-4 rounded-2xl bg-surface px-5 py-10">
-      <EmptyState.Header>
-        <EmptyState.Media variant="icon">
-          <AccountIcon name={symbol} />
-        </EmptyState.Media>
-        <EmptyState.Title>{title}</EmptyState.Title>
-        <EmptyState.Description>{children}</EmptyState.Description>
-      </EmptyState.Header>
-      {action && <EmptyState.Content>{action}</EmptyState.Content>}
-    </EmptyState>
+    <Card>
+      <EmptyState className="px-5 py-10">
+        <EmptyState.Header>
+          <EmptyState.Media variant="icon">
+            <AccountIcon name={symbol} />
+          </EmptyState.Media>
+          <EmptyState.Title>{title}</EmptyState.Title>
+          <EmptyState.Description>{children}</EmptyState.Description>
+        </EmptyState.Header>
+        {action && <EmptyState.Content>{action}</EmptyState.Content>}
+      </EmptyState>
+    </Card>
   );
 }
 
@@ -149,7 +151,10 @@ export function AccountCard({
   );
 }
 
-/** One setting or item: what it is on the left, its control on the right. */
+/**
+ * One setting or item: what it is on the left, its controls on the right.
+ * On narrow rows the controls wrap below the text, never under the media.
+ */
 export function AccountRow({
   title,
   description,
@@ -162,18 +167,60 @@ export function AccountRow({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
+    <div className="flex items-center gap-4 p-4">
       {media && <div className="shrink-0">{media}</div>}
-      <div className="grid min-w-0 flex-1 basis-40 gap-0.5">
-        <div className="text-sm font-medium">{title}</div>
-        {description && <div className="text-sm text-muted">{description}</div>}
-      </div>
-      {children && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {children}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="grid min-w-0 flex-1 basis-40 gap-0.5">
+          <div className="text-sm font-medium">{title}</div>
+          {description && (
+            <div className="text-sm text-muted">{description}</div>
+          )}
         </div>
-      )}
+        {children && (
+          <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">
+            {children}
+          </div>
+        )}
+      </div>
     </div>
+  );
+}
+
+/** A point change with a real minus sign, e.g. "+25" or "−135". */
+export function signed(delta: number) {
+  return (
+    (delta > 0 ? "+" : delta < 0 ? "−" : "±") +
+    Math.abs(delta).toLocaleString("en")
+  );
+}
+
+/** A point balance with what can be done with it. */
+export function AccountBalance({
+  points,
+  note,
+  children,
+}: {
+  points: number;
+  note?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <AccountRow
+      title={<span className="text-xs font-normal text-muted">Balance</span>}
+      description={
+        <>
+          <span className="block text-3xl leading-tight font-semibold text-foreground tabular-nums">
+            {points.toLocaleString("en")}
+            <span className="ml-1.5 text-sm font-normal text-muted">
+              {points === 1 ? "point" : "points"}
+            </span>
+          </span>
+          {note && <span className="block text-xs">{note}</span>}
+        </>
+      }
+    >
+      {children}
+    </AccountRow>
   );
 }
 
@@ -188,7 +235,7 @@ export function AccountStat({
   note?: ReactNode;
 }) {
   return (
-    <div className="grid content-start gap-1 p-4">
+    <div className="grid h-full grid-rows-[1fr_auto] gap-1 p-4">
       <span className="text-xs text-muted">{label}</span>
       <span className="text-xl leading-tight font-semibold tabular-nums">
         {value}

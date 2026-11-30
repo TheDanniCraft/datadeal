@@ -123,7 +123,7 @@ export async function BillingView({
     return (
       <AccountScreen
         title="Your Pro checkout"
-        description={`Signed in as ${session.user.email}.`}
+        description={"Signed in as " + session.user.email}
         current="/account/billing"
       >
         {receipt || waitingForAccount ? (
@@ -169,8 +169,8 @@ export async function BillingView({
     const expired = billing?.status === "expired";
     return (
       <AccountScreen
-        title="Your membership"
-        description={`Signed in as ${session.user.email}.`}
+        title="Billing and Pro"
+        description={"Signed in as " + session.user.email}
         current="/account/billing"
       >
         <AccountSection title="Plan" description="Your current DataDeal plan.">
@@ -232,7 +232,7 @@ export async function BillingView({
       : { label: "Awaiting renewal", color: "warning" };
   return (
     <AccountScreen
-      title="DataDeal Pro"
+      title={session ? "Billing and Pro" : "DataDeal Pro"}
       description={
         hasSubscription && session
           ? `Subscription for ${session.user.email}.`

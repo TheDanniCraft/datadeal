@@ -1,5 +1,8 @@
 import { domain } from "@datadeal/contracts";
-import { defaultRefreshPointCost } from "@datadeal/contracts/paper-plane";
+import {
+  defaultRefreshPointCost,
+  proMonthlyBoosts,
+} from "@datadeal/contracts/paper-plane";
 import type { Sql, TransactionSql } from "postgres";
 import { applyReportPoints } from "./report-points";
 
@@ -16,6 +19,12 @@ type Enqueue = (
 ) => Promise<Admission>;
 class InsufficientPoints extends Error {}
 
+/**
+ * A scan request paid by its requester: Pro members spend one of their
+ * monthly included scans first (which also skip the line), everyone else
+ * spends points. A scan that fails or finds no usable evidence gives both
+ * back once (refundPointRefresh).
+ */
 export function pointRefreshStorage(sql: Sql, enqueue: Enqueue) {
   return async function refreshWithPoints(
     userId: string,
@@ -23,6 +32,7 @@ export function pointRefreshStorage(sql: Sql, enqueue: Enqueue) {
     requestId: string,
     client: string | null,
     daily: string | null,
+    pro = false,
   ) {
     const host = domain.parse(input);
     try {
@@ -44,12 +54,19 @@ export function pointRefreshStorage(sql: Sql, enqueue: Enqueue) {
                 points: previous.cost,
               } as const)
             : ({ code: "conflict" } as const);
-        const [available] =
-          await tx`select 1 from scans where domain=${host} and state in ('completed','partially_completed')
-          and report->'demo' = 'false'::jsonb limit 1`;
-        if (!available) return { code: "no_report" } as const;
         const queued = await enqueue(tx, host, userId, client, daily);
         if (queued.code !== "accepted") return queued;
+        if (pro) {
+          await tx`select id from "user" where id = ${userId} for update`;
+          const [used] = await tx<{ count: number }[]>`
+            select count(*)::int as count from pro_queue_boosts
+            where user_id = ${userId} and created_at >= date_trunc('month', now())`;
+          if ((used?.count ?? 0) < proMonthlyBoosts) {
+            await tx`insert into pro_queue_boosts(scan_id, user_id) values(${queued.id}, ${userId})`;
+            await tx`update scan_jobs set boosted = true where scan_id = ${queued.id}`;
+            return { code: "accepted", id: queued.id, points: 0 } as const;
+          }
+        }
         const cost = defaultRefreshPointCost;
         const applied = await applyReportPoints(tx, {
           userId,
@@ -74,6 +91,8 @@ export function pointRefreshStorage(sql: Sql, enqueue: Enqueue) {
 }
 
 export async function refundPointRefresh(tx: TransactionSql, scanId: string) {
+  // An included Pro scan goes back to the month's allowance.
+  await tx`delete from pro_queue_boosts where scan_id = ${scanId}`;
   const [debit] = await tx<{ user_id: string; cost: number }[]>`
     select user_id,cost from report_point_refreshes where scan_id=${scanId}`;
   if (debit)

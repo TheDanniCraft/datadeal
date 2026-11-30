@@ -412,10 +412,11 @@ export function DrillDown({
                       id={row.tag}
                       className="cursor-pointer"
                     >
-                      <Table.Cell>
+                      {/* Names wrap on phones, so Score keeps its room. */}
+                      <Table.Cell className="max-sm:whitespace-normal">
                         <span className="flex items-center gap-2">
                           {host && <Icon host={host} />}
-                          <span className="truncate">
+                          <span className="sm:truncate">
                             {tagLabel(row.tag, { short: true })}
                           </span>
                         </span>
@@ -467,12 +468,22 @@ export function DrillDown({
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted">
-          {by === "sites"
-            ? "Press a site to open its report."
-            : `Press a row to drill into it.${filteredPath ? " “vs all sites” compares the share here with all scanned sites." : ""} Score is the median out of 100; “Track first” is the share that tracks before you choose.`}
+          {by === "sites" ? (
+            "Press a site to open its report."
+          ) : (
+            <>
+              Press a row to drill into it. Score is the median out of 100.
+              {/* Only the columns shown on phones. */}
+              <span className="max-sm:hidden">
+                {filteredPath &&
+                  " “vs all sites” compares the share here with all scanned sites."}{" "}
+                “Track first” is the share that tracks before you choose.
+              </span>
+            </>
+          )}
         </p>
         {by !== "sites" && rows.length > shown && (
-          <Button size="sm" variant="ghost" onPress={() => setAll(!all)}>
+          <Button size="sm" variant="secondary" onPress={() => setAll(!all)}>
             {all ? "Show fewer" : `Show all ${rows.length}`}
           </Button>
         )}

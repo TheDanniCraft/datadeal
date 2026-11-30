@@ -51,12 +51,12 @@ function Score({ rating }: { rating?: Rated }) {
   return (
     <Chip
       data-rating={rating.grade.toLowerCase()}
-      className="rounded-lg bg-[color-mix(in_oklab,var(--rating,var(--muted))_12%,var(--surface))] text-[var(--rating,var(--muted))]"
+      className="h-10 w-12 justify-center rounded-xl bg-[color-mix(in_oklab,var(--rating,var(--muted))_12%,var(--surface))] p-0 text-[var(--rating,var(--muted))]"
       aria-label={`${rating.score} out of 100, ${rating.grade}`}
     >
       <Chip.Label
         aria-hidden="true"
-        className="text-sm font-semibold tabular-nums"
+        className="text-lg leading-none font-semibold tabular-nums"
       >
         {rating.score}
       </Chip.Label>
@@ -245,6 +245,7 @@ export default async function LibraryPage() {
                       host={site.domain}
                       watching={watching}
                       mode={usePro ? "pro" : "points"}
+                      label={watching ? "Watching" : "Watch"}
                       balance={wallet?.balance ?? 0}
                       saved={site.saved}
                       schedule={watch?.schedule}

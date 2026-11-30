@@ -3,6 +3,8 @@ import { connection } from "next/server";
 import { DomainSearch } from "../search";
 import { RecentReportList } from "../recent-report-list";
 import { database } from "../../lib/reports";
+import { EmptyState } from "@heroui-pro/react/empty-state";
+import { PageHeader, PageIntro } from "../page-header";
 
 export const metadata: Metadata = {
   title: "All reports",
@@ -17,25 +19,27 @@ export default async function ReportsPage() {
     (await database?.recentPublishedDomains({ limit: 200 })) ?? []
   ).filter(({ score }) => score !== null);
   return (
-    <div className="grid gap-8 py-10 md:py-14">
-      <header className="grid gap-3">
-        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
-          All reports
-        </h1>
-        <p className="max-w-prose text-sm leading-relaxed text-muted">
+    <div className="grid gap-10 py-10 md:gap-12 md:py-16">
+      <PageHeader title="All reports">
+        <PageIntro>
           {reports.length} sites scanned in the last 90 days, newest first.
           Every report is free to open; the advanced view is a short ad away.
-        </p>
-        <div className="max-w-xl">
+        </PageIntro>
+        <div className="mt-4">
           <DomainSearch />
         </div>
-      </header>
+      </PageHeader>
       {reports.length ? (
         <RecentReportList reports={reports} />
       ) : (
-        <p className="text-sm text-muted">
-          No reports yet. Check a website above to create the first one.
-        </p>
+        <EmptyState className="rounded-2xl bg-surface">
+          <EmptyState.Header>
+            <EmptyState.Title>No reports yet</EmptyState.Title>
+            <EmptyState.Description>
+              Check a website above to create the first one.
+            </EmptyState.Description>
+          </EmptyState.Header>
+        </EmptyState>
       )}
     </div>
   );

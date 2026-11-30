@@ -1,8 +1,14 @@
 "use client";
 
-import { Alert, Button, Chip, Spinner } from "@heroui/react";
+import { Alert, Button, Chip, Spinner, buttonVariants } from "@heroui/react";
 import { useCallback, useEffect, useState } from "react";
-import { AccountCard, AccountRow, AccountStat } from "../account-ui";
+import {
+  AccountCard,
+  AccountEmpty,
+  AccountRow,
+  AccountSection,
+  AccountStat,
+} from "../account-ui";
 import { LocalDate } from "../../../lib/local-date";
 import { CappedList } from "../capped-list";
 
@@ -200,7 +206,7 @@ export function WorkMode({
             phase.kind === "checking"
               ? "Looking for the DataDeal extension…"
               : phase.kind === "no-extension"
-                ? "Install the DataDeal extension, then reload this page."
+                ? "Work mode runs in the DataDeal browser extension. Install it, then come back to this page."
                 : phase.kind === "setup"
                   ? "Your browser needs one setup step first (see below)."
                   : stateText[phase.work.on ? phase.work.state : "off"](
@@ -217,6 +223,16 @@ export function WorkMode({
             >
               Stop
             </Button>
+          ) : phase.kind === "no-extension" ? (
+            extensionUrl ? (
+              <a className={buttonVariants()} href={extensionUrl}>
+                Get the extension
+              </a>
+            ) : (
+              <Button variant="secondary" onPress={() => void check()}>
+                Check again
+              </Button>
+            )
           ) : (
             <Button
               isDisabled={phase.kind !== "ready"}
@@ -228,17 +244,6 @@ export function WorkMode({
           )}
         </AccountRow>
       </AccountCard>
-
-      {phase.kind === "no-extension" && extensionUrl && (
-        <p className="text-sm">
-          <a
-            className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-            href={extensionUrl}
-          >
-            Get the DataDeal extension
-          </a>
-        </p>
-      )}
 
       {phase.kind === "setup" && (
         <Alert status="warning">
@@ -281,15 +286,18 @@ export function WorkMode({
         </Alert>
       )}
 
-      <section aria-labelledby="work-history" className="grid gap-3">
-        <h2 id="work-history" className="text-base font-semibold">
-          Points history
-        </h2>
+      <AccountSection title="Scan history">
         {summary.history.length ? (
           <AccountCard>
             <CappedList>
               {summary.history.map((job) => {
                 const chip = outcomeChip[job.outcome ?? ""];
+                // The chip already says "Confirmed" unless it shows points.
+                const note = !job.outcome
+                  ? "Measuring now"
+                  : job.outcome === "accepted" && job.points <= 0
+                    ? null
+                    : outcomeNote[job.outcome];
                 return (
                   <AccountRow
                     key={job.id}
@@ -305,10 +313,7 @@ export function WorkMode({
                             minute: "2-digit",
                           }}
                         />
-                        {" · "}
-                        {job.outcome
-                          ? outcomeNote[job.outcome]
-                          : "Measuring now"}
+                        {note && " · " + note}
                       </>
                     }
                   >
@@ -327,12 +332,11 @@ export function WorkMode({
             </CappedList>
           </AccountCard>
         ) : (
-          <p className="text-sm text-muted">
-            Sites your browser measures show up here with the points they
-            earned.
-          </p>
+          <AccountEmpty symbol="work" title="No scans yet">
+            Sites your browser measures appear here with the points they earned.
+          </AccountEmpty>
         )}
-      </section>
+      </AccountSection>
     </>
   );
 }

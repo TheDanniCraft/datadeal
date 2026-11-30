@@ -183,7 +183,10 @@ export function RegionSection({
         )}
       </div>
       <div className="grid gap-4 md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <div className="relative h-72 w-full overflow-hidden rounded-xl bg-surface-secondary md:h-[22rem]">
+        {/* A short list beside a tall map leaves the column empty. */}
+        <div
+          className={`relative h-72 w-full overflow-hidden rounded-xl bg-surface-secondary ${values.length > 4 ? "md:h-[22rem]" : "md:h-64"}`}
+        >
           {mapStyle && (
             <Map
               key={view + selected + colors?.land}
@@ -244,6 +247,12 @@ export function RegionSection({
           {values.length > listed && (
             <p className="px-2 pt-1 text-xs text-muted">
               And {values.length - listed} more on the map.
+            </p>
+          )}
+          {values.length > 0 && values.length < 4 && (
+            <p className="px-2 pt-1 text-xs text-muted">
+              Only {values.length}{" "}
+              {values.length === 1 ? "country" : "countries"} so far.
             </p>
           )}
         </div>

@@ -14,6 +14,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Link from "next/link";
 import Script from "next/script";
+import { ColorScheme } from "./color-scheme";
 import { brand } from "@datadeal/config";
 import { linkVariants } from "@heroui/styles";
 import { Separator } from "@heroui/react/separator";
@@ -106,14 +107,15 @@ export default async function Layout({
       suppressHydrationWarning
     >
       <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "var dataDealColorScheme=window.matchMedia('(prefers-color-scheme: dark)');function dataDealTheme(){document.documentElement.dataset.theme=dataDealColorScheme.matches?'mouve-dark':'mouve-light'}dataDealTheme();dataDealColorScheme.addEventListener('change',dataDealTheme);",
-          }}
-        />
+        {/* Sets the theme before the first paint, also on pages rendered in the browser. */}
+        <Script id="color-scheme" strategy="beforeInteractive">
+          {
+            "var dataDealColorScheme=window.matchMedia('(prefers-color-scheme: dark)');function dataDealTheme(){document.documentElement.dataset.theme=dataDealColorScheme.matches?'mouve-dark':'mouve-light'}dataDealTheme();dataDealColorScheme.addEventListener('change',dataDealTheme);"
+          }
+        </Script>
       </head>
       <body className="m-0 bg-background font-[family-name:var(--font-ui)] text-base leading-[1.55] text-foreground">
+        <ColorScheme />
         {measurement && <AudienceMeasurement {...measurement} />}
         <a
           className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3"

@@ -5,6 +5,7 @@ import type { changedScoreDrivers } from "../../../lib/history";
 import type { compareVisitDestinations } from "../../../lib/visit-history";
 import type { PolicyDisclosureChange } from "../../../lib/policy-history";
 import { ProviderDisclosure } from "../../data-flow/provider-lookup";
+import { linkVariants } from "@heroui/styles";
 
 export type ScanComparison = {
   score: ReturnType<typeof changedScoreDrivers>;
@@ -48,7 +49,7 @@ export function HistoryComparison({
                       {sources.map(({ id, label }) => (
                         <a
                           key={id}
-                          className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                          className={linkVariants().base()}
                           href={
                             (index ? "" : "?scan=" + visit.scanId) +
                             "#evidence-" +
@@ -93,13 +94,13 @@ export function HistoryComparison({
           )}
           <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
             <a
-              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+              className={linkVariants().base()}
               href={destinations.previous.href}
             >
               Earlier browser visit
             </a>
             <a
-              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+              className={linkVariants().base()}
               href={"#evidence-" + destinations.current.evidenceId}
             >
               Later browser visit
@@ -118,13 +119,13 @@ export function HistoryComparison({
                 </blockquote>
                 <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
                   <a
-                    className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                    className={linkVariants().base()}
                     href={change.previous.href}
                   >
                     Earlier policy section
                   </a>
                   <a
-                    className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                    className={linkVariants().base()}
                     href={"#evidence-" + change.current.evidenceId}
                     data-citation-quote={change.quote}
                   >

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { cardVariants } from "@heroui/styles";
+import { cardVariants, linkVariants } from "@heroui/styles";
 import type { ReactNode } from "react";
 import { database } from "../../lib/reports";
 import { proPlansPath } from "../../lib/checkout-return";
@@ -141,7 +141,7 @@ export async function AccountOverview({
         title="Recently unlocked"
         action={
           <Link
-            className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
+            className={linkVariants().base({ className: "text-sm" })}
             href="/account/library"
           >
             Open library

@@ -14,12 +14,14 @@ import { billingConfig } from "../../lib/billing";
 import { proPlansPath } from "../../lib/checkout-return";
 import { PricingPlans } from "./pricing-plans";
 import { PointsPricing } from "./points-pricing";
+import { PageHeader } from "../page-header";
 import { localPointsEnabled, pointsEnabled } from "../../lib/local-reward";
 import { developerApiPreview } from "../../lib/developer-token";
 import {
   defaultReportPointCost,
   flightCap,
 } from "@datadeal/contracts/paper-plane";
+import { link, textLink } from "../../lib/link-style";
 
 const pages = {
   methodology: [
@@ -69,31 +71,12 @@ export default async function InfoPage({
       ...(cents % 100 === 0 && { maximumFractionDigits: 0 }),
     }).format(cents / 100);
   return (
-    <section
-      className={
-        info === "pricing"
-          ? "py-12 md:py-20"
-          : "mx-auto max-w-3xl space-y-4 py-12 md:py-20 [&>h2]:mt-8 [&>h2]:text-2xl [&>h2]:font-semibold [&>h2]:tracking-tight"
-      }
-    >
-      <h1
-        className={
-          "text-4xl leading-tight font-semibold tracking-tight md:text-6xl" +
-          (info === "pricing" ? " text-center" : "")
-        }
-      >
-        {title}
-      </h1>
-      <p
-        className={
-          "mt-4 mb-7 max-w-2xl text-lg leading-relaxed text-muted" +
-          (info === "pricing" ? " mx-auto mb-10 text-center" : "")
-        }
-      >
+    <section className="space-y-10 py-10 md:space-y-12 md:py-16">
+      <PageHeader title={title} centered={info === "pricing"}>
         {summary}
-      </p>
+      </PageHeader>
       {info === "pricing" && (
-        <>
+        <div className="mx-auto grid w-full max-w-4xl gap-4">
           <PricingPlans
             free={formatPrice(0)}
             monthly={formatPrice(pricing.monthly)}
@@ -105,33 +88,32 @@ export default async function InfoPage({
             )}
             checkoutHref={checkout ? proPlansPath : null}
           />
-          <div className="mx-auto mt-6 grid w-full max-w-4xl gap-4 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2">
             <section
               className={cardVariants().base({
-                className: "grid content-start gap-2 p-6",
+                className: "content-start gap-4 p-6 md:p-8",
               })}
             >
-              <h2 className="text-base font-semibold">Unlock one report</h2>
-              <p className="text-sm leading-relaxed text-muted">
-                {sampleAds
-                  ? "Watch a short ad to open the advanced report for one domain for 24 hours. Sign in to keep it in your account."
-                  : points
-                    ? `Spend ${defaultReportPointCost} points to open the advanced report for one scan and keep it in your account.`
-                    : "Free reports show the rating, verdict and key findings. Pro opens every advanced report."}
-              </p>
+              <div className="grid gap-1">
+                <h2 className="text-lg font-semibold">Unlock one report</h2>
+                <p className="text-sm text-muted">
+                  {sampleAds
+                    ? "Watch a short ad to open the advanced report for one domain for 24 hours. Sign in to keep it in your account."
+                    : points
+                      ? `Spend ${defaultReportPointCost} points to open the advanced report for one scan and keep it in your account.`
+                      : "Free reports show the rating, verdict and key findings. Pro opens every advanced report."}
+                </p>
+              </div>
               {sampleAds ? (
                 <Link
-                  className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
+                  className={`${link} text-sm`}
                   href="/advertising-disclosure"
                 >
                   How ads work
                 </Link>
               ) : (
                 points && (
-                  <Link
-                    className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
-                    href="#points-title"
-                  >
+                  <Link className={`${link} text-sm`} href="#points-title">
                     How points work
                   </Link>
                 )
@@ -139,21 +121,20 @@ export default async function InfoPage({
             </section>
             <section
               className={cardVariants().base({
-                className: "grid content-start gap-2 p-6",
+                className: "content-start gap-4 p-6 md:p-8",
               })}
             >
-              <h2 className="text-base font-semibold">
-                Building with DataDeal?
-              </h2>
-              <p className="text-sm leading-relaxed text-muted">
-                {developerApiPreview
-                  ? "Query ratings and findings from your own tools, paid in points."
-                  : "Query ratings and findings from your own tools. The API is in preview and not open yet."}
-              </p>
-              <Link
-                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
-                href="/developers"
-              >
+              <div className="grid gap-1">
+                <h2 className="text-lg font-semibold">
+                  Building with DataDeal?
+                </h2>
+                <p className="text-sm text-muted">
+                  {developerApiPreview
+                    ? "Query ratings and findings from your own tools, paid in points."
+                    : "Query ratings and findings from your own tools. The API is in preview and not open yet."}
+                </p>
+              </div>
+              <Link className={`${link} text-sm`} href="/developers">
                 Explore the API
               </Link>
             </section>
@@ -161,127 +142,122 @@ export default async function InfoPage({
           {points && (
             <PointsPricing earn={sampleAds} formatPrice={formatPrice} />
           )}
-        </>
+        </div>
       )}
-      {info === "learn" && (
-        <dl className="divide-y divide-border [&>div]:grid [&>div]:gap-2 [&>div]:py-5 md:[&>div]:grid-cols-[1fr_2.5fr] [&_dt]:font-semibold">
-          <div>
-            <dt>Browser observation</dt>
-            <dd>
-              Read which page and consent choice were tested. A connection
-              identifies a destination. Its contents can remain unknown.
-            </dd>
-          </div>
-          <div>
-            <dt>Policy disclosure</dt>
-            <dd>
-              Open the cited passage to see what the operator describes
-              collecting and when a provider gets involved.
-            </dd>
-          </div>
-          <div>
-            <dt>Coverage</dt>
-            <dd>
-              An unavailable consent control or incomplete visit limits what
-              DataDeal can verify.{" "}
-              <Link
-                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-                href="/methodology"
-              >
-                Read the scoring rules
-              </Link>
-            </dd>
-          </div>
-        </dl>
-      )}
-      {info === "terms" && (
-        <>
-          <p>
-            Each report identifies its scan date and evidence.{" "}
-            <Link
-              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-              href="/methodology"
-            >
-              Review the methodology
-            </Link>{" "}
-            to understand its scope, or{" "}
-            <Link
-              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-              href="/pricing"
-            >
-              view the access and subscription terms
-            </Link>
-            .
-            {process.env.NODE_ENV === "production" && (
-              <>
-                {" "}
-                <a
-                  className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-                  href="/_next/static/licenses/third-party-notices.txt"
-                >
-                  Third-party software notices
-                </a>
-              </>
-            )}
-          </p>
-          <h2>Points</h2>
-          <ul className="list-disc space-y-2 pl-6">
-            <li>
-              Points pay for DataDeal features, such as opening an advanced
-              report, skipping the scan queue, rechecking a watched site or a
-              Developer API request. They have no cash value and can’t be
-              exchanged for money.
-            </li>
-            <li>
-              Points belong to your account and can’t be transferred, sold or
-              moved to another account.
-            </li>
-            <li>
-              Bought points are not refundable, except that a pack you haven’t
-              used any points from can be refunded in full through the payment
-              provider. A refund removes the pack’s points.
-            </li>
-            <li>
-              Paper-plane flights are a free bonus, not a purchase. Each flight
-              ends at a random point drawn evenly from 1 to {flightCap}. Collect
-              before it ends to keep the points shown; if it ends first, the
-              flight pays 0 points.
-            </li>
-            <li>
-              When you delete your account, its points are deleted with it and
-              can’t be restored.
-            </li>
-            <li>
-              Prices in points and point packs can change. We announce changes
-              on the pricing page before they apply; points you already hold
-              keep their balance.
-            </li>
-          </ul>
-        </>
-      )}
-      {info === "advertising-disclosure" && (
-        <>
-          <h2>Where ads appear</h2>
-          <p>
-            Visitors without Pro can see Google AdSense ads on free reports. In
-            the EEA, the UK and Switzerland, Google’s certified consent message
-            (IAB TCF) asks first whether ads may use cookies or personal data;
-            without consent Google shows only limited, non-personalized ads.
-            Rewarded ads for points are not live yet.
-          </p>
-          <h2>What remains free</h2>
-          <p>
-            The score, verdict, summary, key findings, critical warnings, and
-            source links are free to read. Pro members see ad-free reports when
-            signed in.
-          </p>
-          <PrivacySettingsLink className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current">
-            Review your privacy settings
-          </PrivacySettingsLink>
-          <AdvertisingPrivacyHelp />
-          <h2>Frequently asked questions</h2>
-          <AdvertisingFaq />
-        </>
+      {info !== "pricing" && (
+        <div className="max-w-prose space-y-4 leading-relaxed [&>h2]:pt-4 [&>h2]:text-2xl [&>h2]:font-semibold [&>h2]:tracking-tight">
+          {info === "learn" && (
+            <dl className="divide-y divide-border [&>div]:grid [&>div]:gap-2 [&>div]:py-5 md:[&>div]:grid-cols-[1fr_2.5fr] [&_dt]:font-semibold">
+              <div>
+                <dt>Browser observation</dt>
+                <dd>
+                  Read which page and consent choice were tested. A connection
+                  identifies a destination. Its contents can remain unknown.
+                </dd>
+              </div>
+              <div>
+                <dt>Policy disclosure</dt>
+                <dd>
+                  Open the cited passage to see what the operator describes
+                  collecting and when a provider gets involved.
+                </dd>
+              </div>
+              <div>
+                <dt>Coverage</dt>
+                <dd>
+                  An unavailable consent control or incomplete visit limits what
+                  DataDeal can verify.{" "}
+                  <Link className={textLink} href="/methodology">
+                    Read the scoring rules
+                  </Link>
+                </dd>
+              </div>
+            </dl>
+          )}
+          {info === "terms" && (
+            <>
+              <p>
+                Each report identifies its scan date and evidence.{" "}
+                <Link className={textLink} href="/methodology">
+                  Review the methodology
+                </Link>{" "}
+                to understand its scope, or{" "}
+                <Link className={textLink} href="/pricing">
+                  view the access and subscription terms
+                </Link>
+                .
+                {process.env.NODE_ENV === "production" && (
+                  <>
+                    {" "}
+                    <a
+                      className={textLink}
+                      href="/_next/static/licenses/third-party-notices.txt"
+                    >
+                      Third-party software notices
+                    </a>
+                  </>
+                )}
+              </p>
+              <h2>Points</h2>
+              <ul className="list-disc space-y-2 pl-6">
+                <li>
+                  Points pay for DataDeal features, such as opening an advanced
+                  report, skipping the scan queue, rechecking a watched site or
+                  a Developer API request. They have no cash value and can’t be
+                  exchanged for money.
+                </li>
+                <li>
+                  Points belong to your account and can’t be transferred, sold
+                  or moved to another account.
+                </li>
+                <li>
+                  Bought points are not refundable, except that a pack you
+                  haven’t used any points from can be refunded in full through
+                  the payment provider. A refund removes the pack’s points.
+                </li>
+                <li>
+                  Paper-plane flights are a free bonus, not a purchase. Each
+                  flight ends at a random point drawn evenly from 1 to{" "}
+                  {flightCap}. Collect before it ends to keep the points shown;
+                  if it ends first, the flight pays 0 points.
+                </li>
+                <li>
+                  When you delete your account, its points are deleted with it
+                  and can’t be restored.
+                </li>
+                <li>
+                  Prices in points and point packs can change. We announce
+                  changes on the pricing page before they apply; points you
+                  already hold keep their balance.
+                </li>
+              </ul>
+            </>
+          )}
+          {info === "advertising-disclosure" && (
+            <>
+              <h2>Where ads appear</h2>
+              <p>
+                Visitors without Pro can see Google AdSense ads on free reports.
+                In the EEA, the UK and Switzerland, Google’s certified consent
+                message (IAB TCF) asks first whether ads may use cookies or
+                personal data; without consent Google shows only limited,
+                non-personalized ads. Rewarded ads for points are not live yet.
+              </p>
+              <h2>What remains free</h2>
+              <p>
+                The score, verdict, summary, key findings, critical warnings,
+                and source links are free to read. Pro members see ad-free
+                reports when signed in.
+              </p>
+              <PrivacySettingsLink className={link}>
+                Review your privacy settings
+              </PrivacySettingsLink>
+              <AdvertisingPrivacyHelp />
+              <h2>Frequently asked questions</h2>
+              <AdvertisingFaq />
+            </>
+          )}
+        </div>
       )}
     </section>
   );

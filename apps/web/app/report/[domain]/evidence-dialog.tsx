@@ -26,6 +26,7 @@ import {
 import type { ScanReport } from "@datadeal/contracts";
 import { contentPageEvidenceTitle } from "../../../lib/content-pages";
 import { LocalDate } from "../../../lib/local-date";
+import { linkVariants } from "@heroui/styles";
 
 type Evidence = ScanReport["evidence"][number];
 
@@ -504,7 +505,9 @@ export function ReportCitations({
                               {source.observation.referral.excerpt}
                             </blockquote>
                             <a
-                              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current w-fit"
+                              className={linkVariants().base({
+                                className: "w-fit",
+                              })}
                               href={source.observation.referral.url}
                               target="_blank"
                               rel="noreferrer"
@@ -517,7 +520,9 @@ export function ReportCitations({
                     )}
                     {sourceUrl && !selection.document && (
                       <a
-                        className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current w-fit wrap-anywhere"
+                        className={linkVariants().base({
+                          className: "w-fit wrap-anywhere",
+                        })}
                         href={sourceUrl.href}
                         target="_blank"
                         rel="noreferrer"
@@ -564,7 +569,7 @@ export function ReportCitations({
                     </a>
                   ) : (
                     <a
-                      className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
+                      className={linkVariants().base({ className: "text-sm" })}
                       href={"#evidence-" + source.id}
                       onClick={() => setSelection(null)}
                     >

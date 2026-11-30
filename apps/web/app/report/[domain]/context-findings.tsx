@@ -7,6 +7,7 @@ import {
   groupPracticeTakeaways,
   type PracticeTakeaway,
 } from "../../../lib/practice-takeaways";
+import { linkVariants } from "@heroui/styles";
 
 type Citation = PracticeTakeaway["citations"][number];
 
@@ -20,7 +21,9 @@ function citationLinks(citations: Citation[]) {
     <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
       {unique.map(({ id, label, quote }) => (
         <a
-          className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current inline-flex min-h-8 items-center wrap-anywhere"
+          className={linkVariants().base({
+            className: "inline-flex min-h-8 items-center wrap-anywhere",
+          })}
           key={JSON.stringify([id, quote])}
           href={"#evidence-" + id}
           aria-haspopup="dialog"
@@ -112,7 +115,10 @@ function LinkedVisit({ row }: { row: PracticeTakeaway }) {
   return (
     <div className="grid gap-1">
       <a
-        className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current inline-flex min-h-9 w-fit items-center wrap-anywhere font-medium"
+        className={linkVariants().base({
+          className:
+            "inline-flex min-h-9 w-fit items-center wrap-anywhere font-medium",
+        })}
         aria-haspopup="dialog"
         href={"#evidence-" + primary.source}
         data-citation-quote={primary.quote}
@@ -261,7 +267,12 @@ export function ContextFindings({ rows }: { rows: PracticeTakeaway[] }) {
         })}
       </Accordion>
       {groups.length > 3 && (
-        <Button size="sm" variant="ghost" onPress={() => setShowAll(!showAll)}>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="mt-3"
+          onPress={() => setShowAll(!showAll)}
+        >
           {showAll
             ? "Show fewer findings"
             : `Show ${groups.length - 3} more findings`}

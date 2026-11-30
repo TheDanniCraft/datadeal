@@ -57,9 +57,7 @@ test("creates, rotates, and revokes an account API token without resurfacing sec
     .getByLabel("Email address")
     .fill(`developer-${randomUUID()}@example.test`);
   await page.getByRole("button", { name: "Send sign-in link" }).click();
-  await expect(
-    page.getByText("Check your inbox for a sign-in link."),
-  ).toBeVisible();
+  await expect(page.getByText("Check your inbox")).toBeVisible();
   await page.goto((await readFile(outbox!, "utf8")).trim());
   await expect(page).toHaveURL(/\/account\/developer$/);
   await expect(page.getByRole("heading", { name: "Points" })).toBeVisible();
@@ -130,9 +128,7 @@ test("keeps unrated scans distinct from earlier ratings in Pro history", async (
     .click();
   await page.getByLabel("Email address").fill("watch-smoke@example.test");
   await page.getByRole("button", { name: "Send sign-in link" }).click();
-  await expect(
-    page.getByText("Check your inbox for a sign-in link."),
-  ).toBeVisible();
+  await expect(page.getByText("Check your inbox")).toBeVisible();
   await page.goto((await readFile(outbox!, "utf8")).trim());
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/report/" + historyDomain);
@@ -172,9 +168,7 @@ test("expands a published provider and opens its cited scan evidence", async ({
     .click();
   await page.getByLabel("Email address").fill("watch-smoke@example.test");
   await page.getByRole("button", { name: "Send sign-in link" }).click();
-  await expect(
-    page.getByText("Check your inbox for a sign-in link."),
-  ).toBeVisible();
+  await expect(page.getByText("Check your inbox")).toBeVisible();
   await page.goto((await readFile(outbox!, "utf8")).trim());
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/report/" + graphRoot);
@@ -233,9 +227,7 @@ test("preserves a pending credit pack across sign-in and stops checking automati
     .getByLabel("Email address")
     .fill("points-" + randomUUID() + "@example.test");
   await page.getByRole("button", { name: "Send sign-in link" }).click();
-  await expect(
-    page.getByText("Check your inbox for a sign-in link."),
-  ).toBeVisible();
+  await expect(page.getByText("Check your inbox")).toBeVisible();
   let requests = 0;
   page.on("request", (request) => {
     if (new URL(request.url()).pathname === "/api/v1/billing/return-status")
@@ -275,9 +267,7 @@ test("restores the exact credit pack across browsers and a delayed payment", asy
       .click();
     await tab.getByLabel("Email address").fill(email);
     await tab.getByRole("button", { name: "Send sign-in link" }).click();
-    await expect(
-      tab.getByText("Check your inbox for a sign-in link."),
-    ).toBeVisible();
+    await expect(tab.getByText("Check your inbox")).toBeVisible();
     await tab.goto((await readFile(outbox!, "utf8")).trim());
   }
   await page.goto("/account?returnTo=/account/developer");
@@ -437,9 +427,7 @@ test("grants and expires Pro through signed billing webhooks", async ({
     .getByLabel("Email address")
     .fill(`billing-${randomUUID()}@example.test`);
   await page.getByRole("button", { name: "Send sign-in link" }).click();
-  await expect(
-    page.getByText("Check your inbox for a sign-in link."),
-  ).toBeVisible();
+  await expect(page.getByText("Check your inbox")).toBeVisible();
   await page.goto((await readFile(outbox!, "utf8")).trim());
   expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(
     "/account/billing/return?checkout_id=ch_no_subscription_id",
@@ -674,9 +662,7 @@ test("signs in once using a magic link and revokes the session on sign-out", asy
   await page.goto("/account?returnTo=https%3A%2F%2Funrelated.example");
   await page.getByLabel("Email address").fill(email.toUpperCase());
   await page.getByRole("button", { name: "Send sign-in link" }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "Check your inbox for a sign-in link.",
-  );
+  await expect(page.getByRole("status")).toContainText("Check your inbox");
   const link = (await readFile(outbox!, "utf8")).trim();
   expect(new URL(link).origin).toBe(new URL(page.url()).origin);
   await page.goto(link);
@@ -710,9 +696,7 @@ test("opens a scheduled document change from the Library", async ({ page }) => {
   await page.getByRole("link", { name: "Sign in", exact: true }).click();
   await page.getByLabel("Email address").fill("watch-smoke@example.test");
   await page.getByRole("button", { name: "Send sign-in link" }).click();
-  await expect(
-    page.getByText("Check your inbox for a sign-in link."),
-  ).toBeVisible();
+  await expect(page.getByText("Check your inbox")).toBeVisible();
   await page.goto((await readFile(outbox!, "utf8")).trim());
   await page.goto("/account/library");
   await expect(page.getByText(/1 changed document/)).toBeVisible();
@@ -809,9 +793,7 @@ test("exports only the current account and deletes it after explicit email confi
     .click();
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Send sign-in link" }).click();
-  await expect(
-    page.getByText("Check your inbox for a sign-in link."),
-  ).toBeVisible();
+  await expect(page.getByText("Check your inbox")).toBeVisible();
   await page.goto((await readFile(outbox!, "utf8")).trim());
   await expect(page.getByText("Signed in as " + email)).toBeVisible();
 
@@ -856,9 +838,7 @@ test("keeps the account on cancellation failure and stops late subscription paym
     .click();
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Send sign-in link" }).click();
-  await expect(
-    page.getByText("Check your inbox for a sign-in link."),
-  ).toBeVisible();
+  await expect(page.getByText("Check your inbox")).toBeVisible();
   const openMail = async () =>
     page.goto((await readFile(outbox!, "utf8")).trim());
   await openMail();

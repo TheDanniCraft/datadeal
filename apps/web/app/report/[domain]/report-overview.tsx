@@ -1,6 +1,7 @@
 "use client";
 
 import { Card, Meter } from "@heroui/react";
+import { linkVariants } from "@heroui/styles";
 import type { PublishedScoring } from "@datadeal/contracts";
 import type {
   CompanyFinding,
@@ -81,7 +82,14 @@ function Bars({
   max,
   format = String,
 }: {
-  rows: { key: string; label: string; value: number; title?: string }[];
+  rows: {
+    key: string;
+    label: string;
+    value: number;
+    title?: string;
+    /** Points gained: signed "+" and green. */
+    gain?: boolean;
+  }[];
   max: number;
   format?: (value: number) => string;
 }) {
@@ -97,15 +105,21 @@ function Bars({
           <Meter
             aria-label={row.label}
             size="sm"
+            color={row.gain ? "success" : "accent"}
             value={max ? Math.max(3, (row.value / max) * 100) : 0}
-            valueLabel={format(row.value)}
+            valueLabel={row.gain ? "+" + row.value : format(row.value)}
           >
             <Meter.Track>
               <Meter.Fill />
             </Meter.Track>
           </Meter>
-          <span className="min-w-8 text-right font-medium tabular-nums">
-            {format(row.value)}
+          <span
+            className={
+              "min-w-8 text-right font-medium tabular-nums" +
+              (row.gain ? " text-success" : "")
+            }
+          >
+            {row.gain ? "+" + row.value : format(row.value)}
           </span>
         </li>
       ))}
@@ -323,21 +337,30 @@ export function ReportOverview({
         {reasons.losses.length > 0 && (
           <Panel title="Where the points go" wide={!headlineStandings.length}>
             <Bars
-              max={reasons.losses[0].points}
+              max={Math.max(
+                ...[...reasons.losses, ...reasons.gains].map(
+                  (row) => row.points,
+                ),
+              )}
               format={(value) => "−" + value}
-              rows={reasons.losses.map((row) => ({
-                key: row.reason,
-                label: row.label,
-                value: row.points,
-              }))}
+              rows={[
+                ...reasons.losses.map((row) => ({
+                  key: row.reason,
+                  label: row.label,
+                  value: row.points,
+                })),
+                ...reasons.gains.map((row) => ({
+                  key: "gain-" + row.reason,
+                  label: row.label,
+                  value: row.points,
+                  gain: true,
+                })),
+              ]}
             />
-            {reasons.gains.map((row) => (
-              <p key={row.reason} className="text-xs text-success">
-                {row.label}: +{row.points}
-              </p>
-            ))}
             <a
-              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current mt-auto text-xs"
+              className={linkVariants().base({
+                className: "mt-auto text-xs",
+              })}
               href="#score-breakdown"
             >
               How the score was calculated

@@ -3,6 +3,7 @@ import postgres from "postgres";
 import { describe, expect, it } from "vitest";
 import { connect } from "./index";
 import { applyReportPoints } from "./report-points";
+import { refundPointRefresh } from "./point-refresh";
 import { defaultRefreshPointCost as cost } from "@datadeal/contracts/paper-plane";
 
 const url = process.env.DATADEAL_TEST_DATABASE_URL;
@@ -116,7 +117,11 @@ describe.skipIf(!url)("Optional report-point refresh", () => {
           null,
           null,
         ),
-      ).toMatchObject({ code: "no_report" });
+      ).toMatchObject({ code: "insufficient_points" });
+      // A site nobody has scanned yet costs the same; nothing was queued.
+      expect(
+        await sql`select 1 from scans where domain='missing.example.com'`,
+      ).toHaveLength(0);
       expect(await db.requestScan(host, null, null, user)).toMatchObject({
         code: "accepted",
       });
@@ -182,5 +187,28 @@ describe.skipIf(!url)("Optional report-point refresh", () => {
       expect(
         await sql`select 1 from scan_jobs where scan_id=${queued.id}`,
       ).toHaveLength(0);
+    }));
+});
+
+describe.skipIf(!url)("Pro included scans", () => {
+  it("spends an included scan before points and gives it back on failure", () =>
+    verify(async ({ db, sql, user, host, balance }) => {
+      const result = await db.requestPointRefresh(
+        user,
+        host,
+        randomUUID(),
+        null,
+        null,
+        true,
+      );
+      expect(result).toMatchObject({ code: "accepted", points: 0 });
+      expect(await balance()).toBe(0);
+      const id = (result as { id: string }).id;
+      const [job] =
+        await sql`select boosted from scan_jobs where scan_id=${id}`;
+      expect(job?.boosted).toBe(true);
+      expect(await db.proBoostsLeft(user)).toBe(4);
+      await sql.begin((tx) => refundPointRefresh(tx, id));
+      expect(await db.proBoostsLeft(user)).toBe(5);
     }));
 });

@@ -1,18 +1,15 @@
 import { operator } from "@datadeal/config";
+import { textLink } from "../../lib/link-style";
+import { PageHeader } from "../page-header";
 
 /** Provider information under German law (§ 5 DDG, § 18 Abs. 2 MStV). */
 export function ImprintPage() {
   const phone = "tel:" + operator.phone.replace(/[^+\d]/g, "");
   return (
-    <article className="mx-auto max-w-3xl space-y-9 py-10 md:py-16">
-      <header className="space-y-4">
-        <h1 className="text-4xl font-semibold tracking-tight md:text-6xl">
-          Imprint
-        </h1>
-        <p className="text-lg leading-relaxed text-muted">
-          Legal provider information for DataDeal.
-        </p>
-      </header>
+    <article className="space-y-10 py-10 md:space-y-12 md:py-16">
+      <PageHeader title="Imprint">
+        Legal provider information for DataDeal.
+      </PageHeader>
       <div className="max-w-prose space-y-10 leading-relaxed [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:tracking-tight [&_p]:mt-3">
         <section aria-labelledby="provider">
           <h2 id="provider">Provider information pursuant to § 5 DDG</h2>
@@ -30,18 +27,12 @@ export function ImprintPage() {
           <h2 id="imprint-contact">Contact</h2>
           <p>
             Email:{" "}
-            <a
-              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-              href={"mailto:" + operator.email}
-            >
+            <a className={textLink} href={"mailto:" + operator.email}>
               {operator.email}
             </a>
             <br />
             Phone:{" "}
-            <a
-              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-              href={phone}
-            >
+            <a className={textLink} href={phone}>
               {operator.phone}
             </a>
           </p>

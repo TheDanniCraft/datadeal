@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Card } from "@heroui/react/card";
+import { buttonVariants } from "@heroui/styles";
 import type { InsightFact } from "../../lib/insight-facts";
 import { factPath } from "../../lib/insight-fact-data";
+import { ReportIcon } from "../report/[domain]/report-icon";
 
-const link =
-  "text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current";
+const action = buttonVariants({ size: "sm", variant: "ghost" });
 
 /**
  * Short, checkable statements about the scanned sites. Each has its own
@@ -20,20 +21,20 @@ export function FactCards({ facts }: { facts: InsightFact[] }) {
               {fact.figure}
             </p>
             <p className="text-sm leading-relaxed">{fact.text}</p>
-            <p className="mt-auto flex flex-wrap items-center gap-x-2 pt-1 text-xs text-muted">
-              Based on {fact.sites} sites ·
-              <Link href={fact.href} className={link}>
+            <p className="text-xs text-muted">Based on {fact.sites} sites</p>
+            <Card.Footer className="-ms-3 mt-auto flex flex-wrap gap-1">
+              <Link href={fact.href} className={action}>
                 See the figures
               </Link>
-              ·
               <Link
                 href={factPath(fact.key)}
-                className={link}
+                className={action}
                 aria-label={`Share: ${fact.figure} ${fact.text}`}
               >
+                <ReportIcon name="share" />
                 Share
               </Link>
-            </p>
+            </Card.Footer>
           </Card>
         </li>
       ))}

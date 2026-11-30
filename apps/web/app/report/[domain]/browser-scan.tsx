@@ -4,6 +4,7 @@ import { Alert, Button, Card, Spinner, buttonVariants } from "@heroui/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { linkVariants } from "@heroui/styles";
 
 type State =
   | "checking"
@@ -125,10 +126,7 @@ export function BrowserScan({
               <>
                 {" "}
                 (
-                <a
-                  className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-                  href={extensionUrl}
-                >
+                <a className={linkVariants().base()} href={extensionUrl}>
                   get it here
                 </a>
                 )

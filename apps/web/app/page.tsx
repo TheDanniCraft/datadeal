@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { DomainSearch } from "./search";
 import { RecentReportList } from "./recent-report-list";
 import { database } from "../lib/reports";
+import { link } from "../lib/link-style";
 
 export default async function Home() {
   await connection();
@@ -35,10 +36,7 @@ export default async function Home() {
                 Sites people checked lately. Open any report for free.
               </p>
             </div>
-            <Link
-              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
-              href="/reports"
-            >
+            <Link className={`${link} text-sm`} href="/reports">
               See all reports
             </Link>
           </div>

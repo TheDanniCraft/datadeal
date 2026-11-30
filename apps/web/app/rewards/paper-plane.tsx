@@ -11,6 +11,7 @@ import {
   guaranteedPoints,
   liveOffer,
 } from "@datadeal/contracts/paper-plane";
+import { link } from "../../lib/link-style";
 
 const growth = Math.log(2) / 1.1731; // the measured curve, ≈0.591 per second
 const checkpointMs = flightTimeMs(flightCheckpoint);
@@ -539,7 +540,7 @@ export function PaperPlane({
                 Open report for 24 hours
               </Button>
               <Link
-                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
+                className={`${link} text-sm`}
                 href={"/account?returnTo=/rewards/" + reward.id}
               >
                 Sign in to keep the report or fly for points
@@ -723,7 +724,7 @@ export function PaperPlane({
               )}
               {banked && !standalone && (
                 <Link
-                  className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-center text-xs"
+                  className={`${link} justify-self-center text-xs`}
                   href="/account/rewards"
                 >
                   Open points wallet

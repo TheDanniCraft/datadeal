@@ -1,21 +1,29 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GET, POST } from "./route";
 
-const { database, lookup } = vi.hoisted(() => ({
+const { database, lookup, auth, points } = vi.hoisted(() => ({
   lookup: vi.fn(),
   database: {
     requestScan: vi.fn(),
+    requestPointRefresh: vi.fn(),
+    hasPro: vi.fn(),
   },
+  auth: { api: { getSession: vi.fn() } },
+  points: { enabled: false },
 }));
 
 vi.mock("../../../../../lib/reports", () => ({ database, lookup }));
-vi.mock("../../../../../lib/auth", () => ({ auth: null }));
+vi.mock("../../../../../lib/auth", () => ({ auth }));
+vi.mock("../../../../../lib/points-flag", () => ({
+  pointsEnabled: () => points.enabled,
+}));
 
 // The production origin, also passed to the development profile.
 const origin = "https://datadeal.app";
 
 beforeEach(() => {
   vi.resetAllMocks();
+  points.enabled = false;
   vi.stubEnv("APP_ORIGIN", origin);
 });
 
@@ -374,7 +382,7 @@ it("returns the accepted scan ID from the transactional queue operation", async 
   });
   const response = await requestScan();
   expect(response.status).toBe(202);
-  expect(await response.json()).toEqual({ id: "existing-scan" });
+  expect(await response.json()).toEqual({ id: "existing-scan", points: 0 });
   expect(database.requestScan).toHaveBeenCalledOnce();
 });
 
@@ -416,4 +424,48 @@ it("returns a retry interval if the limit prevents a new scan", async () => {
   expect(response.status).toBe(429);
   expect(Number(response.headers.get("Retry-After"))).toBeGreaterThan(0);
   expect(await response.json()).toMatchObject({ code: "hourly_limit" });
+});
+
+it("asks guests to sign in when scans cost points", async () => {
+  points.enabled = true;
+  auth.api.getSession.mockResolvedValue(null);
+  const response = await requestScan();
+  expect(response.status).toBe(401);
+  expect(await response.json()).toMatchObject({ code: "sign_in" });
+  expect(database.requestScan).not.toHaveBeenCalled();
+  expect(database.requestPointRefresh).not.toHaveBeenCalled();
+});
+
+it("charges a signed-in request and passes Pro so included scans go first", async () => {
+  points.enabled = true;
+  auth.api.getSession.mockResolvedValue({ user: { id: "user-1" } });
+  database.hasPro.mockResolvedValue(true);
+  database.requestPointRefresh.mockResolvedValue({
+    code: "accepted",
+    id: "queued",
+    points: 0,
+  });
+  const response = await requestScan();
+  expect(response.status).toBe(202);
+  expect(await response.json()).toEqual({ id: "queued", points: 0 });
+  expect(database.requestPointRefresh).toHaveBeenCalledWith(
+    "user-1",
+    "example.com",
+    expect.stringMatching(/^[0-9a-f-]{36}$/),
+    null,
+    null,
+    true,
+  );
+});
+
+it("says when the requester lacks points", async () => {
+  points.enabled = true;
+  auth.api.getSession.mockResolvedValue({ user: { id: "user-1" } });
+  database.hasPro.mockResolvedValue(false);
+  database.requestPointRefresh.mockResolvedValue({
+    code: "insufficient_points",
+  });
+  const response = await requestScan();
+  expect(response.status).toBe(402);
+  expect(await response.json()).toMatchObject({ code: "insufficient_points" });
 });

@@ -10,7 +10,7 @@ export default async function AdminLayout({
   await requireStaffPage();
   return (
     <StaffProvider staff>
-      <div className="min-w-0 wrap-anywhere">{children}</div>
+      <div className="min-w-0">{children}</div>
     </StaffProvider>
   );
 }

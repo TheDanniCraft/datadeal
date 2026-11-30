@@ -21,9 +21,26 @@ Use the three files from the **same** run in `apps/extension/.output`:
 
 The version comes from `apps/extension/package.json`. Increase it before submitting an update to an existing release. WXT's regular `build` command rebuilds the unpacked directories. The `package` command installs the frozen reviewer dependency graph into a temporary workspace and builds both unpacked targets and all three ZIPs from it. This makes the release independent of older packages in a developer's existing install. A previously created ZIP can contain older code despite a successful regular build.
 
+## Store updates from GitHub
+
+After the first listing in each store has been created by hand, the **Extension release** workflow (`.github/workflows/extension-release.yml`) builds the three ZIPs on Linux with the same `package` command, keeps them as a run artifact and submits them. Run it from the Actions tab. Leave **submit** off to build and check the store sign-ins only. Increase the version in `apps/extension/package.json` first: both stores reject a version they already have.
+
+Set these on the `extension-stores` environment in the repository settings. A store whose credentials are missing is skipped.
+
+| Name                                  | Kind     | Where it comes from                                                                                                                                                                                   |
+| ------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CHROME_EXTENSION_ID`                 | variable | The item ID in the Chrome Developer Dashboard                                                                                                                                                         |
+| `CHROME_PUBLISHER_ID`                 | variable | The publisher ID in the Developer Dashboard account settings                                                                                                                                          |
+| `CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL` | secret   | A Google Cloud service account with the Chrome Web Store API enabled, added to the publisher in the Developer Dashboard. [Chrome Web Store API](https://developer.chrome.com/docs/webstore/using-api) |
+| `CHROME_SERVICE_ACCOUNT_PRIVATE_KEY`  | secret   | That service account's private key                                                                                                                                                                    |
+| `FIREFOX_JWT_ISSUER`                  | secret   | AMO Developer Hub → **Manage API Keys**: the JWT issuer                                                                                                                                               |
+| `FIREFOX_JWT_SECRET`                  | secret   | The matching JWT secret                                                                                                                                                                               |
+
+The Firefox add-on ID is the Gecko ID in `wxt.config.ts`. The source ZIP goes to AMO with every Firefox version.
+
 ## Reviewer rebuild
 
-Extract the source ZIP into an empty directory. Use Node.js 24.19 and Bun 1.4.2. The archive includes the two workspaces used by the extension and their frozen Bun dependency graph. From the extracted root on Linux, run:
+Extract the source ZIP into an empty directory. Use Node.js 24.19 and Bun 1.4.2. The archive includes the extension and the three workspaces it uses (collector, contracts and scanner) and their frozen Bun dependency graph. From the extracted root on Linux, run:
 
 ```sh
 bun --no-env-file install --frozen-lockfile

@@ -20,6 +20,7 @@ import {
   defaultReportPointCost,
   flightCap,
 } from "@datadeal/contracts/paper-plane";
+import { linkVariants } from "@heroui/styles";
 function TestOffer({
   host,
   scanId,
@@ -326,10 +327,7 @@ export function RewardedAdTest({
               You have {pointBalance.toLocaleString("en")} of the{" "}
               {defaultReportPointCost} points that unlock a scan
               {ads ? " without an ad" : ""}.{" "}
-              <a
-                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-                href="/account/rewards"
-              >
+              <a className={linkVariants().base()} href="/account/rewards">
                 {ads ? "My points" : "Get points"}
               </a>
             </p>

@@ -1,8 +1,10 @@
 "use client";
 
 import { Button, Toast, toast } from "@heroui/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { buttonVariants, linkVariants } from "@heroui/styles";
 import { useClientReady } from "../../use-client-ready";
 import { ReportIcon } from "./report-icon";
 
@@ -13,6 +15,7 @@ export function RequestScan({
   label,
   prominent,
   compact = false,
+  cost,
 }: {
   domain: string;
   active: boolean;
@@ -20,6 +23,20 @@ export function RequestScan({
   label: string;
   prominent: boolean;
   compact?: boolean;
+  /**
+   * What a scan costs this visitor; absent while points are off. Pro members
+   * spend an included scan first; a rewarded ad earns points.
+   */
+  cost?: {
+    signedIn: boolean;
+    price: number;
+    balance: number;
+    included: number;
+    /** Points refunded to this visitor for the latest, failed scan. */
+    refunded: number;
+    /** Rewarded ads can earn points here (only locally until Ad Manager). */
+    adsAvailable: boolean;
+  };
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -31,64 +48,153 @@ export function RequestScan({
         The scan service is currently unavailable.
       </p>
     ) : null;
-  return (
-    <div
-      className={
-        compact ? "inline-flex" : "mt-2 grid justify-items-start gap-2"
+  if (cost && !cost.signedIn)
+    return (
+      <Link
+        href={`/account?returnTo=${encodeURIComponent("/report/" + domain)}`}
+        className={buttonVariants({
+          variant: compact ? "ghost" : "primary",
+          size: compact ? "sm" : "md",
+          className: compact ? "gap-1.5 [&_svg]:size-4" : undefined,
+        })}
+      >
+        <ReportIcon name="rescan" /> Sign in to {label.toLowerCase()}
+      </Link>
+    );
+  const included = cost ? cost.included > 0 : false;
+  const short = cost && !included && cost.balance < cost.price;
+  async function request() {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/v1/domains/" + domain, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId: crypto.randomUUID() }),
+      });
+      if (response.ok) {
+        const { points } = await response.json().catch(() => ({}));
+        toast.success("Scan requested", {
+          description:
+            points > 0
+              ? `${points} points spent. You get them back if the scan fails.`
+              : cost && cost.included > 0
+                ? "Used one of your included Pro scans."
+                : undefined,
+        });
+        router.refresh();
+      } else {
+        const { code } = await response.json().catch(() => ({}));
+        const seconds = Number(response.headers.get("Retry-After"));
+        const minutes = Math.ceil(seconds / 60);
+        const hours = Math.ceil(seconds / 3600);
+        const wait =
+          minutes >= 60
+            ? `${hours} ${hours === 1 ? "hour" : "hours"}`
+            : `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+        if (code === "insufficient_points") {
+          toast.warning("Not enough points", {
+            description: `A scan costs ${cost?.price ?? 150} points. Earn them by watching an ad, or buy a pack.`,
+            actionProps: {
+              children: "Get points",
+              onPress: () => router.push("/account/rewards"),
+            },
+          });
+          return;
+        }
+        if (code === "sign_in") {
+          router.push(
+            `/account?returnTo=${encodeURIComponent("/report/" + domain)}`,
+          );
+          return;
+        }
+        const reason =
+          code === "scan_in_progress"
+            ? "A scan of this site is already running."
+            : code === "domain_cooldown"
+              ? "A scan was requested for this site recently."
+              : code === "daily_limit"
+                ? "You’ve reached your daily scan limit."
+                : code === "hourly_limit"
+                  ? "The hourly scan limit has been reached."
+                  : code === "queue_full"
+                    ? "The scan queue is full."
+                    : code === "origin"
+                      ? "This page’s address could not be verified. Reopen the report and try again."
+                      : "The scan service is currently unavailable.";
+        toast.warning(reason, {
+          description:
+            Number.isSafeInteger(seconds) && seconds > 0
+              ? `Try again in about ${wait}.`
+              : undefined,
+        });
       }
-    >
+    } catch {
+      toast.danger("Could not reach the scan service");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (compact)
+    return (
       <Button
-        className={compact ? "gap-1.5 [&_svg]:size-4" : undefined}
-        // On a finished report Rescan is a secondary action next to Compare.
-        variant={compact ? "ghost" : "primary"}
-        size={compact ? "sm" : undefined}
+        className="gap-1.5 [&_svg]:size-4"
+        variant="ghost"
+        size="sm"
         isDisabled={!ready || busy}
-        onPress={async () => {
-          setBusy(true);
-          try {
-            const response = await fetch("/api/v1/domains/" + domain, {
-              method: "POST",
-            });
-            if (response.ok) {
-              toast.success("Scan requested");
-              router.refresh();
-            } else {
-              const { code } = await response.json().catch(() => ({}));
-              const seconds = Number(response.headers.get("Retry-After"));
-              const minutes = Math.ceil(seconds / 60);
-              const hours = Math.ceil(seconds / 3600);
-              const wait =
-                minutes >= 60
-                  ? `${hours} ${hours === 1 ? "hour" : "hours"}`
-                  : `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
-              const reason =
-                code === "domain_cooldown"
-                  ? "A scan was requested for this site recently."
-                  : code === "daily_limit"
-                    ? "You’ve reached your daily scan limit."
-                    : code === "hourly_limit"
-                      ? "The hourly scan limit has been reached."
-                      : code === "queue_full"
-                        ? "The scan queue is full."
-                        : code === "origin"
-                          ? "This page’s address could not be verified. Reopen the report and try again."
-                          : "The scan service is currently unavailable.";
-              toast.warning(reason, {
-                description:
-                  Number.isSafeInteger(seconds) && seconds > 0
-                    ? `Try again in about ${wait}.`
-                    : undefined,
-              });
-            }
-          } catch {
-            toast.danger("Could not reach the scan service");
-          } finally {
-            setBusy(false);
-          }
-        }}
+        onPress={short ? () => router.push("/account/rewards") : request}
       >
         <ReportIcon name="rescan" /> {label}
+        {cost && (
+          <span className="font-normal text-muted">
+            · {included ? "included" : `${cost.price} points`}
+          </span>
+        )}
       </Button>
+    );
+
+  const points = (value: number) => value.toLocaleString("en");
+  return (
+    <div className="mt-2 grid justify-items-center gap-2 text-center">
+      {short ? (
+        <Link
+          href="/account/rewards"
+          className={buttonVariants({ variant: "primary" })}
+        >
+          Get points to scan
+        </Link>
+      ) : (
+        <Button
+          variant="primary"
+          isDisabled={!ready || busy}
+          isPending={busy}
+          onPress={request}
+        >
+          <ReportIcon name="rescan" /> {label}
+        </Button>
+      )}
+      {cost && (
+        <p className="text-xs text-muted">
+          {cost.refunded > 0 && (
+            <span className="text-success">
+              Your {points(cost.refunded)} points were refunded.{" "}
+            </span>
+          )}
+          {included
+            ? `Included in Pro · ${cost.included} left this month`
+            : short
+              ? `A scan costs ${points(cost.price)} points, you have ${points(cost.balance)}.`
+              : `${points(cost.price)} points · you have ${points(cost.balance)}`}
+          {!included && !short && (
+            <>
+              {" · "}
+              <Link href="/account/rewards" className={linkVariants().base()}>
+                Get points
+              </Link>
+            </>
+          )}
+        </p>
+      )}
     </div>
   );
 }

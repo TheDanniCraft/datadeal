@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  Button,
-  Spinner,
-  buttonVariants,
-  cardVariants,
-  toast,
-} from "@heroui/react";
+import { Button, Spinner, buttonVariants, toast } from "@heroui/react";
 import { useState } from "react";
 import { flightCap } from "@datadeal/contracts/paper-plane";
 import { useTcfConsent } from "../../../lib/ads/use-tcf-consent";
@@ -14,6 +8,7 @@ import { PrivacySettingsLink } from "../../../lib/ads/privacy-settings";
 import { useRewardedAd } from "../../../lib/ads/rewarded-ad";
 import { RewardModal } from "../../rewards/reward-modal";
 import { ReportIcon } from "../../report/[domain]/report-icon";
+import { AccountCard, AccountRow, AccountSection } from "../account-ui";
 
 /**
  * Earn points without a report: every fully watched ad gives one
@@ -80,64 +75,61 @@ export function FlyForPoints({ freeFlights }: { freeFlights: string[] }) {
 
   const busy = requested || saving;
   return (
-    <section
-      id="fly"
-      aria-labelledby="fly-title"
-      className={cardVariants().base({
-        className:
-          "grid scroll-mt-24 gap-3 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6",
-      })}
-    >
-      <div className="grid gap-1">
-        <h2 id="fly-title" className="text-lg font-semibold">
-          Fly for points
-        </h2>
-        <p className="text-sm leading-relaxed text-muted">
-          Watch a short ad, then fly the paper plane. Collect before it flies
-          away for{" "}
-          <span className="whitespace-nowrap">1–{flightCap} points</span>, or
-          miss and get nothing.
-        </p>
-        {remaining.length > 0 && (
-          <p className="text-sm font-medium text-accent">
-            {remaining.length === 1
-              ? "You have 1 free flight."
-              : `You have ${remaining.length} free flights.`}
-          </p>
-        )}
-      </div>
-      {remaining.length > 0 ? (
-        <Button className="min-h-11 gap-2" onPress={flyFree}>
-          <ReportIcon name="play" />
-          Fly for free
-        </Button>
-      ) : consent === "denied" ? (
-        <PrivacySettingsLink
-          className={buttonVariants({
-            variant: "secondary",
-            className: "min-h-11",
-          })}
-        >
-          Review advertising consent
-        </PrivacySettingsLink>
-      ) : (
-        <Button
-          className="min-h-11 gap-2"
-          isDisabled={busy || consent === "pending"}
-          onPress={() => void start()}
-        >
-          {busy ? (
-            <Spinner size="sm" color="current" aria-hidden="true" />
-          ) : (
-            <ReportIcon name="play" />
-          )}
-          {saving
-            ? "One moment…"
-            : requested
-              ? "Loading video…"
-              : "Watch an ad to fly"}
-        </Button>
-      )}
+    <div id="fly" className="scroll-mt-24">
+      <AccountSection
+        title="Fly for points"
+        description={
+          <>
+            Watch a short ad, then fly the paper plane. Collect before it flies
+            away for{" "}
+            <span className="whitespace-nowrap">1–{flightCap} points</span>, or
+            miss and get nothing.
+          </>
+        }
+      >
+        <AccountCard>
+          <AccountRow
+            title="Paper plane"
+            description={
+              remaining.length === 0
+                ? "Each ad you watch gives one flight."
+                : remaining.length === 1
+                  ? "You have 1 free flight."
+                  : `You have ${remaining.length} free flights.`
+            }
+          >
+            {remaining.length > 0 ? (
+              <Button className="gap-2" onPress={flyFree}>
+                <ReportIcon name="play" />
+                Fly for free
+              </Button>
+            ) : consent === "denied" ? (
+              <PrivacySettingsLink
+                className={buttonVariants({ variant: "secondary" })}
+              >
+                Review advertising consent
+              </PrivacySettingsLink>
+            ) : (
+              <Button
+                className="gap-2"
+                isDisabled={busy || consent === "pending"}
+                onPress={() => void start()}
+              >
+                {busy ? (
+                  <Spinner size="sm" color="current" aria-hidden="true" />
+                ) : (
+                  <ReportIcon name="play" />
+                )}
+                {saving
+                  ? "One moment…"
+                  : requested
+                    ? "Loading video…"
+                    : "Watch an ad to fly"}
+              </Button>
+            )}
+          </AccountRow>
+        </AccountCard>
+      </AccountSection>
       <RewardModal
         rewardId={rewardId}
         signedIn
@@ -157,6 +149,6 @@ export function FlyForPoints({ freeFlights }: { freeFlights: string[] }) {
           else void start();
         }}
       />
-    </section>
+    </div>
   );
 }

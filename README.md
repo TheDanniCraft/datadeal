@@ -265,7 +265,7 @@ Points are the only currency. `points.enabled` in the site config turns them on 
 
 Point packs are one-time EUR products in Creem, listed in `creem.pointPacks` of each site config profile (10,000 for €5, 25,000 for €11, 50,000 for €20). A pack whose `product` is still `null` withholds every pack. Packs are sold in either Creem mode, need a verified email, and must not reuse a Pro product. Each checkout signs the pack's points and price, and the signed `checkout.completed` grants them through the local point ledger. A full `refund.created` removes the pack's points. Earning points from ads and paper-plane flights stays development-only until an approved Google Ad Manager rewarded unit exists.
 
-Pro (€3.99 a month or €34.99 a year) is ad-free everywhere, opens every advanced report, includes 2 watched sites with weekly email alerts and 5 free skip-the-line scans a month. Pro does not include points.
+Pro (€3.99 a month or €34.99 a year) is ad-free everywhere, opens every advanced report, includes 2 watched sites with weekly email alerts and 5 included scans a month that also skip the line. Every other scan request costs 150 points, refunded once if the scan fails; guests sign in to request one. Pro does not include points.
 
 ### Creem billing
 

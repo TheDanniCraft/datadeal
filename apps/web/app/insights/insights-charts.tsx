@@ -20,10 +20,13 @@ export function InsightFigures({ figures }: { figures: InsightFigure[] }) {
       {figures.map((figure) => (
         <KPI key={figure.title}>
           <KPI.Header>
-            <KPI.Title>{figure.title}</KPI.Title>
+            {/* Two lines for every title in two columns, so the values line up. */}
+            <KPI.Title className="line-clamp-2 max-lg:min-h-[2lh]">
+              {figure.title}
+            </KPI.Title>
           </KPI.Header>
           <KPI.Content>
-            <div className="flex flex-wrap items-baseline gap-x-2">
+            <div className="grid gap-0.5">
               <KPI.Value
                 value={figure.value}
                 style={figure.style ?? "decimal"}

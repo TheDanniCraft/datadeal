@@ -29,6 +29,7 @@ const paths = {
   download: "M12 4v11 M7 10l5 5 5-5 M5 20h14",
   bookmark: "M6 3h12v18l-6-4-6 4z",
   plane: "m3 10 18-7-6 17-3-7-9-3z m9 3 9-10",
+  share: "M4 13v7h16v-7 M12 3v12 M7 8l5-5 5 5",
 };
 
 export function ReportIcon({ name }: { name: keyof typeof paths }) {

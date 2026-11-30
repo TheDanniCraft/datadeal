@@ -3,6 +3,8 @@ import { PrivacySettingsLink } from "../../lib/ads/privacy-settings";
 import { buttonVariants } from "@heroui/styles/components/button";
 import { operator } from "@datadeal/config";
 import { umamiConfig } from "../../lib/umami";
+import { OnThisPage, PageHeader } from "../page-header";
+import { link, textLink } from "../../lib/link-style";
 
 const sections = [
   ["reports", "Reports and ads"],
@@ -17,36 +19,14 @@ const sections = [
 export function PrivacyPage() {
   const measured = Boolean(umamiConfig());
   return (
-    <article className="mx-auto max-w-5xl space-y-9 py-10 md:space-y-12 md:py-16">
-      <header className="max-w-2xl space-y-4">
-        <h1 className="text-4xl font-semibold tracking-tight md:text-6xl">
-          Privacy at DataDeal
-        </h1>
-        <p className="text-lg leading-relaxed text-muted">
-          You can read a privacy report without an account. When you look up a
-          website, DataDeal receives its domain. Signing in, allowing ads and
-          paying for Pro each involve different information.
-        </p>
-      </header>
+    <article className="space-y-10 py-10 md:space-y-12 md:py-16">
+      <PageHeader title="Privacy at DataDeal">
+        You can read a privacy report without an account. When you look up a
+        website, DataDeal receives its domain. Signing in, allowing ads and
+        paying for Pro each involve different information.
+      </PageHeader>
       <div className="grid gap-12 md:grid-cols-[12rem_minmax(0,1fr)] lg:gap-20">
-        <nav
-          aria-label="Privacy topics"
-          className="hidden self-start md:sticky md:top-6 md:block"
-        >
-          <p className="mb-3 text-sm font-semibold">On this page</p>
-          <ul className="space-y-1 text-sm">
-            {sections.map(([id, label]) => (
-              <li key={id}>
-                <a
-                  href={"#" + id}
-                  className="inline-block py-2 text-muted hover:text-foreground hover:underline"
-                >
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <OnThisPage label="Privacy topics" sections={sections} />
         <div className="max-w-prose space-y-10 leading-relaxed [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:tracking-tight [&_p]:mt-3 [&_section]:scroll-mt-6">
           <section aria-labelledby="reports">
             <h2 id="reports">Reports and ads</h2>
@@ -87,10 +67,7 @@ export function PrivacyPage() {
                 hideWithoutAds
                 className={buttonVariants({ variant: "secondary", size: "sm" })}
               />
-              <Link
-                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-                href="/advertising-disclosure"
-              >
+              <Link className={link} href="/advertising-disclosure">
                 How ads work
               </Link>
             </div>
@@ -142,10 +119,7 @@ export function PrivacyPage() {
               subscriptions.
             </p>
             <p>
-              <Link
-                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-                href="/account"
-              >
+              <Link className={link} href="/account">
                 Open account settings
               </Link>
             </p>
@@ -249,10 +223,7 @@ export function PrivacyPage() {
               Signed-in Pro members load no Google ad scripts.
             </p>
             <div className="mt-3">
-              <PrivacySettingsLink
-                hideWithoutAds
-                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-              />
+              <PrivacySettingsLink hideWithoutAds className={link} />
             </div>
           </section>
           <section aria-labelledby="contact">
@@ -266,18 +237,12 @@ export function PrivacyPage() {
               For questions about how we handle your data, or to exercise your
               rights to access, correction, deletion, restriction, portability
               or objection, email{" "}
-              <a
-                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-                href={"mailto:" + operator.email}
-              >
+              <a className={textLink} href={"mailto:" + operator.email}>
                 {operator.email}
               </a>
               . You can also complain to a data protection supervisory
               authority.{" "}
-              <Link
-                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-                href="/imprint"
-              >
+              <Link className={textLink} href="/imprint">
                 Imprint
               </Link>
             </p>

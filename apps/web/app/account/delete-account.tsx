@@ -6,15 +6,17 @@ import { useState } from "react";
 
 export function DeleteAccount({ token }: { token?: string }) {
   const [notice, setNotice] = useState("");
+  const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const router = useRouter();
   return (
     <>
       <Button
         variant={token ? "danger" : "outline"}
-        isDisabled={busy}
+        isPending={busy}
         onPress={async () => {
           setBusy(true);
+          setSent(false);
           try {
             const response = await fetch("/api/auth/delete-user", {
               method: "POST",
@@ -32,7 +34,10 @@ export function DeleteAccount({ token }: { token?: string }) {
               router.replace("/account");
               router.refresh();
             } else {
-              setNotice("Check your inbox for a link to confirm deletion.");
+              setSent(true);
+              setNotice(
+                "Check your inbox for a link to confirm deletion. It expires in 10 minutes.",
+              );
             }
           } catch {
             setNotice("Could not reach DataDeal. Try again.");
@@ -44,7 +49,7 @@ export function DeleteAccount({ token }: { token?: string }) {
         {token ? "Permanently delete my account" : "Request account deletion"}
       </Button>
       {notice && (
-        <Alert status="default" className="basis-full">
+        <Alert status={sent ? "success" : "danger"} className="basis-full">
           <Alert.Indicator />
           <Alert.Content>
             <Alert.Title>{notice}</Alert.Title>

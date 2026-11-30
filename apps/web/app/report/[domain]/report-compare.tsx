@@ -20,6 +20,7 @@ import {
 import type { comparePublicReports } from "../../../lib/compare";
 import { ReportIcon } from "./report-icon";
 import { LocalDate } from "../../../lib/local-date";
+import { linkVariants } from "@heroui/styles";
 
 type Pair = Awaited<ReturnType<typeof comparePublicReports>>;
 
@@ -231,7 +232,9 @@ export function ReportCompare({ host }: { host: string }) {
                             {r.visitorClaim.evidenceIds.map((id, i) => (
                               <Link
                                 key={id}
-                                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current me-1"
+                                className={linkVariants().base({
+                                  className: "me-1",
+                                })}
                                 href={
                                   path + "#evidence-" + encodeURIComponent(id)
                                 }
@@ -254,7 +257,7 @@ export function ReportCompare({ host }: { host: string }) {
                           </ul>
                         )}
                         <Link
-                          className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                          className={linkVariants().base()}
                           href={path}
                           onClick={() => changeOpen(false)}
                         >

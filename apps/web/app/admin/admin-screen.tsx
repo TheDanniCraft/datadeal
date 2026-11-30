@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { buttonVariants } from "@heroui/styles";
 import type { Role } from "@datadeal/database";
 import { AccountScreen } from "../account/account-ui";
+import { AdminTabs } from "./admin-tabs";
 
 const tabs = [
   ["Queue", "/admin", false],
@@ -26,23 +25,12 @@ export function AdminScreen({
 }) {
   return (
     <AccountScreen title={title} description={description} current="/admin">
-      <nav className="flex flex-wrap gap-1" aria-label="Admin sections">
-        {tabs
+      <AdminTabs
+        current={path}
+        tabs={tabs
           .filter(([, , admin]) => !admin || role === "admin")
-          .map(([label, href]) => (
-            <Link
-              key={href}
-              href={href}
-              className={buttonVariants({
-                size: "sm",
-                variant: path === href ? "secondary" : "ghost",
-              })}
-              aria-current={path === href ? "page" : undefined}
-            >
-              {label}
-            </Link>
-          ))}
-      </nav>
+          .map(([label, href]) => ({ label, href }))}
+      />
       {children}
     </AccountScreen>
   );

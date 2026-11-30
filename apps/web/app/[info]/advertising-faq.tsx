@@ -2,6 +2,7 @@
 
 import { Accordion, Tabs } from "@heroui/react";
 import { useSyncExternalStore } from "react";
+import { link } from "../../lib/link-style";
 
 const browserGuides = [
   {
@@ -89,11 +90,7 @@ function BrowserGuidance() {
         <p className="leading-relaxed">{instructions}</p>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {sources.map(([label, href]) => (
-            <a
-              key={href}
-              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-              href={href}
-            >
+            <a key={href} className={link} href={href}>
               {label}
             </a>
           ))}

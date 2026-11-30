@@ -16,6 +16,7 @@ import {
   type DisplayAdFailure,
 } from "../../../lib/ads/google-display";
 import { useTcfConsent } from "../../../lib/ads/use-tcf-consent";
+import { linkVariants } from "@heroui/styles";
 
 const dismissalKey = "datadeal-ad-notice-dismissed";
 
@@ -66,15 +67,12 @@ function FundingNotice() {
             </Alert.Description>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <Link
-                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                className={linkVariants().base()}
                 href="/advertising-disclosure#browser-privacy"
               >
                 Ad settings
               </Link>
-              <Link
-                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-                href="/pricing"
-              >
+              <Link className={linkVariants().base()} href="/pricing">
                 Ad-free Pro
               </Link>
               <Button size="sm" variant="secondary" onPress={dismiss}>
@@ -90,7 +88,10 @@ function FundingNotice() {
 
 type Format = "banner" | "rail";
 
-/** The labelled frame shared by AdSense units and local sample units. */
+/**
+ * The labelled frame shared by AdSense units and local sample units. The
+ * label and the reserved space only show once an ad has filled the slot.
+ */
 function AdFrame({
   format,
   side,
@@ -100,6 +101,20 @@ function AdFrame({
   side?: "left" | "right";
   children: ReactNode;
 }) {
+  const unit = useRef<HTMLDivElement>(null);
+  const [filled, setFilled] = useState(false);
+  useEffect(() => {
+    const element = unit.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() =>
+      setFilled(element.offsetHeight > 0),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const label = filled && (
+    <small className="text-xs text-muted">Advertisement</small>
+  );
   if (format === "rail")
     // Only on wide screens, outside the 50rem report column.
     return (
@@ -112,18 +127,23 @@ function AdFrame({
             : "right-[calc(50%-25rem-160px-2rem)]")
         }
       >
-        <small className="text-xs text-muted">Advertisement</small>
-        <div className="mt-1 min-h-[600px]">{children}</div>
+        {label}
+        <div ref={unit} className="mt-1">
+          {children}
+        </div>
       </aside>
     );
   return (
     // Small units (e.g. 320×50) sit centred under their label.
     <aside
-      className="my-6 grid justify-items-center"
+      className={"grid justify-items-center" + (filled ? " my-6" : "")}
       aria-label="Advertisement"
     >
-      <small className="text-xs text-muted">Advertisement</small>
-      <div className="mt-1 flex w-full justify-center [&_div]:mx-auto [&_iframe]:mx-auto [&_ins]:mx-auto">
+      {label}
+      <div
+        ref={unit}
+        className="mt-1 flex w-full justify-center [&_div]:mx-auto [&_iframe]:mx-auto [&_ins]:mx-auto"
+      >
         {children}
       </div>
     </aside>

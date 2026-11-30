@@ -2,6 +2,7 @@
 
 import {
   Button,
+  Chip,
   FieldError,
   Form,
   Input,
@@ -14,7 +15,9 @@ import {
   TextField,
   toast,
 } from "@heroui/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { linkVariants } from "@heroui/styles";
 import { useState } from "react";
 import { LocalDate } from "../../lib/local-date";
 
@@ -228,18 +231,89 @@ export type LogEntry = {
   hash: string;
 };
 
-function detailText(details: unknown) {
-  if (details == null) return "";
-  if (typeof details !== "object") return String(details);
-  return Object.entries(details as Record<string, unknown>)
-    .filter(([, value]) => value != null)
-    .map(
-      ([key, value]) =>
-        key +
-        ": " +
-        (typeof value === "string" ? value : JSON.stringify(value)),
-    )
-    .join(", ");
+const actionLabels: Record<
+  string,
+  { label: string; color: "default" | "success" | "warning" | "danger" }
+> = {
+  grant_role: { label: "Role granted", color: "default" },
+  remove_role: { label: "Role removed", color: "warning" },
+  uphold_flag: { label: "Flag upheld", color: "success" },
+  reject_flag: { label: "Flag rejected", color: "default" },
+  confirm_report: { label: "Report confirmed", color: "success" },
+  keep_rechecking: { label: "Kept re-checking", color: "default" },
+  withdraw_report: { label: "Report withdrawn", color: "danger" },
+  ban: { label: "Banned", color: "danger" },
+  unban: { label: "Ban lifted", color: "default" },
+  reset_trust: { label: "Trust reset", color: "default" },
+  rescan: { label: "Rescan", color: "default" },
+  fix_scan_problem: { label: "Problem fixed", color: "success" },
+  dismiss_scan_problem: { label: "Problem dismissed", color: "default" },
+};
+
+const targetKinds: Record<string, string> = {
+  user: "Account",
+  device: "Device",
+  flag: "Flag",
+  scan: "Scan",
+};
+
+function ReportLink({ domain }: { domain: string }) {
+  return (
+    <Link
+      className={linkVariants().base()}
+      href={"/report/" + encodeURIComponent(domain)}
+    >
+      {domain}
+    </Link>
+  );
+}
+
+/** What an entry acted on: a report link, or the kind of record and a short id. */
+function LogTarget({ target, details }: { target: string; details: Details }) {
+  const [kind, id = ""] = target.split(/:(.*)/);
+  if (kind === "domain") return <ReportLink domain={id} />;
+  if (kind === "scan" && typeof details.domain === "string")
+    return <ReportLink domain={details.domain} />;
+  return (
+    <span title={id}>
+      {targetKinds[kind] ?? kind}{" "}
+      <span className="font-mono text-xs text-muted">{id.slice(0, 8)}</span>
+    </span>
+  );
+}
+
+type Details = Record<string, unknown>;
+
+/** The entry's details as short lines, skipping what the target already shows. */
+function LogDetails({ details }: { details: Details }) {
+  const lines: string[] = [];
+  if ("role" in details)
+    lines.push(
+      details.role === "admin"
+        ? "Role: Admin"
+        : details.role === "moderator"
+          ? "Role: Moderator"
+          : "No role",
+    );
+  if (typeof details.undone === "number")
+    lines.push(
+      details.undone +
+        (details.undone === 1 ? " result undone" : " results undone"),
+    );
+  if (typeof details.scanId === "string")
+    lines.push("Scan " + details.scanId.slice(0, 8));
+  return (
+    <>
+      {typeof details.reason === "string" && (
+        <span className="block min-w-48">{details.reason}</span>
+      )}
+      {lines.map((line) => (
+        <span key={line} className="block whitespace-nowrap">
+          {line}
+        </span>
+      ))}
+    </>
+  );
 }
 
 /** The moderation log as a table, newest first. */
@@ -247,39 +321,65 @@ export function ModerationLogTable({ entries }: { entries: LogEntry[] }) {
   return (
     <Table>
       <Table.ScrollContainer>
-        <Table.Content aria-label="Moderation log" className="min-w-[720px]">
+        <Table.Content
+          aria-label="Moderation log"
+          className="min-w-[680px] wrap-normal"
+        >
           <Table.Header>
             <Table.Column isRowHeader>Time</Table.Column>
-            <Table.Column>Actor</Table.Column>
             <Table.Column>Action</Table.Column>
             <Table.Column>Target</Table.Column>
             <Table.Column>Details</Table.Column>
+            <Table.Column>By</Table.Column>
             <Table.Column>Hash</Table.Column>
           </Table.Header>
           <Table.Body items={entries}>
-            {(entry) => (
-              <Table.Row id={entry.seq}>
-                <Table.Cell>
-                  <LocalDate
-                    value={entry.at}
-                    options={{ dateStyle: "medium", timeStyle: "short" }}
-                  />
-                </Table.Cell>
-                <Table.Cell>{entry.actor ?? "System"}</Table.Cell>
-                <Table.Cell>{entry.action.replaceAll("_", " ")}</Table.Cell>
-                <Table.Cell className="font-mono text-xs">
-                  {entry.target}
-                </Table.Cell>
-                <Table.Cell className="text-sm text-muted">
-                  {detailText(entry.details)}
-                </Table.Cell>
-                <Table.Cell className="font-mono text-xs">
-                  <abbr title={entry.hash} className="no-underline">
-                    {entry.hash.slice(0, 10)}
-                  </abbr>
-                </Table.Cell>
-              </Table.Row>
-            )}
+            {(entry) => {
+              const action = actionLabels[entry.action];
+              const details =
+                entry.details && typeof entry.details === "object"
+                  ? (entry.details as Details)
+                  : {};
+              return (
+                <Table.Row id={entry.seq}>
+                  <Table.Cell className="whitespace-nowrap">
+                    <LocalDate
+                      value={entry.at}
+                      options={{
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      }}
+                    />
+                  </Table.Cell>
+                  <Table.Cell className="whitespace-nowrap">
+                    <Chip size="sm" variant="soft" color={action?.color}>
+                      {action?.label ?? entry.action.replaceAll("_", " ")}
+                    </Chip>
+                  </Table.Cell>
+                  <Table.Cell className="whitespace-nowrap">
+                    <LogTarget target={entry.target} details={details} />
+                  </Table.Cell>
+                  <Table.Cell className="text-sm text-muted">
+                    <LogDetails details={details} />
+                  </Table.Cell>
+                  <Table.Cell>
+                    <span
+                      className="block max-w-32 truncate"
+                      title={entry.actor ?? undefined}
+                    >
+                      {entry.actor ?? "System"}
+                    </span>
+                  </Table.Cell>
+                  <Table.Cell className="font-mono text-xs whitespace-nowrap">
+                    <abbr title={entry.hash} className="no-underline">
+                      {entry.hash.slice(0, 8)}
+                    </abbr>
+                  </Table.Cell>
+                </Table.Row>
+              );
+            }}
           </Table.Body>
         </Table.Content>
       </Table.ScrollContainer>

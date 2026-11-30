@@ -1,11 +1,12 @@
 import { appOrigin } from "@datadeal/config";
 import { domain, siteDomain } from "@datadeal/contracts";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { database } from "../../../../../lib/reports";
 import { auth } from "../../../../../lib/auth";
 import { publishedReportPayload } from "../../../../../lib/published-report";
 
 import { scanClientKey } from "../../../../../lib/scan-limit";
+import { pointsEnabled } from "../../../../../lib/points-flag";
 
 type Context = { params: Promise<{ domain: string }> };
 
@@ -55,15 +56,58 @@ export async function POST(request: Request, { params }: Context) {
       { status: 503 },
     );
   }
-  const pro = userId && (await database.hasPro(userId));
+  const pro = Boolean(userId && (await database.hasPro(userId)));
   const daily = pro
     ? null
     : userId
       ? "daily:account:" + createHash("sha256").update(userId).digest("hex")
       : scanClientKey(request, "day");
-  const result = await database.requestScan(parsed.data, client, daily, userId);
-  if (result.code === "accepted")
-    return Response.json({ id: result.id }, { status: 202 });
+  // A scan costs the requester: Pro's included monthly scans first, then
+  // points. Guests sign in, so there is someone to charge.
+  if (pointsEnabled() && !userId)
+    return Response.json(
+      { code: "sign_in", error: "Sign in to request a scan" },
+      { status: 401 },
+    );
+  const body = (await request.json().catch(() => null)) as {
+    requestId?: unknown;
+  } | null;
+  const requestId =
+    typeof body?.requestId === "string" &&
+    /^[0-9a-f-]{36}$/i.test(body.requestId)
+      ? body.requestId
+      : randomUUID();
+  const result =
+    pointsEnabled() && userId
+      ? await database.requestPointRefresh(
+          userId,
+          parsed.data,
+          requestId,
+          client,
+          daily,
+          pro,
+        )
+      : await database.requestScan(parsed.data, client, daily, userId);
+  if (result.code === "insufficient_points")
+    return Response.json(
+      { code: result.code, error: "Not enough points" },
+      { status: 402 },
+    );
+  if (result.code === "scan_in_progress")
+    return Response.json(
+      { code: result.code, error: "A scan of this site is already running" },
+      { status: 409 },
+    );
+  if (result.code === "conflict")
+    return Response.json(
+      { code: result.code, error: "Request id reused" },
+      { status: 409 },
+    );
+  if (result.code === "accepted" || result.code === "refunded")
+    return Response.json(
+      { id: result.id, points: "points" in result ? result.points : 0 },
+      { status: 202 },
+    );
   if (result.code === "domain_cooldown") {
     return Response.json(
       { code: result.code, error: "This domain was scanned recently" },

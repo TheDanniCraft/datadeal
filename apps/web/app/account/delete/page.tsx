@@ -1,5 +1,11 @@
 import { headers } from "next/headers";
-import { AccountScreen, AccountLink } from "../account-ui";
+import {
+  AccountCard,
+  AccountEmpty,
+  AccountLink,
+  AccountRow,
+  AccountScreen,
+} from "../account-ui";
 import { auth } from "../../../lib/auth";
 import { DeleteAccount } from "../delete-account";
 
@@ -16,30 +22,33 @@ export default async function DeleteAccountPage({
       description="Review and confirm permanent account removal."
       current={session ? "/account" : undefined}
     >
-      <div className="space-y-3">
-        {session &&
-        typeof token === "string" &&
-        /^[a-z0-9]{32}$/.test(token) ? (
-          <>
-            <p>
-              Confirming ends any DataDeal Pro subscriptions for{" "}
-              {session.user.email}, permanently deletes the account and signs
-              you out.
-            </p>
+      {session && typeof token === "string" && /^[a-z0-9]{32}$/.test(token) ? (
+        <AccountCard>
+          <AccountRow
+            title={"Delete " + session.user.email}
+            description="This ends any DataDeal Pro subscriptions, deletes the account for good and signs you out."
+          >
             <DeleteAccount token={token} />
-          </>
-        ) : (
-          <p>
-            {session
-              ? "Open a current deletion link from"
-              : "Sign in and open a current deletion link from"}{" "}
-            your inbox.
-          </p>
-        )}
-        <AccountLink href="/account" secondary>
-          Back to account
-        </AccountLink>
-      </div>
+            <AccountLink href="/account" secondary>
+              Cancel
+            </AccountLink>
+          </AccountRow>
+        </AccountCard>
+      ) : (
+        <AccountEmpty
+          symbol="mail"
+          title="Open the link from your email"
+          action={
+            <AccountLink href="/account" secondary>
+              Back to account
+            </AccountLink>
+          }
+        >
+          {session
+            ? "Use the newest deletion link we emailed you. Links expire after 10 minutes."
+            : "Sign in, then open the newest deletion link we emailed you."}
+        </AccountEmpty>
+      )}
     </AccountScreen>
   );
 }

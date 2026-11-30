@@ -317,7 +317,7 @@ test("keeps calculation details collapsed on a published rated guest report", as
   }
 
   const breakdown = page.getByRole("button", {
-    name: "How this score was calculated",
+    name: "How the score was calculated",
   });
   const calculation = page
     .getByRole("region", { name: "Score calculation", exact: true })
@@ -381,7 +381,7 @@ test("publishes a partial scan without a score and exposes its evidence", async 
     page.getByRole("meter", { name: "DataDeal privacy score" }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "How this score was calculated" }),
+    page.getByRole("button", { name: "How the score was calculated" }),
   ).toHaveCount(0);
   if (process.env.DATADEAL_SCREENSHOTS === "true") {
     const originalViewport = page.viewportSize();

@@ -15,7 +15,12 @@ import type { ApiTokenRecord } from "@datadeal/database";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LocalDate } from "../../../lib/local-date";
-import { AccountCard, AccountRow, AccountSection } from "../account-ui";
+import {
+  AccountCard,
+  AccountEmpty,
+  AccountRow,
+  AccountSection,
+} from "../account-ui";
 
 export function ApiTokens({
   records,
@@ -162,8 +167,10 @@ export function ApiTokens({
             </Alert>
           </section>
         )}
-        {records.length ? (
-          records.map((item) => (
+      </AccountCard>
+      {records.length ? (
+        <AccountCard>
+          {records.map((item) => (
             <AccountRow
               key={item.id}
               title={
@@ -213,14 +220,13 @@ export function ApiTokens({
                 </>
               )}
             </AccountRow>
-          ))
-        ) : (
-          <AccountRow
-            title="No API tokens yet"
-            description="Create a token above to start using the API."
-          />
-        )}
-      </AccountCard>
+          ))}
+        </AccountCard>
+      ) : (
+        <AccountEmpty symbol="developer" title="No API tokens yet">
+          Create a token above to start using the API.
+        </AccountEmpty>
+      )}
     </AccountSection>
   );
 }

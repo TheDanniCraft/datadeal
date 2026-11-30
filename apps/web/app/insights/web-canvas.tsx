@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   Avatar,
   Button,
@@ -11,6 +18,7 @@ import {
   Tooltip,
   buttonVariants,
 } from "@heroui/react";
+import { linkVariants } from "@heroui/styles";
 import { companySlug } from "@datadeal/contracts";
 import { EmptyState as Empty, Segment } from "@heroui-pro/react";
 import { insightsHref, tagLabel } from "../../lib/insight-tags";
@@ -26,6 +34,47 @@ const labelAt = 34;
 
 const favicon = (host: string) =>
   "/api/v1/domains/" + encodeURIComponent(host) + "/favicon";
+
+/** An icon-only graph control, named by a tooltip. */
+function CanvasControl({
+  label,
+  onPress,
+  children,
+}: {
+  label: string;
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Tooltip delay={300} closeDelay={0}>
+      <Button
+        size="sm"
+        variant="secondary"
+        isIconOnly
+        aria-label={label}
+        onPress={onPress}
+      >
+        <svg
+          aria-hidden="true"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          {children}
+        </svg>
+      </Button>
+      <Tooltip.Content showArrow>
+        <Tooltip.Arrow />
+        <p className="text-xs">{label}</p>
+      </Tooltip.Content>
+    </Tooltip>
+  );
+}
 
 function NodeIcon({ host, className }: { host: string; className: string }) {
   return (
@@ -192,6 +241,56 @@ export function WebCanvas({
   const k = view?.k ?? 1;
   const sites = network.nodes.filter((node) => node.kind === "site").length;
   const services = network.nodes.length - sites;
+
+  // Labels that would overlap on screen give way: the active node and its
+  // neighbours first, then scanned sites, then the biggest circles.
+  const labelled = new Set<string>();
+  const placed: [number, number, number, number][] = [];
+  const wanted = network.nodes
+    .filter(
+      (node) =>
+        node.id === active ||
+        node.id === selected ||
+        (selected && lit?.has(node.id)) ||
+        node.r * 2 * k >= labelAt,
+    )
+    .sort(
+      (a, b) =>
+        Number(b.id === active) - Number(a.id === active) ||
+        Number(lit?.has(b.id) ?? false) - Number(lit?.has(a.id) ?? false) ||
+        Number(b.kind === "site") - Number(a.kind === "site") ||
+        b.r - a.r,
+    );
+  for (const node of wanted) {
+    // Screen pixels: text-xs is about 6.5px a character, at most max-w-48.
+    const width = Math.min(192, node.label.length * 6.5 + 8);
+    const box: [number, number, number, number] = [
+      node.x * k - width / 2,
+      (node.y + node.r) * k + 4,
+      node.x * k + width / 2,
+      (node.y + node.r) * k + 20,
+    ];
+    const hits = ([left, top, right, bottom]: number[]) =>
+      box[0] < right && box[2] > left && box[1] < bottom && box[3] > top;
+    if (
+      node.id !== active &&
+      (placed.some(hits) ||
+        // Nor under another circle.
+        network.nodes.some(
+          (other) =>
+            other !== node &&
+            hits([
+              (other.x - other.r) * k,
+              (other.y - other.r) * k,
+              (other.x + other.r) * k,
+              (other.y + other.r) * k,
+            ]),
+        ))
+    )
+      continue;
+    placed.push(box);
+    labelled.add(node.id);
+  }
 
   // What the selected node connects to, strongest first.
   const linked = current
@@ -373,11 +472,7 @@ export function WebCanvas({
               const near = lit?.has(node.id) ?? false;
               const dim = active && !isActive && !near;
               const size = node.r * 2;
-              const label =
-                isActive ||
-                node.id === selected ||
-                (selected && near) ||
-                size * k >= labelAt;
+              const label = labelled.has(node.id);
               return (
                 <div
                   key={node.id}
@@ -526,7 +621,7 @@ export function WebCanvas({
                       {index > 0 && ", "}
                       <button
                         type="button"
-                        className="cursor-pointer text-foreground underline decoration-muted/50 underline-offset-2"
+                        className={linkVariants().base({ className: "inline" })}
                         onClick={() => focus(id)}
                       >
                         {byId.get(id)?.label ?? id}
@@ -594,74 +689,31 @@ export function WebCanvas({
         )}
 
         <div data-canvas-ui className="absolute right-3 bottom-3 flex gap-1">
-          <Button
-            size="sm"
-            variant="secondary"
-            isIconOnly
-            aria-label="Zoom out"
-            onPress={() => zoomAt(1 / 1.3)}
-          >
-            −
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            isIconOnly
-            aria-label="Zoom in"
-            onPress={() => zoomAt(1.3)}
-          >
-            +
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            isIconOnly
-            aria-label="Fit to view"
-            onPress={fit}
-          >
-            <svg
-              aria-hidden="true"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
-            </svg>
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            isIconOnly
-            aria-label={fullscreen ? "Leave full screen" : "Full screen"}
+          <CanvasControl label="Zoom out" onPress={() => zoomAt(1 / 1.3)}>
+            <path d="M5 12h14" />
+          </CanvasControl>
+          <CanvasControl label="Zoom in" onPress={() => zoomAt(1.3)}>
+            <path d="M5 12h14M12 5v14" />
+          </CanvasControl>
+          <CanvasControl label="Fit to view" onPress={fit}>
+            {/* A frame around a dot: everything back in view. */}
+            <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M12 11v2" />
+          </CanvasControl>
+          <CanvasControl
+            label={fullscreen ? "Leave full screen" : "Full screen"}
             onPress={() =>
               fullscreen
                 ? document.exitFullscreen()
                 : shell.current?.requestFullscreen()
             }
           >
-            <svg
-              aria-hidden="true"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              {fullscreen ? (
-                <path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" />
-              ) : (
-                <path d="M4 9V4h5M20 9V4h-5M20 15v5h-5M4 15v5h5" />
-              )}
-            </svg>
-          </Button>
+            {/* Arrows out to grow, arrows in to shrink. */}
+            {fullscreen ? (
+              <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />
+            ) : (
+              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+            )}
+          </CanvasControl>
         </div>
       </div>
       <p className="text-xs text-muted">

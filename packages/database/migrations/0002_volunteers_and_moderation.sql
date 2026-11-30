@@ -177,4 +177,12 @@ CREATE TABLE vendor_companies (
   model text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+-- One row per running worker, refreshed every minute: whether it can scan
+-- (no AI key pauses scanning), so the site can say scans are paused.
+CREATE TABLE worker_heartbeats (
+  worker text PRIMARY KEY CHECK (length(worker) BETWEEN 1 AND 200),
+  scanning boolean NOT NULL,
+  reason text CHECK (reason IS NULL OR length(reason) <= 100),
+  seen_at timestamptz NOT NULL DEFAULT now()
+);
 COMMIT;

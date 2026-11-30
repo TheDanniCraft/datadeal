@@ -5,11 +5,13 @@ import { auth } from "../../../lib/auth";
 import { localPointsEnabled, pointsEnabled } from "../../../lib/local-reward";
 import { database } from "../../../lib/reports";
 import {
+  AccountBalance,
   AccountCard,
+  AccountEmpty,
   AccountRow,
   AccountScreen,
   AccountSection,
-  AccountStat,
+  signed,
 } from "../account-ui";
 import {
   defaultReportPointCost,
@@ -44,26 +46,14 @@ export default async function RewardsWallet() {
       current="/account/rewards"
     >
       <AccountCard>
-        <AccountStat
-          label="Available balance"
-          value={
-            <>
-              {wallet.balance.toLocaleString("en")}{" "}
-              <span className="text-sm font-normal text-muted">
-                {wallet.balance === 1 ? "point" : "points"}
-              </span>
-            </>
-          }
-          note={`An unlock costs ${defaultReportPointCost} points.`}
-        />
-        <AccountRow
-          title="Point packs"
-          description={
+        <AccountBalance
+          points={wallet.balance}
+          note={
             !packs
               ? "Point packs are currently unavailable."
-              : session.user.emailVerified
-                ? "Pick an amount. Bigger packs cost less per point."
-                : "Verify your email before buying points."
+              : !session.user.emailVerified
+                ? "Verify your email before buying points."
+                : `An unlock costs ${defaultReportPointCost} points.`
           }
         >
           {packs && session.user.emailVerified && (
@@ -72,7 +62,7 @@ export default async function RewardsWallet() {
               returnTo="/account/rewards"
             />
           )}
-        </AccountRow>
+        </AccountBalance>
       </AccountCard>
       {earn ? (
         <>
@@ -104,16 +94,16 @@ export default async function RewardsWallet() {
                     color={entry.delta > 0 ? "success" : "default"}
                     className="font-semibold tabular-nums"
                   >
-                    {(entry.delta > 0 ? "+" : "") + entry.delta}
+                    {signed(entry.delta)}
                   </Chip>
                 </AccountRow>
               ))}
             </CappedList>
           </AccountCard>
         ) : (
-          <p className="text-sm text-muted">
-            Your first earned or spent points will appear here.
-          </p>
+          <AccountEmpty symbol="points" title="No point activity yet">
+            Points you earn or spend appear here.
+          </AccountEmpty>
         )}
       </AccountSection>
     </AccountScreen>

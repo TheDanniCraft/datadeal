@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 import { ReportIcon } from "./report-icon";
+import { linkVariants } from "@heroui/styles";
 
 const reasons = [
   ["score_wrong", "The score or findings look wrong"],
@@ -224,10 +225,7 @@ export function ReportProblem({
                     {stake > 0
                       ? `Reporting holds ${stake} points until a moderator decides. `
                       : ""}
-                    <Link
-                      className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-                      href="/reporting"
-                    >
+                    <Link className={linkVariants().base()} href="/reporting">
                       How reporting works
                     </Link>
                   </p>

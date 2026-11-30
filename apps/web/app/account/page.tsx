@@ -133,7 +133,7 @@ export default async function AccountPage({
           </AccountRow>
           <AccountRow
             title="Sign out"
-            description={"Signed in as " + session.user.email}
+            description="End this session on this device."
           >
             <AccountForm signedIn />
           </AccountRow>

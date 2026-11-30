@@ -104,7 +104,7 @@ export function PricingPlans({
           </p>
           <Link
             className={buttonVariants({
-              variant: "secondary",
+              variant: "outline",
               className: "w-full",
             })}
             href="/"

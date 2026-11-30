@@ -1,3 +1,4 @@
+import { defaultRefreshPointCost } from "@datadeal/contracts/paper-plane";
 import { siteConfig } from "@datadeal/config";
 import { Suspense } from "react";
 import {
@@ -46,6 +47,7 @@ import {
 import { isPublicWarning } from "../../../lib/public-warnings";
 import { publicContentPageDifference } from "../../../lib/content-page-difference";
 import { publicContentPageSample } from "../../../lib/content-pages";
+import { textLink } from "../../../lib/link-style";
 import {
   defaultVisitEvidence,
   hasAdvancedSnapshotDetails,
@@ -400,6 +402,14 @@ export default async function ReportPage({
       : undefined;
   const current = history[0]?.state;
   const blockedScan = current === "failed" && history[0]?.failure === "blocked";
+  const scanRefund =
+    current === "failed" && session && database
+      ? await database.scanRefund(session.user.id, history[0].id)
+      : 0;
+  const scansPaused =
+    (current === "queued" || current === "requested") && database
+      ? !(await database.scanningAvailable())
+      : false;
   const queuePosition =
     !scan && (current === "queued" || current === "requested")
       ? await database?.queuePosition(history[0].id)
@@ -534,6 +544,19 @@ export default async function ReportPage({
         }
         blocked={blockedScan}
         queuePosition={queuePosition ?? undefined}
+        scansPaused={scansPaused}
+        scanCost={
+          points
+            ? {
+                signedIn: Boolean(session),
+                price: defaultRefreshPointCost,
+                balance: pointBalance,
+                included: proBoostsLeft,
+                refunded: scanRefund,
+                adsAvailable: localPointsEnabled(),
+              }
+            : undefined
+        }
         saved={saved}
         keepUpdated={
           !session || !report || report.demo
@@ -656,7 +679,7 @@ export default async function ReportPage({
       {pro && report && !report.demo && (
         <div className="mt-6">
           <a
-            className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+            className={textLink}
             href={`/api/v1/domains/${host}/export?scan=${report.id}`}
           >
             Download report as JSON

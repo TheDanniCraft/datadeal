@@ -5,6 +5,7 @@ import { Card, Chip, Disclosure, Popover, Table } from "@heroui/react";
 import type { ScanReport } from "@datadeal/contracts";
 import { inspectionSummary } from "../../../lib/browser-summary";
 import { ReportIcon } from "./report-icon";
+import { linkVariants } from "@heroui/styles";
 
 type Evidence = ScanReport["evidence"][number];
 type Observation = NonNullable<Evidence["observation"]>;
@@ -152,7 +153,7 @@ function DomainDetails({
                         <a
                           href={"#evidence-" + r.id}
                           aria-haspopup="dialog"
-                          className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                          className={linkVariants().base()}
                         >
                           {r.observation.method} {r.observation.targetDomain}
                         </a>
@@ -239,7 +240,7 @@ function EvidenceItem({
               <>
                 {" · "}
                 <a
-                  className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                  className={linkVariants().base()}
                   href={source.url}
                   target="_blank"
                   rel="noreferrer"

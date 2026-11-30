@@ -13,6 +13,7 @@ import {
   describePointPacks,
   purchasablePointPacks,
 } from "../../lib/point-packs";
+import { link } from "../../lib/link-style";
 
 const points = (amount: number) => amount.toLocaleString("en") + " points";
 
@@ -39,7 +40,7 @@ export function PointsPricing({
     <section
       aria-labelledby="points-title"
       className={cardVariants().base({
-        className: "mx-auto mt-6 grid w-full max-w-4xl gap-6 p-6 md:p-8",
+        className: "gap-6 p-6 md:p-8",
       })}
     >
       <div className="grid gap-1">
@@ -61,7 +62,9 @@ export function PointsPricing({
                   key={pack.product}
                   className="flex items-baseline justify-between gap-3"
                 >
-                  <span>{points(pack.points)}</span>
+                  <span className="whitespace-nowrap">
+                    {points(pack.points)}
+                  </span>
                   <span className="font-semibold tabular-nums">
                     {formatPrice(pack.price)}
                     {pack.save > 0 && (
@@ -89,10 +92,7 @@ export function PointsPricing({
               : `Coming soon: earn points free by watching a short ad and flying the paper plane for 1–${flightCap} points.`}
           </p>
           {packs.length > 0 && (
-            <Link
-              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
-              href="/account/rewards"
-            >
+            <Link className={`${link} text-sm`} href="/account/rewards">
               Buy points
             </Link>
           )}
@@ -106,7 +106,9 @@ export function PointsPricing({
                 className="flex items-baseline justify-between gap-3"
               >
                 <dt className="text-muted">{label}</dt>
-                <dd className="font-semibold tabular-nums">{points(cost)}</dd>
+                <dd className="font-semibold whitespace-nowrap tabular-nums">
+                  {points(cost)}
+                </dd>
               </div>
             ))}
           </dl>

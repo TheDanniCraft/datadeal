@@ -76,7 +76,7 @@ test("a free reader can inspect the headline calculation without receiving the o
     }),
   ).toHaveCount(0);
   const toggle = page.getByRole("button", {
-    name: "How this score was calculated",
+    name: "How the score was calculated",
     exact: true,
   });
   await toggle.click();
@@ -154,7 +154,7 @@ test("a persisted single-report unlock opens the measured scenarios, their evide
     const label = headlineLabels[scenario];
     const button =
       scenario === expected
-        ? "How this score was calculated"
+        ? "How the score was calculated"
         : label + " calculation";
     const region = scenario === expected ? "Score calculation" : button;
     const toggle = comparison.getByRole("button", {

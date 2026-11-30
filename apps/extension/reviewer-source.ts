@@ -26,9 +26,15 @@ export const sourcePatterns = [
   "apps/web/app/fonts/Inter.ttf",
   "apps/web/app/fonts/Inter-OFL.txt",
   "packages/ui/mouve.css",
+  "packages/collector/*.ts",
+  "packages/collector/package.json",
+  "packages/collector/tsconfig.json",
   "packages/contracts/*.ts",
   "packages/contracts/package.json",
   "packages/contracts/tsconfig.json",
+  "packages/scanner/*.ts",
+  "packages/scanner/package.json",
+  "packages/scanner/tsconfig.json",
   "package.json",
   "bun.lock",
   "tsconfig.base.json",
@@ -60,7 +66,12 @@ export async function createReviewerWorkspace(root: string) {
           name: manifest.name,
           private: true,
           packageManager: manifest.packageManager,
-          workspaces: ["apps/extension", "packages/contracts"],
+          workspaces: [
+            "apps/extension",
+            "packages/collector",
+            "packages/contracts",
+            "packages/scanner",
+          ],
           devDependencies: {
             "@types/node": manifest.devDependencies["@types/node"],
             typescript: manifest.devDependencies.typescript,
@@ -71,7 +82,7 @@ export async function createReviewerWorkspace(root: string) {
         2,
       ) + "\n",
     );
-    // Let Bun project the full dependency graph onto these two workspaces.
+    // Let Bun project the full dependency graph onto these workspaces.
     // Offline lockfile-only mode preserves the versions selected for the release.
     execFileSync(
       "bun",

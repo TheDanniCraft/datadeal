@@ -1,7 +1,8 @@
 import { writeFile } from "node:fs/promises";
 import type { Sql } from "postgres";
 import { siteConfig, type SiteConfig } from "@datadeal/config";
-import { escapeHtml as escape, mailer, type OutgoingMail } from "./mail";
+import { mailer, type OutgoingMail } from "./mail";
+import { mailHtml, mailText, type MailContent } from "./mail-layout";
 import { watchlistAlerts } from "./watchlist-alerts";
 
 export type AlertMail = OutgoingMail;
@@ -59,21 +60,17 @@ export function alertMessage(
     documentLine &&
       documentLine.charAt(0).toUpperCase() + documentLine.slice(1),
   ].filter((line): line is string => Boolean(line));
-  const text = [
-    `A new scan of ${domain} found changes.`,
-    "",
-    ...changes,
-    "",
-    `See what changed: ${report}`,
-    "",
-    `You get this email because you watch ${domain}. To stop watching, open your Library: ${library}`,
-  ].join("\n");
-  const html = [
-    `<p>A new scan of <strong>${escape(domain)}</strong> found changes.</p>`,
-    `<ul>${changes.map((line) => `<li>${escape(line)}</li>`).join("")}</ul>`,
-    `<p><a href="${escape(report)}">See what changed</a></p>`,
-    `<p style="color:#666;font-size:13px">You get this email because you watch ${escape(domain)}. <a href="${escape(library)}">Stop watching in your Library</a>.</p>`,
-  ].join("\n");
+  const content: MailContent = {
+    preview: changes.join(" · "),
+    heading: `${domain} changed`,
+    paragraphs: [`A new scan of ${domain} found changes since the last one.`],
+    details: changes,
+    action: { label: "See what changed", href: report },
+    footer: `You get this email because you watch ${domain}.`,
+    footerLink: { label: "Stop watching in your Library", href: library },
+  };
+  const text = mailText(content);
+  const html = mailHtml(content);
   return {
     to,
     subject: `${domain} changed: ${score ?? documentLine}`,

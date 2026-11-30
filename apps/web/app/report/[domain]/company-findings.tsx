@@ -12,6 +12,7 @@ import type {
   CompanyFinding,
   CompanyPurpose,
 } from "../../../lib/company-findings";
+import { linkVariants } from "@heroui/styles";
 
 const purposeLabels: Record<CompanyPurpose, string> = {
   advertising: "Advertising",
@@ -160,7 +161,7 @@ function Details({
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {visit && (
             <a
-              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+              className={linkVariants().base()}
               href={"#evidence-" + visit}
               aria-haspopup="dialog"
             >
@@ -169,7 +170,7 @@ function Details({
           )}
           {company.citation && evidence.has(company.citation.evidenceId) && (
             <a
-              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+              className={linkVariants().base()}
               href={"#evidence-" + company.citation.evidenceId}
               data-citation-quote={company.citation.quote}
               aria-haspopup="dialog"
@@ -291,7 +292,7 @@ export function CompanyFindings({
       {filtered.length > 6 && (
         <Button
           size="sm"
-          variant="ghost"
+          variant="secondary"
           className="justify-self-start"
           onPress={() => setShowAll(!showAll)}
         >

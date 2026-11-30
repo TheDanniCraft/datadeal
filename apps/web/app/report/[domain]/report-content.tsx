@@ -99,6 +99,7 @@ import { insightsHref } from "../../../lib/insight-tags";
 import type { evaluate } from "@datadeal/scoring";
 import { selfHostedPlausible } from "@datadeal/contracts/hosting-disclosure";
 import { measuredContentVisits } from "@datadeal/contracts/content-page";
+import { linkVariants } from "@heroui/styles";
 
 type Score = ReturnType<typeof evaluate>;
 type ScoringRules = Pick<
@@ -206,7 +207,10 @@ function ProviderPolicyLink({
       data-citation-quote={rows[0]!.quote}
       aria-haspopup="dialog"
       aria-label={"Read the provider policy for " + host}
-      className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current inline-flex min-h-11 w-fit items-center gap-1.5 wrap-anywhere rounded-md text-sm focus-visible:outline-2 focus-visible:outline-accent"
+      className={linkVariants().base({
+        className:
+          "inline-flex min-h-11 w-fit items-center gap-1.5 wrap-anywhere rounded-md text-sm focus-visible:outline-2 focus-visible:outline-accent",
+      })}
     >
       {host} provider policy <ReportIcon name="forward" />
     </a>
@@ -296,7 +300,7 @@ function ReportObservations({ rows }: { rows: ObservationRow[] }) {
         <Button
           variant="secondary"
           size="sm"
-          className="mt-3 flex"
+          className="mt-3"
           aria-controls="report-visitor-findings"
           aria-expanded={expanded}
           onPress={() => setExpanded(!expanded)}
@@ -389,7 +393,9 @@ function PublicSources({
                     </p>
                     {source.url && (
                       <a
-                        className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
+                        className={linkVariants().base({
+                          className: "text-sm",
+                        })}
                         href={source.url}
                         target="_blank"
                         rel="noreferrer"
@@ -421,7 +427,7 @@ function PublicSources({
           </p>
           {source.url && (
             <a
-              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
+              className={linkVariants().base({ className: "text-sm" })}
               href={source.url}
               target="_blank"
               rel="noreferrer"
@@ -639,7 +645,7 @@ function InventoryBreakdown({
                   <span className="min-w-0">
                     {evidence ? (
                       <a
-                        className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                        className={linkVariants().base()}
                         href={"#evidence-" + evidence}
                         aria-haspopup="dialog"
                       >
@@ -664,7 +670,7 @@ function InventoryBreakdown({
           </ul>
           {headline && (
             <a
-              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-sm"
+              className={linkVariants().base({ className: "text-sm" })}
               href="#companies-title"
             >
               See every company
@@ -674,10 +680,7 @@ function InventoryBreakdown({
       )}
       <p className="text-xs leading-relaxed text-muted">
         {assessment.coverage} {score.confidence} confidence.{" "}
-        <a
-          className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-          href="/methodology"
-        >
+        <a className={linkVariants().base()} href="/methodology">
           How scoring works
         </a>
       </p>
@@ -692,9 +695,12 @@ function RatingCalculation({
   evidenceById,
   practices,
   correctedRating,
+  untested,
   bare = false,
 }: {
   bare?: boolean;
+  /** Shown as a second item under the calculation. */
+  untested?: ReactNode;
   score: Score;
   scenarioLabel: string;
   headline: boolean;
@@ -775,7 +781,7 @@ function RatingCalculation({
                           ?.citations.find((row) => row.id === id);
                         return (
                           <a
-                            className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                            className={linkVariants().base()}
                             key={id}
                             href={"#evidence-" + id}
                             data-citation-quote={citation?.quote}
@@ -823,7 +829,9 @@ function RatingCalculation({
                     .map((id, sourceIndex, ids) => (
                       <a
                         key={id}
-                        className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current score-evidence-link mt-1 block text-sm"
+                        className={linkVariants().base({
+                          className: "score-evidence-link mt-1 block text-sm",
+                        })}
                         href={"#evidence-" + id}
                         aria-label={
                           "View evidence for " +
@@ -865,10 +873,7 @@ function RatingCalculation({
         )}
       {!score.inventoryAssessment && (
         <p>
-          <a
-            className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-            href="/methodology"
-          >
+          <a className={linkVariants().base()} href="/methodology">
             See the scoring scale
           </a>
         </p>
@@ -896,7 +901,7 @@ function RatingCalculation({
         <Accordion.Item id="score-factors">
           <Accordion.Heading>
             <Accordion.Trigger>
-              How this score was calculated
+              How the score was calculated
               <Accordion.Indicator />
             </Accordion.Trigger>
           </Accordion.Heading>
@@ -904,6 +909,21 @@ function RatingCalculation({
             <Accordion.Body className="text-foreground">{body}</Accordion.Body>
           </Accordion.Panel>
         </Accordion.Item>
+        {untested && (
+          <Accordion.Item id="untested">
+            <Accordion.Heading>
+              <Accordion.Trigger>
+                What wasn&apos;t tested
+                <Accordion.Indicator />
+              </Accordion.Trigger>
+            </Accordion.Heading>
+            <Accordion.Panel>
+              <Accordion.Body className="grid gap-2 text-foreground">
+                {untested}
+              </Accordion.Body>
+            </Accordion.Panel>
+          </Accordion.Item>
+        )}
       </Accordion>
     </section>
   );
@@ -1301,7 +1321,7 @@ function DestinationCard({
       )}
       {provider && (
         <a
-          className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-xs"
+          className={linkVariants().base({ className: "text-xs" })}
           href={provider.source}
           rel="noreferrer"
         >
@@ -1653,7 +1673,7 @@ export function Flow({
       {item.relatedSources?.map(({ href, label }) => (
         <a
           key={href}
-          className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current text-xs"
+          className={linkVariants().base({ className: "text-xs" })}
           href={href}
         >
           {label}
@@ -1979,7 +1999,7 @@ export function Flow({
             {otherScans.map(({ domain, scanId, evidenceId, responded }) => (
               <li key={domain}>
                 <a
-                  className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                  className={linkVariants().base()}
                   href={`/report/${domain}?scan=${scanId}#evidence-${evidenceId}`}
                 >
                   {domain}
@@ -2101,6 +2121,8 @@ export function ReportContent({
   current,
   blocked = false,
   queuePosition,
+  scansPaused,
+  scanCost,
   boost,
   keepUpdated,
   saved,
@@ -2152,6 +2174,10 @@ export function ReportContent({
   blocked?: boolean;
   /** 1 = next to start, while the scan waits. */
   queuePosition?: number;
+  /** No worker can scan right now (no AI key, or the worker is down). */
+  scansPaused?: boolean;
+  /** What requesting a scan costs this visitor; absent while points are off. */
+  scanCost?: Parameters<typeof RequestScan>[0]["cost"];
   /** Points to skip the scan queue, for signed-in visitors. */
   boost?: { scanId: string; balance: number; freeLeft?: number };
   /** Watching: scheduled rechecks paid in points, or Pro's included weekly ones. */
@@ -2489,9 +2515,9 @@ export function ReportContent({
     ([scenario]) =>
       !measuredChoices.some(([measured]) => scenario === measured),
   );
-  const coverageDetails = browserVisits.length > 0 &&
+  const coverageBody = browserVisits.length > 0 &&
     missingChoices.length > 0 && (
-      <ProviderDisclosure label="What wasn't tested">
+      <>
         <p>
           The recorded homepage visits are{" "}
           {measuredChoices.map(([, label]) => label.toLowerCase()).join(", ")}.
@@ -2504,8 +2530,13 @@ export function ReportContent({
             </div>
           ))}
         </dl>
-      </ProviderDisclosure>
+      </>
     );
+  const coverageDetails = coverageBody && (
+    <ProviderDisclosure label="What wasn't tested">
+      {coverageBody}
+    </ProviderDisclosure>
+  );
   const policyBrief = policyHighlights.slice(0, 3);
   const controls = findings.find((item) => item.rule === "optional_control");
   const disclosureIds = findings
@@ -2718,6 +2749,7 @@ export function ReportContent({
       correctedRating={scenario === "default" ? correctedRating : undefined}
       evidenceById={evidenceById}
       practices={practices}
+      untested={advanced ? undefined : coverageBody}
     />
   );
   const ratingComparison =
@@ -2964,7 +2996,7 @@ export function ReportContent({
           {changes.map((item) => (
             <li key={item.evidenceId}>
               <a
-                className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                className={linkVariants().base()}
                 href={
                   hasUsableReport ? "#evidence-" + item.evidenceId : item.url
                 }
@@ -2997,7 +3029,7 @@ export function ReportContent({
   );
   const scanAction = archived ? (
     <a
-      className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current whitespace-nowrap"
+      className={linkVariants().base({ className: "whitespace-nowrap" })}
       href={"/report/" + host}
     >
       <span className="sm:hidden">Latest report</span>
@@ -3021,6 +3053,7 @@ export function ReportContent({
       }
       prominent={!hasUsableReport}
       compact={hasUsableReport}
+      cost={scanCost}
     />
   );
 
@@ -3081,7 +3114,7 @@ export function ReportContent({
       <div className="report-domain-header mb-5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 sm:gap-x-4">
         <Avatar
           size="sm"
-          className="domain-avatar size-9 shrink-0 self-center rounded-none bg-transparent sm:mt-1 sm:size-12 sm:self-start"
+          className="domain-avatar size-9 shrink-0 self-center rounded-none bg-transparent sm:size-12"
           aria-hidden="true"
         >
           {/* The globe holds the space until the site's icon has loaded,
@@ -3126,20 +3159,28 @@ export function ReportContent({
             </p>
           )}
           {scanActive && (
-            <Alert role="status" className="col-span-full sm:mt-2">
+            <Alert
+              role="status"
+              status={
+                current === "queued" && scansPaused ? "warning" : "default"
+              }
+              className="col-span-full sm:mt-2"
+            >
               <Alert.Indicator />
               <Alert.Content>
                 <Alert.Description>
                   {score?.score != null
                     ? "Showing the last completed rating. "
                     : hasUsableReport && "Showing the previous report. "}
-                  {current === "queued"
-                    ? queuePosition === 1
-                      ? "A new scan is next in line."
-                      : queuePosition
-                        ? `A new scan is queued: number ${queuePosition} in line.`
-                        : "A new scan is queued."
-                    : "A scan is running."}
+                  {current === "queued" && scansPaused
+                    ? "A new scan is queued, but scanning is paused right now. It keeps its place in line and starts when scanning resumes."
+                    : current === "queued"
+                      ? queuePosition === 1
+                        ? "A new scan is next in line."
+                        : queuePosition
+                          ? `A new scan is queued: number ${queuePosition} in line.`
+                          : "A new scan is queued."
+                      : "A scan is running."}
                 </Alert.Description>
                 {boost && current === "queued" && (queuePosition ?? 0) > 1 && (
                   <div className="mt-2">
@@ -3215,13 +3256,13 @@ export function ReportContent({
         )}
       </div>
       {report && (
-        <div className="report-scan-meta mb-5 flex items-center justify-between gap-x-2 border-y border-separator py-1.5 text-sm text-muted max-sm:[&_.button]:px-2">
-          <span className="flex min-w-0 items-center gap-1.5">
+        <div className="report-scan-meta mb-5 flex flex-wrap items-center justify-between gap-x-2 border-y border-separator py-1.5 text-sm text-muted max-sm:[&_.button]:px-2">
+          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
             {policyOnly && !policyReviewedAt ? (
               <span>Policy reviewed</span>
             ) : (
               <time
-                className="min-w-0 truncate"
+                className="whitespace-nowrap"
                 dateTime={policyOnly ? policyReviewedAt : report.completedAt}
               >
                 <span className="max-sm:sr-only">
@@ -3237,10 +3278,12 @@ export function ReportContent({
               </time>
             )}
             {report.collectedBy === "visitor_browser" && (
-              <span className="truncate">· in a visitor&apos;s browser</span>
+              <span className="whitespace-nowrap">
+                · in a visitor&apos;s browser
+              </span>
             )}
           </span>
-          <div className="flex shrink-0 items-center gap-0.5">
+          <div className="ms-auto flex shrink-0 items-center gap-0.5">
             {hasUsableReport && (archived || scanAvailable) && scanAction}
             {!archived && saved !== undefined && (
               <SaveSite domain={host} saved={saved} />
@@ -3270,11 +3313,13 @@ export function ReportContent({
             aria-labelledby="report-availability-title"
           >
             <EmptyState.Header>
-              {scanActive && (
-                <EmptyState.Media>
+              <EmptyState.Media variant="icon">
+                {scanActive ? (
                   <Spinner size="sm" aria-label="Scan processing" />
-                </EmptyState.Media>
-              )}
+                ) : (
+                  <ReportIcon name="globe" />
+                )}
+              </EmptyState.Media>
               <EmptyState.Title id="report-availability-title" aria-level={2}>
                 {scanActive
                   ? "Scan in progress"
@@ -3285,21 +3330,23 @@ export function ReportContent({
                       : "No report available"}
               </EmptyState.Title>
               <EmptyState.Description>
-                {current === "queued"
-                  ? queuePosition === 1
-                    ? "You’re next in line. Your scan starts in a moment."
-                    : queuePosition
-                      ? `You’re number ${queuePosition} in line. Each scan takes a few minutes.`
-                      : "Your scan is in line and will start shortly."
-                  : scanActive
-                    ? "DataDeal is gathering public privacy evidence."
-                    : current === "failed"
-                      ? blocked
-                        ? `${host} blocks automated visits, so DataDeal couldn’t scan it. The site showed a bot check instead of its homepage.`
-                        : "The latest scan couldn’t retrieve enough public material."
-                      : report
-                        ? "DataDeal couldn’t verify enough about how this site handles personal data."
-                        : "Run a scan to see how this website handles your data."}
+                {current === "queued" && scansPaused
+                  ? "Scanning is paused right now. Your scan keeps its place in line and starts when scanning resumes."
+                  : current === "queued"
+                    ? queuePosition === 1
+                      ? "You’re next in line. Your scan starts in a moment."
+                      : queuePosition
+                        ? `You’re number ${queuePosition} in line. Each scan takes a few minutes.`
+                        : "Your scan is in line and will start shortly."
+                    : scanActive
+                      ? "DataDeal is gathering public privacy evidence."
+                      : current === "failed"
+                        ? blocked
+                          ? `${host} blocks automated visits, so DataDeal couldn’t scan it. The site showed a bot check instead of its homepage.`
+                          : "The latest scan couldn’t retrieve enough public material."
+                        : report
+                          ? "DataDeal couldn’t verify enough about how this site handles personal data."
+                          : "Run a scan to see how this website handles your data."}
               </EmptyState.Description>
               {boost && current === "queued" && (queuePosition ?? 0) > 1 && (
                 <div className="mt-3 flex justify-center">
@@ -3413,7 +3460,8 @@ export function ReportContent({
                     </ul>
                   </Section>
                 )}
-                {coverageDetails}
+                {/* Otherwise it sits under the score calculation. */}
+                {!ratingComparison && coverageDetails}
                 {sourceSection}
                 {(advancedAvailable || previousRewardedScan) && (
                   <Section title="Advanced report">
@@ -3618,7 +3666,7 @@ export function ReportContent({
                     {archived && (
                       <p>
                         <a
-                          className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
+                          className={linkVariants().base()}
                           href={"/report/" + host}
                         >
                           View latest scan

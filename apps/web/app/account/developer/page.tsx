@@ -3,7 +3,9 @@ import { Chip } from "@heroui/react/chip";
 import { linkVariants } from "@heroui/styles";
 import Link from "next/link";
 import {
+  AccountBalance,
   AccountCard,
+  AccountEmpty,
   AccountIcon,
   AccountLink,
   AccountRow,
@@ -11,6 +13,7 @@ import {
   AccountSection,
   AccountStat,
   AccountStats,
+  signed,
 } from "../account-ui";
 import { ApiRates, ApiExample } from "../../developers/api-reference";
 import { headers } from "next/headers";
@@ -61,7 +64,7 @@ function Amount({ value }: { value: string }) {
 const activityLabels = {
   report_read: "Basic report",
   report_full: "Full report",
-  live_cached: "Live, scanned within the hour",
+  live_cached: "Live, cached",
   scan: "Live scan",
 } as const;
 
@@ -141,39 +144,30 @@ export default async function DeveloperAccountPage({
           description="Points pay for saved reports and new scans. They are the same points that open reports on the site."
         >
           <AccountCard>
-            <div className="flex flex-wrap items-center justify-between gap-4 p-4">
-              <div className="grid min-w-0 gap-1">
-                <span className="text-xs text-muted">Balance</span>
-                {wallet ? (
-                  <span className="text-3xl leading-none font-semibold tabular-nums">
-                    {wallet.balance.toLocaleString("en")}
-                    <span className="ml-1.5 text-sm font-normal text-muted">
-                      {wallet.balance === 1 ? "point" : "points"}
-                    </span>
-                  </span>
-                ) : (
-                  <span className="text-sm">
-                    Points are currently unavailable.
-                  </span>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {!wallet ? null : !session.user.emailVerified ? (
-                  <span className="text-sm text-muted">
-                    Verify your email before buying points.
-                  </span>
-                ) : packs ? (
+            {wallet ? (
+              <AccountBalance
+                points={wallet.balance}
+                note={
+                  !session.user.emailVerified
+                    ? "Verify your email before buying points."
+                    : !packs
+                      ? "Point packs are currently unavailable."
+                      : undefined
+                }
+              >
+                {session.user.emailVerified && packs && (
                   <BuyPoints
                     packs={describePointPacks(packs)}
                     returnTo="/account/developer"
                   />
-                ) : (
-                  <span className="text-sm text-muted">
-                    Point packs are currently unavailable.
-                  </span>
                 )}
-              </div>
-            </div>
+              </AccountBalance>
+            ) : (
+              <AccountRow
+                title="Balance"
+                description="Points are currently unavailable."
+              />
+            )}
           </AccountCard>
         </AccountSection>
       )}
@@ -183,10 +177,7 @@ export default async function DeveloperAccountPage({
           <>
             What each request costs. Checking a live scan’s status is free, and
             so is its report once the scan is done. Details are in the{" "}
-            <Link
-              className="text-link underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-              href="/developers"
-            >
+            <Link className={linkVariants().base()} href="/developers">
               API documentation
             </Link>
             .
@@ -208,7 +199,7 @@ export default async function DeveloperAccountPage({
               value={pointCost(developerLiveScanCost)}
             />
             <AccountStat
-              label="Live, scanned within the hour"
+              label="Live, cached"
               value={pointCost(developerLiveCachedCost)}
             />
           </AccountStats>
@@ -224,67 +215,65 @@ export default async function DeveloperAccountPage({
             title="Point activity"
             description="The points your API requests used, and what failed scans returned."
           >
-            <AccountCard>
-              {operations.map((entry) => (
-                <AccountRow
-                  key={entry.id}
-                  title={activityLabels[entry.kind]}
-                  description={
-                    <>
-                      <span className="block">
-                        {entry.domain} ·{" "}
-                        <time
-                          dateTime={new Date(entry.createdAt).toISOString()}
-                        >
-                          <LocalDate value={entry.createdAt} />
-                        </time>
-                        {entry.refundedAt && " · points returned"}
-                      </span>
-                      <AccountDetails label="Request details">
-                        <p>
-                          Idempotency key <code>{entry.requestKey}</code>
-                        </p>
-                        {entry.scanId && (
-                          <p>
-                            Scan <code>{entry.scanId}</code>
-                          </p>
-                        )}
-                      </AccountDetails>
-                    </>
-                  }
-                >
-                  <Amount
-                    value={
-                      entry.refundedAt
-                        ? "±0"
-                        : "−" + entry.points.toLocaleString("en")
-                    }
-                  />
-                </AccountRow>
-              ))}
-              {!operations.length && (
-                <AccountRow
-                  title="No API point activity yet"
-                  description={
-                    points ? (
+            {operations.length ? (
+              <AccountCard>
+                {operations.map((entry) => (
+                  <AccountRow
+                    key={entry.id}
+                    title={activityLabels[entry.kind]}
+                    description={
                       <>
-                        Saved reports and scans you request will appear here.
-                        Purchases and other point activity are on the{" "}
-                        <Link
-                          className={linkVariants().base()}
-                          href="/account/rewards"
-                        >
-                          Points
-                        </Link>{" "}
-                        page.
+                        <span className="block">
+                          {entry.domain} ·{" "}
+                          <time
+                            dateTime={new Date(entry.createdAt).toISOString()}
+                          >
+                            <LocalDate value={entry.createdAt} />
+                          </time>
+                          {entry.refundedAt && " · points returned"}
+                        </span>
+                        <AccountDetails label="Request details">
+                          <p>
+                            Idempotency key <code>{entry.requestKey}</code>
+                          </p>
+                          {entry.scanId && (
+                            <p>
+                              Scan <code>{entry.scanId}</code>
+                            </p>
+                          )}
+                        </AccountDetails>
                       </>
-                    ) : (
-                      "Saved reports and scans you request will appear here."
-                    )
-                  }
-                />
-              )}
-            </AccountCard>
+                    }
+                  >
+                    <Amount
+                      value={
+                        entry.refundedAt
+                          ? "±0"
+                          : "−" + entry.points.toLocaleString("en")
+                      }
+                    />
+                  </AccountRow>
+                ))}
+              </AccountCard>
+            ) : (
+              <AccountEmpty symbol="points" title="No API point activity yet">
+                {points ? (
+                  <>
+                    Saved reports and scans you request appear here. Purchases
+                    and other point activity are on the{" "}
+                    <Link
+                      className={linkVariants().base()}
+                      href="/account/rewards"
+                    >
+                      Points
+                    </Link>{" "}
+                    page.
+                  </>
+                ) : (
+                  "Saved reports and scans you request appear here."
+                )}
+              </AccountEmpty>
+            )}
           </AccountSection>
           {legacy.entries.length > 0 && (
             <AccountSection
@@ -328,9 +317,7 @@ export default async function DeveloperAccountPage({
                       </>
                     }
                   >
-                    <Amount
-                      value={(entry.delta > 0 ? "+" : "") + entry.delta}
-                    />
+                    <Amount value={signed(entry.delta)} />
                   </AccountRow>
                 ))}
               </AccountCard>

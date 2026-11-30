@@ -18,7 +18,7 @@ export function ApiRates() {
         ["Basic report", cost(developerBasicReportCost)],
         ["Full report", cost(developerFullReportCost)],
         ["Live scan", cost(developerLiveScanCost)],
-        ["Live, scanned within the hour", cost(developerLiveCachedCost)],
+        ["Live, cached", cost(developerLiveCachedCost)],
       ].map(([name, value]) => (
         <div key={name}>
           <dt className="text-sm text-muted">{name}</dt>
@@ -35,7 +35,7 @@ export function ApiExample() {
         <Card.Title>Read a site's basic report</Card.Title>
       </Card.Header>
       <Card.Content>
-        <pre className="whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed">
+        <pre className="overflow-x-auto text-sm leading-relaxed whitespace-pre">
           <code>
             {
               'curl "https://datadeal.app/api/v1/developer/reports/example.org" \\\n  -H "Authorization: Bearer $DATADEAL_TOKEN"'

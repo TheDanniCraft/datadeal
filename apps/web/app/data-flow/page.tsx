@@ -11,15 +11,12 @@ import { auth } from "../../lib/auth";
 import { database } from "../../lib/reports";
 import { Flow } from "../report/[domain]/report-content";
 import { ProviderLookup, ProviderDisclosure } from "./provider-lookup";
+import { PageHeader } from "../page-header";
+import { link } from "../../lib/link-style";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Data flow" };
-const pageLayout = "mx-auto max-w-5xl py-9 [overflow-wrap:anywhere] md:py-16";
-const pageTitle = "text-4xl font-semibold tracking-tight md:text-6xl";
-const introduction =
-  "my-4 max-w-prose text-base leading-relaxed text-muted md:text-lg";
-const sourceLink =
-  "text-foreground underline decoration-foreground/45 underline-offset-4 hover:decoration-foreground";
+const pageLayout = "py-10 wrap-anywhere md:py-16";
 
 function ProviderLinks({
   items,
@@ -74,19 +71,15 @@ export default async function DataFlowPage({
   if (!pro || !database)
     return (
       <article
-        className={`${pageLayout} grid items-center gap-6 md:min-h-[52vh] md:grid-cols-[1.12fr_1fr] md:gap-12`}
+        className={`${pageLayout} grid items-center gap-8 md:grid-cols-[1.12fr_1fr] md:gap-12`}
       >
-        <div>
-          <h1 className={pageTitle}>Data flow</h1>
-          <p className={introduction}>
+        <div className="grid gap-6">
+          <PageHeader title="Data flow">
             See which websites tried to reach the same provider during a browser
             visit. Follow a connection back to the scan that recorded it.
-          </p>
-          <Link
-            className={`${sourceLink} inline-flex min-h-11 items-center gap-2`}
-            href="/#recent-reports"
-          >
-            Browse free website reports <span aria-hidden="true">→</span>
+          </PageHeader>
+          <Link className={link} href="/reports">
+            Browse free website reports
           </Link>
         </div>
         <Card className="p-6 md:p-8">
@@ -148,14 +141,11 @@ export default async function DataFlowPage({
     : [];
   return (
     <article className={pageLayout}>
-      <div>
-        <h1 className={pageTitle}>Data flow</h1>
-        <p className={introduction}>
-          Explore external requests recorded in the latest browser scans from
-          the last seven days.
-        </p>
-      </div>
-      <div className="mt-6 grid items-start gap-6 md:mt-8 md:grid-cols-[minmax(13rem,17.5rem)_minmax(0,1fr)] lg:gap-12">
+      <PageHeader title="Data flow">
+        Explore external requests recorded in the latest browser scans from the
+        last seven days.
+      </PageHeader>
+      <div className="mt-10 grid items-start gap-6 md:mt-8 md:grid-cols-[minmax(13rem,17.5rem)_minmax(0,1fr)] lg:gap-12">
         <aside className="min-w-0" aria-label="Find a provider">
           <ProviderLookup
             key={lookupValue}
@@ -228,7 +218,7 @@ export default async function DataFlowPage({
                             className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2"
                           >
                             <Link
-                              className={sourceLink}
+                              className={link}
                               href={`/report/${site}?scan=${scanId}#evidence-${evidenceId}`}
                             >
                               {site}
@@ -264,7 +254,7 @@ export default async function DataFlowPage({
                   </EmptyState.Description>
                 </EmptyState.Header>
                 <EmptyState.Content>
-                  <Link className={sourceLink} href="/#recent-reports">
+                  <Link className={link} href="/reports">
                     Browse website reports
                   </Link>
                 </EmptyState.Content>
