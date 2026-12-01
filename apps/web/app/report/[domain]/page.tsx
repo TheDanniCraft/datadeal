@@ -627,6 +627,7 @@ export default async function ReportPage({
         reportProblem={
           report && !report.demo ? (
             <ReportProblem
+              key="report-problem"
               scanId={report.id}
               host={host}
               signedIn={Boolean(session)}
@@ -636,7 +637,7 @@ export default async function ReportPage({
         }
         pdfDownload={
           pro && report && !report.demo ? (
-            <PdfDownload host={host} scanId={report.id} />
+            <PdfDownload key="pdf" host={host} scanId={report.id} />
           ) : undefined
         }
         changes={

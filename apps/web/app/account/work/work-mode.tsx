@@ -259,15 +259,8 @@ export function WorkMode({
             <Alert.Description>
               {!phase.readiness ? (
                 "Install the latest version of the extension, then reload this page."
-              ) : !phase.readiness.permissions &&
-                phase.readiness.needsPermissions === undefined ? (
-                "Update the DataDeal extension, then open it from your browser's toolbar and press Allow."
               ) : !phase.readiness.permissions ? (
-                <>
-                  Open the DataDeal extension from your browser&apos;s toolbar
-                  and press <strong>Allow</strong>. It lets work mode see
-                  network requests and cookies in its scan window.
-                </>
+                "Work mode needs to see network requests and cookies in its scan window. Grant permissions opens the extension's settings, where your browser asks."
               ) : (
                 <>
                   Allow the extension in private windows: in Chrome or Edge turn
@@ -278,14 +271,28 @@ export function WorkMode({
                 </>
               )}
             </Alert.Description>
-            <Button
-              className="mt-2 justify-self-start"
-              size="sm"
-              variant="secondary"
-              onPress={() => void check()}
-            >
-              Check again
-            </Button>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {phase.readiness && !phase.readiness.permissions && (
+                <Button
+                  size="sm"
+                  onPress={() =>
+                    window.postMessage(
+                      { source: "datadeal-page", type: "work-setup" },
+                      location.origin,
+                    )
+                  }
+                >
+                  Grant permissions
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="secondary"
+                onPress={() => void check()}
+              >
+                Check again
+              </Button>
+            </div>
           </Alert.Content>
         </Alert>
       )}

@@ -135,6 +135,14 @@ export default defineBackground(() => {
       void startWork(data.token).then(() => respond(true));
       return true;
     }
+    // The work page can't ask for extension permissions itself: open the
+    // extension's settings, where the browser's prompt shows in a full tab.
+    if (data?.type === "datadeal-work-setup" && fromSite) {
+      void browser.tabs
+        .create({ url: browser.runtime.getURL("/options.html#work") })
+        .then(() => respond(true));
+      return true;
+    }
     if (data?.type === "datadeal-work-stop" && (fromSite || fromPopup)) {
       void stopWork().then(() => respond(true));
       return true;

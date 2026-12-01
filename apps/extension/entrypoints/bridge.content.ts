@@ -49,6 +49,8 @@ export default defineContentScript({
           type: "datadeal-work-start",
           token: data.token,
         });
+      if (data.type === "work-setup")
+        void browser.runtime.sendMessage({ type: "datadeal-work-setup" });
       if (data.type === "work-stop")
         void browser.runtime.sendMessage({ type: "datadeal-work-stop" });
       if (data.type === "work-status")
