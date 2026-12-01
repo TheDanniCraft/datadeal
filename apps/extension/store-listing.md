@@ -30,8 +30,8 @@ The toolbar icon can show a site's published rating at a glance. If a site has n
 
 Optional, and only when you switch it on:
 
-- **Score beside sign-in forms:** for a site you choose, the extension places the site's score next to its sign-in and registration forms. Forms are detected on your device; nothing you type is read or sent.
-- **Work mode:** help DataDeal scan sites that block its servers. Your browser visits queued sites in a separate private window, then sends only the measurement (cookie names and the companies contacted, never cookie values or page content) to DataDeal. It asks for the extra permissions it needs at the moment you turn it on, and you can turn it off any time from the popup.
+- **Score beside sign-in forms:** turn on one switch and the extension places a site's score next to its sign-in, registration and checkout forms on every site, except the ones you skip. Forms are detected on your device. Each site with a sign-in form is looked up by its domain; nothing you type is read or sent.
+- **Work mode:** help DataDeal scan sites that block its servers. Your browser visits queued sites in a separate private window, then sends only the measurement (cookie names and the companies contacted, never cookie values or page content) to DataDeal. When you set it up, you press Allow in the extension to give it the extra permissions it needs, and you can turn it off any time from the popup.
 
 What the extension sends: the registrable domain of the site you look up (for example example.com, never the page path, query or form entries) to datadeal.app. It shows no ads and sells no data.
 
@@ -40,11 +40,12 @@ What the extension sends: the registrable domain of the site you look up (for ex
 - **Single purpose:** Show a website's DataDeal privacy report, so people understand how a site handles their data before they register or pay.
 - **activeTab:** Read the address of the tab the user opens the popup on, to look up that site's report.
 - **tabs:** Read the open tab's address to show the site's published rating on the toolbar icon.
-- **storage:** Keep the user's settings on the device: sites with form scores turned on, work mode on or off.
-- **scripting:** Place a site's score beside its sign-in forms, only on sites the user turned this on for.
+- **storage:** Keep the user's settings on the device: form scores on or off, sites to skip, work mode on or off.
+- **scripting:** Place a site's score beside its sign-in forms, only after the user turns this on, and never on sites they skip.
 - **alarms:** Wake work mode once a minute to check for the next queued site, only while work mode is on.
 - **Host permission https://datadeal.app/\*:** Fetch reports and send work-mode measurements to DataDeal.
-- **Optional host permissions (all sites), webRequest, cookies:** Requested only when the user turns on work mode or form scores, to measure which companies a visited site contacts and which cookies it sets.
+- **Optional host permissions (all sites):** Requested only when the user turns on "Show scores on all sites" in the settings, to find sign-in forms and show the score beside them, or when the user presses Allow for work mode or a browser scan. Turning form scores off removes it again (unless work mode is running).
+- **Optional webRequest, cookies:** Requested only for work mode, from an Allow button in the extension, or when the user starts a browser scan from a report page, to measure which companies a queued site contacts and which cookies it sets in the scan window.
 - **incognito "spanning" (Chrome) / contextualIdentities (Firefox):** Work-mode visits run in a private window or throwaway container, so they start clean and never touch the user's own browsing.
 - **Remote code:** No. All code ships in the package.
 

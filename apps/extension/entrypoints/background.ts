@@ -1,7 +1,16 @@
 import "../lib/zod-setup";
 import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
-import { exactReminderSites, reminderSite } from "../lib/reminder-site";
+import {
+  allSites,
+  formScoreKey,
+  formScoreScript,
+  formScoreSkipKey,
+  isSkipped,
+  readSkipList,
+  reminderSite,
+  skipPatterns,
+} from "../lib/reminder-site";
 import { getDomain } from "tldts";
 import { domainLookup, siteDomain } from "@datadeal/contracts";
 import { gradeColors, publishedRating, type Rating } from "../lib/popup-rating";
@@ -9,6 +18,7 @@ import { scoreIcon, tileColors } from "../lib/score-icon";
 import {
   browserScanPermissions,
   containersAvailable,
+  isScanWindow,
   restoreBorrowedJar,
 } from "../lib/browser-scan";
 import { resumeWork, startWork, stopWork, workStatus } from "../lib/work-mode";
@@ -16,23 +26,61 @@ import { resumeWork, startWork, stopWork, workStatus } from "../lib/work-mode";
 declare const DATADEAL_REPORT_ORIGIN: string;
 
 const script = "/form-reminder.js";
+// Set while DataDeal's work page waits for the work-mode permissions, so the
+// popup and settings offer the Allow step to work-mode users only.
+const workSetupKey = "datadeal-work-setup";
+const workSetupMs = 24 * 3600_000;
 
-async function clearOpenReminders(revoked: string[]) {
-  if (!revoked.length) return;
-  const tabs = await browser.tabs.query({});
+/** Removes the score from open tabs, all of them or the matching ones. */
+async function clearOpenReminders(
+  matches: (host: string) => boolean = () => true,
+) {
+  const tabs = await browser.tabs.query({ url: allSites.origins });
   await Promise.all(
     tabs.map((tab) =>
-      tab.id === undefined
+      tab.id === undefined || !tab.url || !matches(new URL(tab.url).hostname)
         ? undefined
         : browser.tabs
             .sendMessage(
               tab.id,
-              { type: "remove-form-reminder", revoked },
+              { type: "remove-form-reminder", all: true },
               { frameId: 0 },
             )
             .catch(() => {}),
     ),
   );
+}
+
+/** Whether the score beside forms is on: the switch and site access. */
+async function formScoreSettings() {
+  const [stored, granted] = await Promise.all([
+    browser.storage.local.get([formScoreKey, formScoreSkipKey]),
+    browser.permissions.contains(allSites),
+  ]);
+  return {
+    on: stored[formScoreKey] === true && granted,
+    skipped: readSkipList(stored[formScoreSkipKey]),
+  };
+}
+
+/**
+ * Earlier versions turned the score on site by site, each with its own site
+ * access. Those choices are dropped; the new switch starts off.
+ */
+async function dropPerSiteOptIns() {
+  const stored = await browser.storage.local.get(null);
+  const keys = Object.keys(stored).filter((key) =>
+    key.startsWith("formScore:"),
+  );
+  if (!keys.length) return;
+  await browser.storage.local.remove(keys);
+  if (await browser.permissions.contains(allSites)) return;
+  const { origins = [] } = await browser.permissions.getAll();
+  const legacy = keys
+    .map((key) => "https://" + key.slice("formScore:".length) + "/*")
+    .filter((pattern) => origins.includes(pattern));
+  if (legacy.length)
+    await browser.permissions.remove({ origins: legacy }).catch(() => {});
 }
 
 export default defineBackground(() => {
@@ -50,15 +98,33 @@ export default defineBackground(() => {
     const fromSite =
       !!sender.url &&
       new URL(sender.url).origin === new URL(DATADEAL_REPORT_ORIGIN).origin;
-    const fromPopup = sender.url === browser.runtime.getURL("/popup.html");
+    const fromPopup =
+      sender.url === browser.runtime.getURL("/popup.html") ||
+      sender.url === browser.runtime.getURL("/options.html");
     // Work mode: whether this browser can run scans, and whether it does.
     if (data?.type === "datadeal-work-status" && (fromSite || fromPopup)) {
-      void (async () => ({
-        permissions: await browser.permissions.contains(browserScanPermissions),
-        containers: await containersAvailable(),
-        privateWindows: await browser.extension.isAllowedIncognitoAccess(),
-        work: await workStatus(),
-      }))().then(respond, () => respond(null));
+      void (async () => {
+        const permissions = await browser.permissions.contains(
+          browserScanPermissions,
+        );
+        // The work page asking means this person wants work mode.
+        if (fromSite && !permissions)
+          await browser.storage.local.set({ [workSetupKey]: Date.now() });
+        const { [workSetupKey]: asked } =
+          await browser.storage.local.get(workSetupKey);
+        const work = await workStatus();
+        return {
+          permissions,
+          containers: await containersAvailable(),
+          privateWindows: await browser.extension.isAllowedIncognitoAccess(),
+          work,
+          // The extension shows its Allow step only to work-mode users.
+          needsPermissions:
+            !permissions &&
+            (work.on ||
+              (typeof asked === "number" && Date.now() - asked < workSetupMs)),
+        };
+      })().then(respond, () => respond(null));
       return true;
     }
     if (
@@ -221,27 +287,24 @@ export default defineBackground(() => {
       void showListedRating(tabId, tab.url).catch(() => {});
   });
 
-  async function registeredScoreSite(url: string | undefined) {
+  async function scoreSite(url: string | undefined) {
     const site = reminderSite(url);
     if (!site) return;
-    const [preference, permission] = await Promise.all([
-      browser.storage.local.get(site.preference),
-      browser.permissions.getAll(),
-    ]);
-    if (
-      preference[site.preference] === true &&
-      permission.origins?.includes(site.pattern)
-    )
-      return site;
+    const settings = await formScoreSettings();
+    if (settings.on && !isSkipped(site.host, settings.skipped)) return site;
   }
   async function loadSiteRating(tabId: number, url: string) {
-    const site = await registeredScoreSite(url);
+    const site = await scoreSite(url);
     if (!site) return null;
+    // Never inside a scan: the page must stay as a visitor sees it.
+    const opened = await browser.tabs.get(tabId);
+    if (opened.incognito || (await isScanWindow(opened.windowId))) return null;
     const update = Symbol();
     activeUpdates.set(tabId, update);
     let rating: Rating | null = null;
     let unavailable = false;
     try {
+      // Only the registrable domain leaves the browser.
       const response = await fetch(
         DATADEAL_REPORT_ORIGIN +
           "/api/v1/domains/" +
@@ -262,7 +325,7 @@ export default defineBackground(() => {
       unavailable = true;
     }
     const tab = await browser.tabs.get(tabId);
-    if (tab.incognito || (await registeredScoreSite(tab.url))?.id !== site.id)
+    if (tab.incognito || (await scoreSite(tab.url))?.id !== site.id)
       return null;
     if (activeUpdates.get(tabId) !== update) {
       const latest = popupResults.get(tabId);
@@ -273,58 +336,66 @@ export default defineBackground(() => {
     await changeBadge(tabId, site.domain, rating);
     return { id: site.id, domain: site.domain, rating, unavailable };
   }
-  // A permission prompt can close a browser-action popup. The background
-  // context owns the durable registration independently of the popup lifetime.
+  // A permission prompt can close the page that asked. The background
+  // context owns the durable registration independently of that page.
   let pending = Promise.resolve();
   function synchronize(refreshOpen = false) {
     const update = pending.then(async () => {
-      const { origins = [] } = await browser.permissions.getAll();
-      const eligible = exactReminderSites(origins);
-      const preferences = await browser.storage.local.get(
-        eligible.map((site) => site.preference),
-      );
-      const sites = eligible.filter(
-        (site) => preferences[site.preference] === true,
-      );
+      const { on, skipped } = await formScoreSettings();
       const registered = await browser.scripting.getRegisteredContentScripts();
+      // Per-site scripts from earlier versions, and this one when it is off.
       const obsolete = registered.filter(
         ({ id }) =>
-          id.startsWith("form-reminder-") &&
-          !sites.some((site) => site.id === id),
+          id.startsWith("form-reminder-") || (!on && id === formScoreScript),
       );
       if (obsolete.length) {
         await browser.scripting.unregisterContentScripts({
           ids: obsolete.map((row) => row.id),
         });
-        await clearOpenReminders(obsolete.map((row) => row.id));
+        await clearOpenReminders();
       }
-      for (const site of sites) {
-        if (registered.some((row) => row.id === site.id)) {
-          if (!refreshOpen) continue;
-        } else
-          await browser.scripting.registerContentScripts([
-            {
-              id: site.id,
-              matches: [site.pattern],
-              js: [script],
-              runAt: "document_idle",
-              allFrames: false,
-            },
-          ]);
-        const tabs = await browser.tabs.query({ url: site.pattern });
-        await Promise.all(
-          tabs.map((tab) =>
-            tab.id === undefined || tab.incognito
-              ? undefined
-              : browser.scripting
-                  .executeScript({
-                    target: { tabId: tab.id },
-                    files: [script],
-                  })
-                  .catch(() => {}),
-          ),
-        );
+      if (!on) return;
+      const current = registered.find((row) => row.id === formScoreScript);
+      const excludeMatches = skipPatterns(skipped);
+      const changed =
+        !current ||
+        JSON.stringify(current.excludeMatches ?? []) !==
+          JSON.stringify(excludeMatches);
+      if (changed) {
+        if (current)
+          await browser.scripting.unregisterContentScripts({
+            ids: [formScoreScript],
+          });
+        await browser.scripting.registerContentScripts([
+          {
+            id: formScoreScript,
+            matches: allSites.origins,
+            ...(excludeMatches.length && { excludeMatches }),
+            js: [script],
+            runAt: "document_idle",
+            allFrames: false,
+          },
+        ]);
+        await clearOpenReminders((host) => isSkipped(host, skipped));
       }
+      // Pages already open get the score without a reload.
+      if (!changed && !refreshOpen) return;
+      const tabs = await browser.tabs.query({ url: allSites.origins });
+      await Promise.all(
+        tabs.map((tab) =>
+          tab.id === undefined ||
+          tab.incognito ||
+          !reminderSite(tab.url) ||
+          isSkipped(new URL(tab.url!).hostname, skipped)
+            ? undefined
+            : browser.scripting
+                .executeScript({
+                  target: { tabId: tab.id },
+                  files: [script],
+                })
+                .catch(() => {}),
+        ),
+      );
     });
     pending = update.catch(() =>
       console.warn("DataDeal could not update form reminders."),
@@ -335,22 +406,24 @@ export default defineBackground(() => {
   browser.storage.onChanged.addListener((changes, area) => {
     if (
       area === "local" &&
-      Object.keys(changes).some((key) => key.startsWith("formScore:"))
+      (formScoreKey in changes || formScoreSkipKey in changes)
     )
       void synchronize();
   });
   browser.permissions.onRemoved.addListener(({ origins = [] }) => {
-    // Unregistering only affects future documents. Clear open reminders even
-    // if the browser already discarded the registration after revocation.
-    void clearOpenReminders(
-      exactReminderSites(origins).map((site) => site.id),
-    ).catch(() => {});
-    void browser.storage.local
-      .remove(exactReminderSites(origins).map((site) => site.preference))
-      .catch(() => {});
+    // Without site access the switch is off. Unregistering only affects
+    // future documents, so open scores are cleared as well.
+    if (origins.some((origin) => allSites.origins.includes(origin))) {
+      void clearOpenReminders().catch(() => {});
+      void browser.storage.local.remove(formScoreKey).catch(() => {});
+    }
     return synchronize();
   });
-  browser.runtime.onInstalled.addListener(() => synchronize(true));
+  browser.runtime.onInstalled.addListener(() =>
+    dropPerSiteOptIns()
+      .catch(() => {})
+      .then(() => synchronize(true)),
+  );
   browser.runtime.onStartup.addListener(() => synchronize(true));
   browser.runtime.onMessage.addListener((message, sender, respond) => {
     if (

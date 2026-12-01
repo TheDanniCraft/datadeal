@@ -33,13 +33,7 @@ import {
  * value descriptions leave the browser, never cookie or storage values.
  */
 
-export const browserScanPermissions = {
-  permissions: [
-    "webRequest",
-    "cookies",
-  ] as Browser.permissions.Permissions["permissions"],
-  origins: ["https://*/*", "http://*/*"],
-};
+export { scanPermissions as browserScanPermissions } from "./permissions";
 
 export type ScanProgress = {
   step: "visit" | "pages" | "done";
@@ -181,6 +175,11 @@ async function scanWindow(privateMode: boolean) {
   if (id === undefined) throw new Error("The scan window did not open");
   await rememberWindows([id]);
   return id;
+}
+
+/** Whether a window is one of the extension's scan windows. */
+export async function isScanWindow(windowId: number) {
+  return (await scanWindowIds()).includes(windowId);
 }
 
 /** Closes every scan window and removes leftover scan containers. */

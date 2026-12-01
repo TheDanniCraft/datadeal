@@ -39,6 +39,8 @@ type Readiness = {
   privateWindows: boolean;
   /** Older extension versions don't report background work mode. */
   work?: WorkStatus;
+  /** Set by versions that ask for the permissions in the extension. */
+  needsPermissions?: boolean;
 };
 type Phase =
   | { kind: "checking" }
@@ -257,12 +259,14 @@ export function WorkMode({
             <Alert.Description>
               {!phase.readiness ? (
                 "Install the latest version of the extension, then reload this page."
+              ) : !phase.readiness.permissions &&
+                phase.readiness.needsPermissions === undefined ? (
+                "Update the DataDeal extension, then open it from your browser's toolbar and press Allow."
               ) : !phase.readiness.permissions ? (
                 <>
-                  Allow the extension to see network requests and cookies in its
-                  scan window: start one scan from a report page that says
-                  &ldquo;Waiting for a visitor&apos;s browser&rdquo; and press
-                  Allow.
+                  Open the DataDeal extension from your browser&apos;s toolbar
+                  and press <strong>Allow</strong>. It lets work mode see
+                  network requests and cookies in its scan window.
                 </>
               ) : (
                 <>

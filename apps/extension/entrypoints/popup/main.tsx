@@ -19,6 +19,7 @@ import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import { browser } from "wxt/browser";
 import { WorkSwitch } from "./work-switch";
+import { WorkSetup } from "../../lib/work-setup";
 import {
   domainLookup,
   isActiveScan,
@@ -300,6 +301,7 @@ function Popup() {
       </main>
       <Separator />
       <footer className="grid gap-2 bg-surface p-3">
+        <WorkSetup />
         <WorkSwitch onOff={() => setWorkOn(false)} />
         {!workOn && (
           <Link
