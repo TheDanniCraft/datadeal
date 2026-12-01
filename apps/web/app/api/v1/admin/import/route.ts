@@ -1,6 +1,6 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { database } from "../../../../../lib/reports";
+import { adminTokenValid } from "../../../../../lib/admin-token";
 
 /**
  * Publishes reports scanned by a trusted local worker, for example while
@@ -21,17 +21,8 @@ const body = z.object({
     .optional(),
 });
 
-const digest = (value: string) => createHash("sha256").update(value).digest();
-
-function authorized(request: Request) {
-  const token = process.env.DATADEAL_IMPORT_TOKEN?.trim();
-  if (!token || token.length < 32) return null;
-  const sent = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "");
-  return Boolean(sent && timingSafeEqual(digest(sent[1]), digest(token)));
-}
-
 export async function POST(request: Request) {
-  const allowed = authorized(request);
+  const allowed = adminTokenValid(request);
   if (allowed === null || !database)
     return Response.json({ error: "Not found" }, { status: 404 });
   if (!allowed)
