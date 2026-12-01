@@ -7,6 +7,7 @@ const { database, lookup, auth, points } = vi.hoisted(() => ({
     requestScan: vi.fn(),
     requestPointRefresh: vi.fn(),
     hasPro: vi.fn(),
+    scanningAvailable: vi.fn(),
   },
   auth: { api: { getSession: vi.fn() } },
   points: { enabled: false },
@@ -24,6 +25,7 @@ const origin = "https://datadeal.app";
 beforeEach(() => {
   vi.resetAllMocks();
   points.enabled = false;
+  database.scanningAvailable.mockResolvedValue(true);
   vi.stubEnv("APP_ORIGIN", origin);
 });
 
@@ -468,4 +470,14 @@ it("says when the requester lacks points", async () => {
   const response = await requestScan();
   expect(response.status).toBe(402);
   expect(await response.json()).toMatchObject({ code: "insufficient_points" });
+});
+
+it("charges nothing while no worker can scan", async () => {
+  points.enabled = true;
+  auth.api.getSession.mockResolvedValue({ user: { id: "user-1" } });
+  database.scanningAvailable.mockResolvedValue(false);
+  const response = await requestScan();
+  expect(response.status).toBe(503);
+  expect(await response.json()).toMatchObject({ code: "paused" });
+  expect(database.requestPointRefresh).not.toHaveBeenCalled();
 });

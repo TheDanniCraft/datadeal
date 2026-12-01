@@ -36,6 +36,8 @@ export function RequestScan({
     refunded: number;
     /** Rewarded ads can earn points here (only locally until Ad Manager). */
     adsAvailable: boolean;
+    /** No worker can scan right now, so nothing is charged or queued. */
+    paused: boolean;
   };
 }) {
   const router = useRouter();
@@ -101,6 +103,13 @@ export function RequestScan({
           });
           return;
         }
+        if (code === "paused") {
+          toast.warning("Scanning is paused", {
+            description: "Nothing was charged. Try again later.",
+          });
+          router.refresh();
+          return;
+        }
         if (code === "sign_in") {
           router.push(
             `/account?returnTo=${encodeURIComponent("/report/" + domain)}`,
@@ -134,6 +143,30 @@ export function RequestScan({
       setBusy(false);
     }
   }
+
+  if (cost?.paused)
+    return compact ? (
+      <Button
+        className="gap-1.5 [&_svg]:size-4"
+        variant="ghost"
+        size="sm"
+        isDisabled
+        aria-label={`${label}: scanning is paused`}
+      >
+        <ReportIcon name="rescan" />
+        <span className="max-sm:sr-only">{label}</span>
+        <span className="font-normal text-muted max-sm:hidden">· paused</span>
+      </Button>
+    ) : (
+      <div className="mt-2 grid justify-items-center gap-2 text-center">
+        <Button variant="primary" isDisabled>
+          <ReportIcon name="rescan" /> {label}
+        </Button>
+        <p className="text-xs text-muted">
+          Scanning is paused right now, so nothing is charged. Try again later.
+        </p>
+      </div>
+    );
 
   if (compact)
     return (

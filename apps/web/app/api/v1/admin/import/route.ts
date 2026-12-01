@@ -40,16 +40,16 @@ export async function POST(request: Request) {
   if (!parsed.success)
     return Response.json({ error: "Invalid body" }, { status: 400 });
   const { report, companies } = parsed.data;
-  if (companies?.length)
-    await database.setVendorCompanies(
-      new Map(companies.map((row) => [row.vendor, row.company])),
-      "import",
-    );
   const result = await database.importScan(report);
   if (result.code !== "imported")
     return Response.json(
       { error: "Report rejected", code: result.code },
       { status: 422 },
+    );
+  if (companies?.length)
+    await database.setVendorCompanies(
+      new Map(companies.map((row) => [row.vendor, row.company])),
+      "import",
     );
   await database.refreshSiteFacts().catch(() => undefined);
   return Response.json({ id: result.id }, { status: 201 });

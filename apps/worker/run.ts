@@ -87,6 +87,18 @@ export async function runWorker(
   let stopping = false;
   let nextCleanupAt = 0;
   const workerName = `${hostname()}:${process.pid}`;
+  // Every minute, also while a long scan runs, so the site can say scans
+  // are paused only when no worker can scan.
+  const beat = () =>
+    db
+      .workerHeartbeat(
+        workerName,
+        Boolean(analyzer),
+        analyzer ? undefined : "no_api_key",
+      )
+      .catch(() => undefined);
+  void beat();
+  setInterval(beat, 60_000).unref();
   let nextMonitoringAt = 0;
   for (const signal of ["SIGINT", "SIGTERM"] as const)
     process.on(signal, () => {
@@ -128,14 +140,6 @@ export async function runWorker(
     while (!stopping) {
       if (Date.now() >= nextCleanupAt) {
         nextCleanupAt = Date.now() + 60_000;
-        // Lets the site say scans are paused when no worker can scan.
-        await db
-          .workerHeartbeat(
-            workerName,
-            Boolean(analyzer),
-            analyzer ? undefined : "no_api_key",
-          )
-          .catch(() => undefined);
         try {
           if (
             site.profile !== "production" &&

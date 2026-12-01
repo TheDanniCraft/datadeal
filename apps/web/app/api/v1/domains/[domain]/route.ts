@@ -46,6 +46,20 @@ export async function POST(request: Request, { params }: Context) {
     );
   const session = await auth?.api.getSession({ headers: request.headers });
   const userId = session?.user.id;
+  // A scan costs the requester: Pro's included monthly scans first, then
+  // points. Guests sign in, so there is someone to charge.
+  if (pointsEnabled() && !userId)
+    return Response.json(
+      { code: "sign_in", error: "Sign in to request a scan" },
+      { status: 401 },
+    );
+  // While no worker can scan, a paid request would wait without ever being
+  // run or refunded: take nothing and say so.
+  if (pointsEnabled() && !(await database.scanningAvailable()))
+    return Response.json(
+      { code: "paused", error: "Scanning is paused" },
+      { status: 503 },
+    );
   const client = scanClientKey(request);
   if (process.env.NODE_ENV === "production" && !userId && !client) {
     return Response.json(
@@ -62,13 +76,6 @@ export async function POST(request: Request, { params }: Context) {
     : userId
       ? "daily:account:" + createHash("sha256").update(userId).digest("hex")
       : scanClientKey(request, "day");
-  // A scan costs the requester: Pro's included monthly scans first, then
-  // points. Guests sign in, so there is someone to charge.
-  if (pointsEnabled() && !userId)
-    return Response.json(
-      { code: "sign_in", error: "Sign in to request a scan" },
-      { status: 401 },
-    );
   const body = (await request.json().catch(() => null)) as {
     requestId?: unknown;
   } | null;

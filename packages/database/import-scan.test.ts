@@ -63,6 +63,10 @@ it.skipIf(!url)(
       const again = await db.importScan(report(randomUUID(), domain));
       expect(again.code).toBe("imported");
       expect((again as { id: string }).id).not.toBe(waiting);
+      // Retrying the same report changes nothing.
+      const retried = report(randomUUID(), domain);
+      const first = await db.importScan(retried);
+      expect(await db.importScan(retried)).toEqual(first);
       expect(await db.importScan({ nope: true })).toEqual({ code: "invalid" });
     } finally {
       await sql`delete from scans where domain = ${domain}`;

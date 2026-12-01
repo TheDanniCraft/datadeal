@@ -406,10 +406,12 @@ export default async function ReportPage({
     current === "failed" && session && database
       ? await database.scanRefund(session.user.id, history[0].id)
       : 0;
+  // No worker can scan right now (no AI key, or the worker is down).
+  const scanningPaused = database
+    ? !(await database.scanningAvailable().catch(() => true))
+    : false;
   const scansPaused =
-    (current === "queued" || current === "requested") && database
-      ? !(await database.scanningAvailable())
-      : false;
+    (current === "queued" || current === "requested") && scanningPaused;
   const queuePosition =
     !scan && (current === "queued" || current === "requested")
       ? await database?.queuePosition(history[0].id)
@@ -554,6 +556,7 @@ export default async function ReportPage({
                 included: proBoostsLeft,
                 refunded: scanRefund,
                 adsAvailable: localPointsEnabled(),
+                paused: scanningPaused,
               }
             : undefined
         }

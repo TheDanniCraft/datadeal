@@ -1522,6 +1522,13 @@ export function connect(url: string, { reusePool = false } = {}) {
         return { code: "invalid" } as const;
       const source = parsed.data;
       const owner = randomUUID();
+      // A retried import of the same report changes nothing.
+      const [same] = await sql<{ id: string }[]>`
+        select id from scans where domain = ${source.domain}
+          and state in ('completed', 'partially_completed')
+          and report->>'completedAt' = ${source.completedAt} limit 1`;
+      if (same) return { code: "imported", id: same.id } as const;
+      let created = false;
       const id = await sql.begin(async (tx) => {
         await tx`insert into domains(name) values(${source.domain}) on conflict do nothing`;
         await tx`select name from domains where name = ${source.domain} for update`;
@@ -1532,6 +1539,7 @@ export function connect(url: string, { reusePool = false } = {}) {
           order by s.requested_at limit 1`;
         const scanId = waiting?.id ?? randomUUID();
         if (!waiting) {
+          created = true;
           await tx`insert into scans(id, domain, state) values(${scanId}, ${source.domain}, 'queued')`;
           await tx`insert into scan_jobs(scan_id) values(${scanId})`;
         }
@@ -1543,10 +1551,15 @@ export function connect(url: string, { reusePool = false } = {}) {
       const report = JSON.parse(
         JSON.stringify(source).replaceAll(source.id, id),
       ) as unknown;
-      const finished = await this.finish(id, owner, report);
-      return finished
-        ? ({ code: "imported", id } as const)
-        : ({ code: "failed" } as const);
+      const finished = await this.finish(id, owner, report).catch(() => false);
+      if (finished) return { code: "imported", id } as const;
+      // Leave nothing half-done: drop a scan this import added, or hand a
+      // waiting one back to the queue.
+      if (created) await sql`delete from scans where id = ${id}`;
+      else
+        await sql`update scan_jobs set owner = null, lease_until = null
+          where scan_id = ${id} and owner = ${owner}`;
+      return { code: "failed" } as const;
     },
     async finish(
       id: string,
