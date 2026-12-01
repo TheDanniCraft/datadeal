@@ -16,7 +16,7 @@ import type {
 } from "@datadeal/contracts/storage-inventory";
 import { gradeForScore, methodologyVersion } from "./grades";
 
-export const inventoryRulesRevision = "contextual-practices-10";
+export const inventoryRulesRevision = "contextual-practices-11";
 type Scenario = "default" | "rejected" | "accepted";
 
 /** Costs from docs/scoring-v2.md. The analyst classifies; these numbers decide. */
@@ -186,6 +186,7 @@ export function scanCoverage(
   inventory: StorageInventory,
   unknownShare: number,
   acceptUntested = false,
+  scenario: Scenario = "accepted",
 ) {
   const w = coverageWeights;
   const reasons: string[] = [];
@@ -204,8 +205,10 @@ export function scanCoverage(
     c *= w.rejectUntested;
     reasons.push("the reject option couldn't be tested");
   }
+  // Pages measured in the scenario being rated: a rating of the visit before
+  // any choice counts the pages measured before a choice.
   const sampled =
-    report.pageSample?.pages.filter((p) => p.coverage.accepted === "measured")
+    report.pageSample?.pages.filter((p) => p.coverage[scenario] === "measured")
       .length ?? 0;
   c *=
     sampled === 0
@@ -447,7 +450,11 @@ function itemVerdict(costs: Cost[]) {
   // Compare practices by their base cost: a 50% consent penalty must not
   // turn a linked ad ID (25 → 37.5) into the email case (35).
   const worst = Math.max(0, ...costs.map(({ baseCost }) => baseCost));
-  const before = costs.some((c) => c.consentPenalty && c.cost > 0);
+  // "Some before you agree" names the ID sharing itself: analytics that ran
+  // before the choice does not make the ad IDs that came later pre-consent.
+  const before = costs.some(
+    (c) => c.consentPenalty && c.baseCost >= inventoryCosts.linkedAdvertising,
+  );
   if (worst >= inventoryCosts.contactAdvertising)
     return "An email-shaped value reached an advertising company.";
   if (worst >= inventoryCosts.linkedAdvertising)
@@ -485,6 +492,7 @@ export function inventoryRating(
     inventory,
     costs.length ? unknown / costs.length : 0,
     options.acceptUntested,
+    scenario,
   );
   // The cookie banner moves the score a little, after coverage
   // (docs/consent-banner-analysis.md).

@@ -18,6 +18,7 @@ import { siteConfig } from "@datadeal/config";
 import {
   configuredContentPageLimit,
   isRetryableScanFailure,
+  withBrowserFallback,
   withCapturedPages,
   researchVendorPolicy,
   scan,
@@ -26,11 +27,14 @@ import { analyzeInventory } from "./inventory-analysis";
 import { analysisFailure, analyzeWithRetry } from "./analysis-retry";
 import { consentProblem } from "./consent-problem";
 import {
-  consentSettleMs,
+  BrowserStageTimeout,
+  browserPageReader,
+  browserStageDeadlineMs,
   measureContentPages,
   observeConsentWithCoverage,
   realVisitorLaunchArgs,
   untestedConsentCoverage,
+  withBrowserDeadline,
 } from "./consent-observation";
 
 /**
@@ -209,6 +213,18 @@ export async function runWorker(
           );
         return owned;
       };
+      // Keeps the lease alive during a stage that is bounded by its own
+      // deadline. Stops when the stage ends; calls `lost` if the lease goes.
+      const keepLease = (stage?: ScanStage, lost?: () => void) => {
+        const timer = setInterval(() => {
+          void renewLease(stage).then(
+            (owned) => owned || lost?.(),
+            () => undefined,
+          );
+        }, 20_000);
+        timer.unref();
+        return () => clearInterval(timer);
+      };
       let report: Awaited<ReturnType<typeof scan>>;
       // A site that blocks the scanner, measured in a visitor's browser.
       const upload = job.uploadId
@@ -226,9 +242,23 @@ export async function runWorker(
             },
             { contentPageLimit: upload ? 1 : pageLimit },
           );
-        report = upload
-          ? await withCapturedPages(upload.pages, run)
-          : await run();
+        if (upload) report = await withCapturedPages(upload.pages, run);
+        else if (
+          launchBrowser &&
+          (consentDomains.has("*") || consentDomains.has(job.domain))
+        ) {
+          // Pages that refuse the plain client are retried in a browser
+          // before the site counts as blocked. Browser reads are slower, so
+          // the lease is kept alive; every read has its own time limit.
+          const reader = browserPageReader(launchBrowser);
+          const stopKeepingLease = keepLease();
+          try {
+            report = await withBrowserFallback(reader.read, run);
+          } finally {
+            stopKeepingLease();
+            await reader.close();
+          }
+        } else report = await run();
       } catch (error) {
         const retry =
           isRetryableScanFailure(error) &&
@@ -284,6 +314,15 @@ export async function runWorker(
         (consentDomains.has("*") || consentDomains.has(job.domain))
       ) {
         if (!(await renewLease("browser"))) continue;
+        // The stage has a hard deadline: a site that hangs the browser
+        // (faz.net) gets its browser closed, and the scan goes on with what
+        // was measured by then. The lease is kept alive meanwhile and the
+        // stage is abandoned at once if it is lost.
+        const leaseLost = new AbortController();
+        const stopKeepingLease = keepLease("browser", () =>
+          leaseLost.abort(new Error("Scan lease lost")),
+        );
+        const scanReport = report;
         try {
           const homepageSource = report.evidence.find(
             (source) =>
@@ -294,76 +333,88 @@ export async function runWorker(
               "Missing final homepage URL for browser observation",
             );
           const homepage = new URL(homepageSource.url);
-          const browser = await launchBrowser();
-          try {
-            const { observations, coverage, banner, consentBanner } =
-              await observeConsentWithCoverage(
-                browser,
+          await withBrowserDeadline(
+            launchBrowser,
+            browserStageDeadlineMs(report.pageSample?.pages.length ?? 0),
+            leaseLost.signal,
+            async (browser, signal) => {
+              const report = scanReport;
+              const { observations, coverage, banner, consentBanner } =
+                await observeConsentWithCoverage(
+                  browser,
+                  homepage,
+                  undefined,
+                  compareIdentifiers,
+                );
+              // Past the deadline the scan has moved on: record nothing.
+              if (signal.aborted) return;
+              report.consentCoverage = coverage;
+              if (consentBanner) report.consentBanner = consentBanner;
+              const problem = consentProblem(
+                coverage,
+                banner,
                 homepage,
-                undefined,
-                compareIdentifiers,
+                consentBanner?.rejectPath,
               );
-            report.consentCoverage = coverage;
-            if (consentBanner) report.consentBanner = consentBanner;
-            const problem = consentProblem(
-              coverage,
-              banner,
-              homepage,
-              consentBanner?.rejectPath,
-            );
-            if (problem)
-              await db
-                .reportScanProblem({
-                  scanId: job.id,
-                  domain: job.domain,
-                  ...problem,
-                })
-                .catch(() => undefined);
-            report.partial = !(
-              observations.some(({ scenario }) => scenario === "default") &&
-              report.findings.some(({ rule }) => rule === "policy_available")
-            );
-            recordVisits(
-              report,
-              observations.map((visit) => ({
-                ...visit,
-                type: "browser_consent_counts" as const,
-                finalPageKnown: true,
-              })),
-              homepage,
-              job.id,
-            );
-            if (
-              job.domain === "facebook.com" &&
-              observations.some((visit) =>
-                visit.storageSummary.end.cookies.recognized.some(
-                  (cookie) =>
-                    cookie.site === "facebook.com" &&
-                    (cookie.name === "datr" || cookie.name === "sb"),
-                ),
-              )
-            ) {
-              const policy = await readMetaCookiePolicy(browser, job.id);
-              if (policy) report.evidence.push(policy);
-            }
-            await measureContentPages(
-              browser,
-              report,
-              homepage,
-              renewLease,
-              compareIdentifiers,
-            );
-            report.completedAt = new Date().toISOString();
-          } finally {
-            await browser.close();
-          }
-        } catch {
+              report.partial = !(
+                observations.some(({ scenario }) => scenario === "default") &&
+                report.findings.some(({ rule }) => rule === "policy_available")
+              );
+              recordVisits(
+                report,
+                observations.map((visit) => ({
+                  ...visit,
+                  type: "browser_consent_counts" as const,
+                  finalPageKnown: true,
+                })),
+                homepage,
+                job.id,
+              );
+              if (problem)
+                await db
+                  .reportScanProblem({
+                    scanId: job.id,
+                    domain: job.domain,
+                    ...problem,
+                  })
+                  .catch(() => undefined);
+              if (
+                job.domain === "facebook.com" &&
+                observations.some((visit) =>
+                  visit.storageSummary.end.cookies.recognized.some(
+                    (cookie) =>
+                      cookie.site === "facebook.com" &&
+                      (cookie.name === "datr" || cookie.name === "sb"),
+                  ),
+                )
+              ) {
+                const policy = await readMetaCookiePolicy(browser, job.id);
+                if (policy && !signal.aborted) report.evidence.push(policy);
+              }
+              await measureContentPages(
+                browser,
+                report,
+                homepage,
+                async () => !signal.aborted && (await renewLease()),
+                compareIdentifiers,
+                signal,
+              );
+              if (!signal.aborted)
+                report.completedAt = new Date().toISOString();
+            },
+          );
+        } catch (error) {
           console.warn(
             JSON.stringify({
-              event: "browser_consent_unavailable",
+              event:
+                error instanceof BrowserStageTimeout
+                  ? "browser_stage_timeout"
+                  : "browser_consent_unavailable",
               scanId: job.id,
             }),
           );
+        } finally {
+          stopKeepingLease();
         }
       }
       if (report && !(await renewLease())) continue;

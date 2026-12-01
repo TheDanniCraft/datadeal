@@ -5,6 +5,7 @@ import type {
   StorageInventory,
   StorageItem,
 } from "@datadeal/contracts/storage-inventory";
+import { buildStorageInventory } from "@datadeal/contracts/storage-inventory";
 import { combineCosts, inventoryRating, scanCoverage } from "./inventory";
 
 let n = 0;
@@ -119,7 +120,7 @@ describe("calibration", () => {
     expect(r).toMatchObject({
       score: 99,
       grade: "Excellent",
-      rulesRevision: "contextual-practices-10",
+      rulesRevision: "contextual-practices-11",
     });
   });
 
@@ -534,5 +535,136 @@ describe("fingerprinting", () => {
     expect(
       rate(inventory([]), "accepted", scan(empty)).inventoryAssessment!.costs,
     ).toEqual([]);
+  });
+});
+
+describe("pay or accept", () => {
+  // Like spiegel.de: before a choice only two analytics domains; Accept all
+  // then loads the ad stack. The visit's externalDomains covers both parts.
+  const scanId = "11111111-1111-4111-8111-111111111111";
+  const ads = ["doubleclick.net", "tiktok.com", "criteo.com", "adnxs.com"];
+  const analytics = ["adobedtm.com", "tisoomi.com"];
+  const visit = {
+    id: "browser-consent-accepted",
+    kind: "observed_technical",
+    url: "https://news.example/",
+    excerpt: "visit",
+    retrievedAt: "2026-12-01T10:00:00.000Z",
+    scanId,
+    consentScenario: "accepted",
+    observation: {
+      type: "browser_consent_counts",
+      finalPageKnown: true,
+      requests: 300,
+      cookies: 0,
+      externalDomains: [...analytics, ...ads].sort(),
+      domainActivity: [
+        ...analytics.map((domain) => ({
+          domain,
+          requests: 4,
+          beforeChoice: 2,
+        })),
+        ...ads.map((domain) => ({ domain, requests: 6, beforeChoice: 0 })),
+      ],
+      afterChoice: {
+        requests: 280,
+        externalDomains: [...analytics, ...ads].sort(),
+        acceptedAll: true,
+      },
+    },
+  };
+  // An ad ID sent to doubleclick.net after Accept all.
+  const fields = {
+    id: "browser-network-accepted-1",
+    kind: "observed_technical",
+    excerpt: "fields",
+    retrievedAt: "2026-12-01T10:00:00.000Z",
+    scanId,
+    consentScenario: "accepted",
+    observation: {
+      type: "browser_request_fields",
+      targetDomain: "securepubads.doubleclick.net",
+      scheme: "https",
+      relation: "cross_site",
+      method: "GET",
+      phase: "after_choice",
+      fieldCategories: ["identifier", "page_url"],
+      sources: ["query"],
+      attempts: 1,
+      responses: 1,
+    },
+  };
+  const report = {
+    id: scanId,
+    domain: "news.example",
+    evidence: [visit, fields],
+  } as never;
+  const base = buildStorageInventory(report);
+  const inv: StorageInventory = {
+    ...base,
+    classifications: base.recipients.map((r) =>
+      analytics.includes(r.domain)
+        ? classify(r, "analytics", "processor")
+        : classify(r, "advertising", "independent"),
+    ),
+    research: [],
+  };
+
+  test("ad domains contacted only after Accept all are not before the choice", () => {
+    for (const r of inv.recipients)
+      expect(r.phases.includes("before_choice"), r.domain).toBe(
+        analytics.includes(r.domain),
+      );
+    const accepted = rate(inv, "accepted");
+    expect(accepted.verdict).toBe(
+      "Shares browser IDs with advertising companies once you accept.",
+    );
+    for (const c of accepted.inventoryAssessment!.costs)
+      expect(c.consentPenalty, c.label).toBe(
+        analytics.some((d) => c.label.endsWith(d)),
+      );
+  });
+
+  test("the before-choice rating counts only what ran before the choice", () => {
+    const before = rate(inv, "default");
+    const accepted = rate(inv, "accepted");
+    expect(
+      before.inventoryAssessment!.costs.map((c) => c.label).sort(),
+    ).toEqual(analytics.map((d) => "Data sent to " + d));
+    expect(before.verdict).not.toMatch(/before you agree|advertising/);
+    expect(before.score!).toBeGreaterThan(accepted.score!);
+  });
+});
+
+describe("coverage", () => {
+  test("counts the pages measured for the scenario being rated", () => {
+    const report = {
+      consentCoverage: {
+        default: "measured",
+        rejected: "subscription_required",
+        accepted: "control_unavailable",
+      },
+      pageSample: {
+        discovered: 8,
+        discoveryLimited: false,
+        limit: 8,
+        pages: Array.from({ length: 8 }, (_, i) => ({
+          url: `https://site.example/p${i}`,
+          source: "sitemap",
+          coverage: {
+            default: "measured",
+            rejected: "subscription_required",
+            accepted: "control_unavailable",
+          },
+        })),
+      },
+    } as never;
+    const empty = inventory([]);
+    expect(scanCoverage(report, empty, 0, true, "default").pages).toBe(
+      "We tested the homepage and 8 other pages.",
+    );
+    expect(scanCoverage(report, empty, 0, false, "accepted").pages).toBe(
+      "We tested the homepage only.",
+    );
   });
 });

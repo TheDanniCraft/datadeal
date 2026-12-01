@@ -25,8 +25,10 @@ import {
   calculateRejectScore,
   evaluateHeadline,
   gradeForScore,
+  inventoryRating,
   reportSignals,
 } from "@datadeal/scoring";
+import { refreshRecipientPhases } from "@datadeal/contracts/storage-inventory";
 import { apiTokenStorage } from "./api-tokens";
 import { creemCreditStorage } from "./creem-credit-storage";
 import { proCheckoutStorage } from "./pro-checkouts";
@@ -1509,6 +1511,78 @@ export function connect(url: string, { reusePool = false } = {}) {
           rulesRevision: after.rating.rulesRevision,
         };
       });
+    },
+    /**
+     * Re-dates the recipients of stored scoring v2 inventories from each
+     * report's own evidence (contextual-practices-11: "before choice" only on
+     * before-choice evidence) and recalculates the stored ratings. The
+     * classifications stay; no model runs. Writes only with apply.
+     */
+    async refreshInventoryPhases(apply = false) {
+      const rows = await sql<{ id: string; domain: string; report: unknown }[]>`
+        select id, domain, report from scans
+        where state in ('completed','partially_completed')
+          and report->'demo' = 'false'::jsonb and report ? 'storageInventory'
+        order by domain, requested_at desc, id desc`;
+      const seen = new Set<string>();
+      const changes = [];
+      for (const row of rows) {
+        const latest = !seen.has(row.domain);
+        seen.add(row.domain);
+        const parsed = scanReport.safeParse(row.report);
+        const stored = parsed.success && parsed.data.storageInventory;
+        if (!stored || parsed.data.id !== row.id) continue;
+        const report = parsed.data;
+        const inventory = refreshRecipientPhases(report, stored);
+        if (isDeepStrictEqual(inventory, stored)) continue;
+        const next = { ...report, storageInventory: inventory };
+        const beforeChoice = (r: typeof report) =>
+          r.storageInventory?.classifications.length
+            ? (inventoryRating(r, "default")?.score ?? null)
+            : null;
+        const [was, now] = [evaluateHeadline(report), evaluateHeadline(next)];
+        changes.push({
+          domain: row.domain,
+          scanId: row.id,
+          latest,
+          redated: inventory.recipients.filter(
+            (r, i) =>
+              !isDeepStrictEqual(r.phases, stored.recipients[i]?.phases),
+          ).length,
+          headline: { before: was.rating.score, after: now.rating.score },
+          scenario: now.scenario,
+          beforeChoice: {
+            before: beforeChoice(report),
+            after: beforeChoice(next),
+          },
+          verdict: { before: was.rating.verdict, after: now.rating.verdict },
+        });
+        if (!apply) continue;
+        next.scoring = calculateScore(next);
+        next.acceptAllScoring = calculateAcceptAllScore(next);
+        next.rejectedScoring = calculateRejectScore(next);
+        if (next.collectedBy === "visitor_browser")
+          for (const rating of [
+            next.scoring,
+            next.acceptAllScoring,
+            next.rejectedScoring,
+          ])
+            if (rating?.score != null && rating.score > visitorOnlyMaxScore) {
+              rating.score = visitorOnlyMaxScore;
+              rating.grade = gradeForScore(visitorOnlyMaxScore);
+            }
+        // Undefined ratings drop out of the JSON, as in finish().
+        const saved = JSON.stringify({
+          ...(row.report as object),
+          storageInventory: inventory,
+          scoring: next.scoring,
+          acceptAllScoring: next.acceptAllScoring,
+          rejectedScoring: next.rejectedScoring,
+        });
+        await sql`update scans set report = ${saved}::text::jsonb
+          where id = ${row.id} and domain = ${row.domain}`;
+      }
+      return { reports: rows.length, changes, applied: apply };
     },
     /**
      * Publishes a report scanned elsewhere (a local worker) as if this

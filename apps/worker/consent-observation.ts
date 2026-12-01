@@ -7,6 +7,7 @@ import {
   storageInspectionLimit,
   webStorageSummary,
   type BrowserStorageSnapshot,
+  type BrowserPageReader,
   scanLanguage,
   type scan,
 } from "@datadeal/scanner";
@@ -27,6 +28,7 @@ import {
   consentPatterns,
   consentSettleMs,
   knownConsentControls,
+  knownConsentRoots,
   otherConsentControl,
   rejectName,
   shortAcceptAllName,
@@ -73,6 +75,98 @@ export async function asRealVisitor(context: BrowserContext) {
 export const realVisitorLaunchArgs = [
   "--disable-blink-features=AutomationControlled",
 ];
+
+/** Heavy news and shop homepages can take several seconds to their DOM. */
+export const navigationTimeoutMs = 15_000;
+/** Any other Playwright action (clicks, waits, locator reads). */
+const actionTimeoutMs = 10_000;
+/**
+ * One visit (load, banner, choice, settle, snapshots). When it passes, the
+ * visit's context is closed, which fails whatever call was stuck.
+ */
+const visitTimeoutMs = 60_000;
+/** Page reads that Playwright does not time out itself (content, evaluate). */
+const readTimeoutMs = 10_000;
+/**
+ * Script run in one frame. An ad frame that never gets a document (faz.net)
+ * makes evaluate wait forever, so such reads give up quickly.
+ */
+const frameReadTimeoutMs = 3_000;
+
+/** Rejects when the promise has not settled within `ms`. */
+export function withTimeout<T>(promise: Promise<T>, ms: number) {
+  let timer: NodeJS.Timeout | undefined;
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("Timed out")), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+/** Locale, isolation and timeouts shared by every scan context. */
+async function scanContext(browser: Browser) {
+  const context = await browser.newContext({
+    locale: scanLanguage,
+    extraHTTPHeaders: { "Accept-Language": scanLanguage },
+    acceptDownloads: false,
+    serviceWorkers: "block",
+  });
+  context.setDefaultTimeout(actionTimeoutMs);
+  context.setDefaultNavigationTimeout(navigationTimeoutMs);
+  await asRealVisitor(context);
+  return context;
+}
+
+/**
+ * The browser stage's hard limit for one scan: the homepage visits plus each
+ * content page, capped so a stuck site cannot hold the queue for long.
+ */
+export function browserStageDeadlineMs(contentPages: number) {
+  return Math.min(15 * 60_000, 3 * 60_000 + 75_000 * contentPages);
+}
+
+export class BrowserStageTimeout extends Error {
+  constructor() {
+    super("Browser stage deadline passed");
+  }
+}
+
+/**
+ * Runs one scan's browser work in its own browser with a hard deadline.
+ * When the deadline passes or `abandon` fires (the lease was lost), the
+ * browser is closed, which fails every pending Playwright call, and the
+ * work's signal tells it to stop recording. The browser is always closed.
+ */
+export async function withBrowserDeadline<T>(
+  launch: () => Promise<Browser>,
+  ms: number,
+  abandon: AbortSignal,
+  work: (browser: Browser, signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const stop = new AbortController();
+  const browser = await launch();
+  let timer: NodeJS.Timeout | undefined;
+  const onAbandon = () => stop.abort(abandon.reason);
+  try {
+    return await Promise.race([
+      work(browser, stop.signal),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => stop.abort(new BrowserStageTimeout()), ms);
+        stop.signal.addEventListener("abort", () => reject(stop.signal.reason));
+        if (abandon.aborted) onAbandon();
+        else abandon.addEventListener("abort", onAbandon, { once: true });
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+    abandon.removeEventListener("abort", onAbandon);
+    if (!stop.signal.aborted) stop.abort(new Error("Browser stage finished"));
+    await withTimeout(browser.close(), 15_000).catch(() =>
+      console.warn(JSON.stringify({ event: "browser_close_failed" })),
+    );
+  }
+}
 const scenarios = [
   ["default", null, null],
   ["rejected", rejectName, shortRejectName],
@@ -105,21 +199,45 @@ async function visibleFrame(frame: Frame) {
   return true;
 }
 
+/**
+ * What the visitor got: the page, a challenge that may still clear itself
+ * (Cloudflare, a 202 stub) or a refusal.
+ */
+async function documentState(
+  page: Page,
+  response: Response | null | undefined,
+): Promise<"page" | "challenge" | "refused"> {
+  if (!response) return "refused";
+  const [html, title, challengeMarkup] = await Promise.all([
+    withTimeout(page.content(), readTimeoutMs).catch(() => ""),
+    withTimeout(page.title(), readTimeoutMs),
+    withTimeout(
+      page
+        .locator(
+          '#challenge-form, #challenge-stage, script[src*="/cdn-cgi/challenge-platform/"]',
+        )
+        .count(),
+      readTimeoutMs,
+    ),
+  ]);
+  if (
+    response.status() === 202 ||
+    isAccessInterstitial(
+      title,
+      response.headers()["cf-mitigated"],
+      challengeMarkup > 0,
+    )
+  )
+    return "challenge";
+  return response.ok() && !isBlockPage(html) ? "page" : "refused";
+}
+
 async function isMeasuredDocument(
   page: Page,
   response: Response | null | undefined,
 ) {
   if (!response?.ok()) return false;
-  if (isBlockPage(await page.content().catch(() => ""))) return false;
-  return !isAccessInterstitial(
-    await page.title(),
-    response.headers()["cf-mitigated"],
-    (await page
-      .locator(
-        '#challenge-form, #challenge-stage, script[src*="/cdn-cgi/challenge-platform/"]',
-      )
-      .count()) > 0,
-  );
+  return (await documentState(page, response)) === "page";
 }
 
 async function findConsentControl(
@@ -131,63 +249,72 @@ async function findConsentControl(
   const deadline = performance.now() + 4000;
   let ambiguous = false;
   do {
+    const inFrame = async (frame: Frame) => {
+      try {
+        if (!(await visibleFrame(frame))) return undefined;
+        // Short labels also occur in unrelated dialogs (e.g. accepting invitations).
+        const cookieText = /\b(?:cookies?|tracking)\b/i;
+        const panels = frame
+          .locator('dialog, [role="dialog"], [role="alertdialog"], .cmp-banner')
+          .or(
+            frame.getByRole("region", {
+              name: /^(?:we value your privacy|(?:optional )?privacy (?:choices|settings|preferences)|cookie (?:consent|preferences|settings))$/i,
+            }),
+          );
+        const shortControl = panels
+          .filter({ has: frame.getByText(cookieText) })
+          .or(panels.filter({ hasText: cookieText }))
+          .or(frame.getByRole("dialog", { name: cookieText }))
+          .or(frame.getByRole("alertdialog", { name: cookieText }))
+          // Known consent dialogs need not say "cookies" (Funding Choices).
+          .or(frame.locator(knownConsentRoots))
+          .getByRole("button", { name: shortName });
+        // Some banners (e.g. recent c15t) are a plain <aside>/<div> with no
+        // dialog role. Accept a short label there only inside a compact
+        // container that mentions privacy and offers both an accept-type
+        // and a reject- or preferences-type control, so an unrelated
+        // "Accept all" (invitations, terms) does not qualify.
+        const plainPanel = frame
+          .locator("aside, section, footer, form, div")
+          .filter({
+            hasText:
+              /\b(?:cookies?|tracking|privacy|datenschutz|einwilligung|consent)\b/i,
+          })
+          .filter({
+            has: frame.getByRole("button", {
+              name: /^(?:accept|allow|agree|ok|consent|alle|alles|akzeptieren|zustimmen|einwilligen|einverstanden)\b/i,
+            }),
+          })
+          .filter({
+            has: frame.getByRole("button", {
+              name: otherConsentControl,
+            }),
+          })
+          .filter({ hasNot: frame.locator("main, article, nav, header") })
+          .getByRole("button", { name: shortName });
+        const control = frame
+          .getByRole("button", { name })
+          .or(frame.locator(known))
+          .or(shortControl)
+          .or(plainPanel)
+          .filter({ visible: true });
+        const count = await control.count();
+        return count ? { count, control, frame } : undefined;
+      } catch (error) {
+        if (!frame.isDetached()) throw error;
+        return undefined;
+      }
+    };
+    // A frame that never answers counts as having no control.
     const matches = await Promise.all(
-      page.frames().map(async (frame) => {
-        try {
-          if (!(await visibleFrame(frame))) return undefined;
-          // Short labels also occur in unrelated dialogs (e.g. accepting invitations).
-          const cookieText = /\b(?:cookies?|tracking)\b/i;
-          const panels = frame
-            .locator(
-              'dialog, [role="dialog"], [role="alertdialog"], .cmp-banner',
-            )
-            .or(
-              frame.getByRole("region", {
-                name: /^(?:we value your privacy|(?:optional )?privacy (?:choices|settings|preferences)|cookie (?:consent|preferences|settings))$/i,
-              }),
-            );
-          const shortControl = panels
-            .filter({ has: frame.getByText(cookieText) })
-            .or(panels.filter({ hasText: cookieText }))
-            .or(frame.getByRole("dialog", { name: cookieText }))
-            .or(frame.getByRole("alertdialog", { name: cookieText }))
-            .getByRole("button", { name: shortName });
-          // Some banners (e.g. recent c15t) are a plain <aside>/<div> with no
-          // dialog role. Accept a short label there only inside a compact
-          // container that mentions privacy and offers both an accept-type
-          // and a reject- or preferences-type control, so an unrelated
-          // "Accept all" (invitations, terms) does not qualify.
-          const plainPanel = frame
-            .locator("aside, section, footer, form, div")
-            .filter({
-              hasText:
-                /\b(?:cookies?|tracking|privacy|datenschutz|einwilligung|consent)\b/i,
-            })
-            .filter({
-              has: frame.getByRole("button", {
-                name: /^(?:accept|allow|agree|ok|alle|alles|akzeptieren|zustimmen|einwilligen|einverstanden)\b/i,
-              }),
-            })
-            .filter({
-              has: frame.getByRole("button", {
-                name: otherConsentControl,
-              }),
-            })
-            .filter({ hasNot: frame.locator("main, article, nav, header") })
-            .getByRole("button", { name: shortName });
-          const control = frame
-            .getByRole("button", { name })
-            .or(frame.locator(known))
-            .or(shortControl)
-            .or(plainPanel)
-            .filter({ visible: true });
-          const count = await control.count();
-          return count ? { count, control, frame } : undefined;
-        } catch (error) {
-          if (!frame.isDetached()) throw error;
-          return undefined;
-        }
-      }),
+      page
+        .frames()
+        .map((frame) =>
+          Promise.race([
+            inFrame(frame),
+            delay(frameReadTimeoutMs).then(() => undefined),
+          ]),
+        ),
     );
     const candidates = matches.filter((match) => match !== undefined);
     if (candidates.length === 1 && candidates[0].count === 1)
@@ -269,7 +396,10 @@ function bannerHintInFrame(): { text: string; buttons: string[] } | undefined {
 
 async function consentBanner(page: Page): Promise<ConsentBanner | undefined> {
   for (const frame of page.frames()) {
-    const found = await inPage(frame, bannerHintInFrame).catch(() => undefined);
+    const found = await withTimeout(
+      inPage(frame, bannerHintInFrame),
+      frameReadTimeoutMs,
+    ).catch(() => undefined);
     if (found) return { frameUrl: frame.url(), ...found };
   }
   return undefined;
@@ -282,10 +412,13 @@ async function consentBanner(page: Page): Promise<ConsentBanner | undefined> {
 async function offersSubscription(page: Page) {
   const counts = await Promise.all(
     page.frames().map((frame) =>
-      inPage(frame, consentControlInFrame, {
-        ...consentPatterns("rejected"),
-        mode: "subscription" as const,
-      }).catch(() => 0),
+      withTimeout(
+        inPage(frame, consentControlInFrame, {
+          ...consentPatterns("rejected"),
+          mode: "subscription" as const,
+        }),
+        frameReadTimeoutMs,
+      ).catch(() => 0),
     ),
   );
   return counts.some((count) => count > 0);
@@ -303,7 +436,7 @@ async function storageSnapshot(
   atEnd = false,
 ): Promise<BrowserStorageSnapshot> {
   const [cookies, web, visitor] = await Promise.all([
-    context.cookies().then((rows) => {
+    withTimeout(context.cookies(), readTimeoutMs).then((rows) => {
       if (matcher) {
         for (const cookie of rows.slice(0, storageInspectionLimit)) {
           const hostname = cookie.domain.replace(/^\./, "");
@@ -324,20 +457,23 @@ async function storageSnapshot(
       }
       return summarizeBrowserCookies(rows, homepage);
     }),
-    page
-      .evaluate(inspectWebStorage, {
+    withTimeout(
+      page.evaluate(inspectWebStorage, {
         expectedOrigin: homepage.origin,
         limit: storageInspectionLimit,
-      })
+      }),
+      readTimeoutMs,
+    )
       .then(
         (inspection) =>
           webStorageSummary.safeParse(describeWebStorage(inspection)).data,
       )
       .catch(() => undefined),
     matcher
-      ? page
-          .evaluate(readPermutiveVisitorId, homepage.origin)
-          .catch(() => undefined)
+      ? withTimeout(
+          page.evaluate(readPermutiveVisitorId, homepage.origin),
+          readTimeoutMs,
+        ).catch(() => undefined)
       : undefined,
   ]);
   if (visitor && web?.local.categories.includes("permutive_visitor_id"))
@@ -412,14 +548,14 @@ export async function observeConsentWithCoverage(
     const matcher = compareIdentifiers
       ? isolatedIdentifierMatcher()
       : undefined;
+    // A stuck visit (an evaluate or wait that never returns) is cut off by
+    // closing its context; the loop then moves on to the next scenario.
+    const watchdog = setTimeout(
+      () => void context?.close().catch(() => undefined),
+      visitTimeoutMs,
+    );
     try {
-      context = await browser.newContext({
-        locale: scanLanguage,
-        extraHTTPHeaders: { "Accept-Language": scanLanguage },
-        acceptDownloads: false,
-        serviceWorkers: "block",
-      });
-      await asRealVisitor(context);
+      context = await scanContext(browser);
       await probeFingerprinting(context);
       const page = await context.newPage();
       let latestDocument: Response | undefined;
@@ -479,7 +615,6 @@ export async function observeConsentWithCoverage(
       const navigationStartedAt = new Date().toISOString();
       const response = await page.goto(homepage.href, {
         waitUntil: "domcontentloaded",
-        timeout: 4000,
       });
       if (
         !response?.ok() ||
@@ -586,7 +721,12 @@ export async function observeConsentWithCoverage(
         if (new URL(page.url()).origin !== homepage.origin) continue;
       } else {
         banner ??= await consentBanner(page);
-        if (analyseBanner) capture ??= await captureBanner(page);
+        // Its own five-second search, plus frames that never answer.
+        if (analyseBanner)
+          capture ??= await withTimeout(
+            captureBanner(page),
+            readTimeoutMs,
+          ).catch(() => undefined);
         beforeChoice = await storageSnapshot(
           context,
           page,
@@ -614,7 +754,10 @@ export async function observeConsentWithCoverage(
         continue;
       if (analyseBanner && scenario === "rejected") {
         // What did the site record after "Reject all"?
-        const recorded = await recordedConsent(page);
+        const recorded = await withTimeout(
+          recordedConsent(page),
+          frameReadTimeoutMs,
+        ).catch(() => null);
         if (recorded) {
           const consented = recorded.purposes > 0;
           if (rejectCertain) rejectHonoured = !consented;
@@ -623,7 +766,10 @@ export async function observeConsentWithCoverage(
         }
       }
       if (analyseBanner && scenario === "accepted")
-        revisit = await changeLater(page);
+        revisit = await withTimeout(
+          changeLater(page),
+          frameReadTimeoutMs,
+        ).catch(() => "unknown" as const);
       const cookies = end.cookies.total;
       const storage = end.web
         ? {
@@ -667,8 +813,12 @@ export async function observeConsentWithCoverage(
     } catch {
       // An interrupted visit provides no consent measurement.
     } finally {
+      clearTimeout(watchdog);
       matcher?.clear();
-      await context?.close().catch(() => undefined);
+      if (context)
+        await withTimeout(context.close(), readTimeoutMs).catch(
+          () => undefined,
+        );
     }
   }
 
@@ -691,16 +841,24 @@ export async function measureContentPages(
   homepage: URL,
   renewLease: () => Promise<boolean>,
   compareIdentifiers = false,
+  signal?: AbortSignal,
 ) {
   for (const [index, sample] of (report.pageSample?.pages ?? []).entries()) {
     const requested = new URL(sample.url);
-    if (requested.origin !== homepage.origin || !(await renewLease())) break;
+    if (
+      signal?.aborted ||
+      requested.origin !== homepage.origin ||
+      !(await renewLease())
+    )
+      break;
     const { coverage, observations } = await observeConsentWithCoverage(
       browser,
       requested,
       homepage,
       compareIdentifiers,
     );
+    // Past the deadline the scan has moved on: record nothing more.
+    if (signal?.aborted) break;
     sample.coverage = coverage;
     for (const { scenario, visitedUrl, ...visit } of observations) {
       const outside = visit.externalDomains.length;
@@ -720,4 +878,78 @@ export async function measureContentPages(
       });
     }
   }
+}
+
+/**
+ * Reads pages that refused the scanner's plain HTTP client in a real
+ * browser, for the scanner's browser fallback. One context serves the whole
+ * scan, so a challenge cleared on the homepage stays cleared for the policy
+ * pages. `close` must be called when the scan is done.
+ */
+export function browserPageReader(launch: () => Promise<Browser>) {
+  let browser: Browser | undefined;
+  let context: Promise<BrowserContext> | undefined;
+  const open = () =>
+    (context ??= (async () => {
+      browser = await launch();
+      return scanContext(browser);
+    })());
+  const read: BrowserPageReader = async (url, signal) => {
+    signal.throwIfAborted();
+    const page = await (await open()).newPage();
+    const abort = () => void page.close().catch(() => undefined);
+    signal.addEventListener("abort", abort, { once: true });
+    const watchdog = setTimeout(abort, visitTimeoutMs);
+    try {
+      let latest: Response | null = null;
+      page.on("response", (response) => {
+        if (
+          response.request().isNavigationRequest() &&
+          response.frame() === page.mainFrame()
+        )
+          latest = response;
+      });
+      latest =
+        (await page.goto(url.href, { waitUntil: "domcontentloaded" })) ??
+        latest;
+      // Challenge pages (Cloudflare, Akamai, AWS WAF) usually reload into
+      // the real page within a few seconds.
+      const until = performance.now() + 12_000;
+      for (;;) {
+        const state = await documentState(page, latest);
+        if (state === "page") break;
+        if (state === "refused" || performance.now() > until)
+          throw new Error("Site returned an access challenge");
+        await delay(750);
+      }
+      const document = latest as Response | null;
+      if (!document) throw new Error("Site returned an access challenge");
+      const [html, headers] = await Promise.all([
+        withTimeout(page.content(), readTimeoutMs),
+        withTimeout(document.headersArray(), readTimeoutMs),
+      ]);
+      return {
+        url: page.url(),
+        html,
+        headers: Object.fromEntries(
+          headers.map(({ name, value }) => [name.toLowerCase(), value]),
+        ),
+        setCookies: headers
+          .filter(({ name }) => name.toLowerCase() === "set-cookie")
+          .map(({ value }) => value),
+      };
+    } finally {
+      clearTimeout(watchdog);
+      signal.removeEventListener("abort", abort);
+      await withTimeout(page.close(), readTimeoutMs).catch(() => undefined);
+    }
+  };
+  return {
+    read,
+    async close() {
+      await context?.catch(() => undefined);
+      if (browser)
+        await withTimeout(browser.close(), 15_000).catch(() => undefined);
+    },
+  };
 }

@@ -87,6 +87,62 @@ export function withCapturedPages<T>(
   );
 }
 
+/**
+ * Reads a page in a real browser. It throws when the browser is refused or
+ * still sees a challenge.
+ */
+export type BrowserPageReader = (
+  url: URL,
+  signal: AbortSignal,
+) => Promise<{
+  /** The final URL after the browser's redirects. */
+  url: string;
+  html: string;
+  /** Response headers of the final document, lower-case names. */
+  headers: Record<string, string>;
+  /** Its Set-Cookie header lines. */
+  setCookies: string[];
+}>;
+const browserFallback = new AsyncLocalStorage<BrowserPageReader>();
+
+/**
+ * Runs a scan that retries pages refused to the plain HTTP client (403, a
+ * 202 challenge stub or a challenge page) in the worker's browser. A site
+ * that refuses the browser too still fails as blocked, so it goes to the
+ * volunteers' browsers.
+ */
+export function withBrowserFallback<T>(
+  read: BrowserPageReader,
+  run: () => Promise<T>,
+) {
+  return browserFallback.run(read, run);
+}
+
+const accessChallenge = () => new Error("Site returned an access challenge");
+
+function looksChallenged(html: string, cfMitigated?: string | string[]) {
+  return (
+    isAccessInterstitial(
+      html.match(/<title\b[^>]*>([^<]*)<\/title>/i)?.[1] ?? "",
+      cfMitigated,
+      /\/cdn-cgi\/challenge-platform\/|id=["']challenge-(?:form|stage)["']/i.test(
+        html,
+      ),
+    ) ||
+    // Block pages that keep the site's own title (e.g. Reddit's).
+    isBlockPage(html)
+  );
+}
+
+function hostingHeaders(headers: Record<string, unknown>) {
+  return Object.fromEntries(
+    hostingHeaderNames.flatMap((name) => {
+      const value = headers[name];
+      return value === undefined ? [] : [[name, String(value).slice(0, 200)]];
+    }),
+  );
+}
+
 async function readablePage(
   url: URL,
   origin: URL,
@@ -103,6 +159,8 @@ async function readablePage(
   address?: string;
   headers?: Record<string, string>;
   cookies: ReturnType<typeof summarizeResponseCookies>;
+  /** Read in the worker's browser after the plain client was refused. */
+  viaBrowser?: boolean;
 }> {
   const captured = capturedPages.getStore();
   if (captured) {
@@ -129,6 +187,36 @@ async function readablePage(
     throw new Error("Redirect outside scan scope");
   }
   const pinned = await resolvePublicAddress(url.hostname);
+  // A bot wall refused the plain client. Read the page in the worker's
+  // browser when there is one; fail as blocked only if it is refused too.
+  const challenged = async () => {
+    const read = browserFallback.getStore();
+    if (!read || (format !== "html" && format !== "document") || signal.aborted)
+      throw accessChallenge();
+    // Its own limit: a refused homepage may have used most of the plain
+    // client's budget, and a challenge page needs a few seconds to clear.
+    const page = await read(url, AbortSignal.timeout(30_000)).catch(() => {
+      throw accessChallenge();
+    });
+    const final = new URL(page.url);
+    if (
+      ![url.origin, origin.origin, canonicalOrigin].includes(final.origin) ||
+      (publicDocument && !publicDocumentUrl(final.href, origin))
+    )
+      throw new Error("Redirect outside scan scope");
+    if (Buffer.byteLength(page.html) > maxBytes)
+      throw new Error("Response exceeds scan limit");
+    if (looksChallenged(page.html, page.headers["cf-mitigated"]))
+      throw accessChallenge();
+    return {
+      html: page.html,
+      url: final,
+      viaBrowser: true,
+      cookies: summarizeResponseCookies(page.setCookies),
+      address: pinned.address,
+      headers: hostingHeaders(page.headers),
+    };
+  };
   const response = await new Promise<import("node:http").IncomingMessage>(
     (resolve, reject) => {
       const req = request(
@@ -203,7 +291,7 @@ async function readablePage(
     (format === "html" || format === "document")
   ) {
     response.destroy();
-    throw new Error("Site returned an access challenge");
+    return challenged();
   }
   if (
     code !== 200 ||
@@ -239,17 +327,9 @@ async function readablePage(
   }
   if (
     (format === "html" || (format === "document" && !pdf)) &&
-    (isAccessInterstitial(
-      html.match(/<title\b[^>]*>([^<]*)<\/title>/i)?.[1] ?? "",
-      response.headers["cf-mitigated"],
-      /\/cdn-cgi\/challenge-platform\/|id=["']challenge-(?:form|stage)["']/i.test(
-        html,
-      ),
-    ) ||
-      // Block pages that keep the site's own title (e.g. Reddit's).
-      isBlockPage(html))
+    looksChallenged(html, response.headers["cf-mitigated"])
   )
-    throw new Error("Site returned an access challenge");
+    return challenged();
   const iconType =
     format === "image" && body.length >= 8
       ? body.length >= 24 &&
@@ -271,12 +351,7 @@ async function readablePage(
     url,
     cookies: summarizeResponseCookies(response.headers["set-cookie"] ?? []),
     address: pinned.address,
-    headers: Object.fromEntries(
-      hostingHeaderNames.flatMap((name) => {
-        const value = response.headers[name];
-        return value === undefined ? [] : [[name, String(value).slice(0, 200)]];
-      }),
-    ),
+    headers: hostingHeaders(response.headers),
   };
 }
 
@@ -362,16 +437,21 @@ export async function scan(
 ): Promise<ScanReport> {
   const host = domain.parse(input);
   const home = new URL("https://" + host);
-  const signal = AbortSignal.timeout(18_000);
+  const homepageSignal = AbortSignal.timeout(18_000);
   const homepage = await readablePage(
     home,
     home,
-    signal,
+    homepageSignal,
     0,
     host.startsWith("www.") ? undefined : "https://www." + host,
     // Large news and streaming homepages inline several MB of markup.
     10_000_000,
   );
+  // A homepage that had to be read in the browser used much of the budget,
+  // and its policy pages will likely need the slower browser too.
+  const signal = homepage.viaBrowser
+    ? AbortSignal.timeout(45_000)
+    : homepageSignal;
   const $ = load(homepage.html);
   const officialPolicy = officialPolicyPages.get(host.replace(/^www\./, ""));
   await onStage?.("sitemap");

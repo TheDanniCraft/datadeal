@@ -164,6 +164,51 @@ function endPhase(scenario: Evidence["consentScenario"]): InventoryPhase {
       : "before_choice";
 }
 
+/**
+ * Outside domains a visit contacted before the consent choice, as far as the
+ * evidence shows. `externalDomains` lists the whole visit, including requests
+ * made after the click, so on its own it proves nothing about timing.
+ */
+export function beforeChoiceDomains(
+  visit: Pick<Visit, "externalDomains" | "domainActivity" | "afterChoice">,
+): Set<string> {
+  // No choice was made: the whole visit happened before one.
+  if (!visit.afterChoice) return new Set(visit.externalDomains);
+  if (visit.domainActivity)
+    return new Set(
+      visit.domainActivity
+        .filter(({ beforeChoice }) => beforeChoice > 0)
+        .map(({ domain }) => domain),
+    );
+  // Older visits without per-domain counts: a domain the visit contacted but
+  // not after the choice must have been contacted before it. That holds only
+  // while the after-choice list was not cut off at its limit of 20.
+  const after = visit.afterChoice.externalDomains;
+  if (after.length >= 20) return new Set();
+  return new Set(visit.externalDomains.filter((d) => !after.includes(d)));
+}
+
+/**
+ * Recomputes the phases of a stored inventory's recipients from the report's
+ * evidence, keeping its classifications. Item ids are stable, so they still
+ * match. Used to correct reports built before the before-choice fix.
+ */
+export function refreshRecipientPhases(
+  report: Pick<ScanReport, "id" | "domain" | "evidence">,
+  inventory: StorageInventory,
+): StorageInventory {
+  const fresh = new Map(
+    buildStorageInventory(report).recipients.map((r) => [r.id, r]),
+  );
+  return {
+    ...inventory,
+    recipients: inventory.recipients.map((item) => {
+      const rebuilt = fresh.get(item.id);
+      return rebuilt ? { ...item, phases: rebuilt.phases } : item;
+    }),
+  };
+}
+
 /** Builds the value-free inventory of one scan's measured visits. */
 export function buildStorageInventory(
   report: Pick<ScanReport, "id" | "domain" | "evidence">,
@@ -304,11 +349,11 @@ export function buildStorageInventory(
       if (summary?.beforeChoice)
         addSnapshot(summary.beforeChoice, "before_choice", source.id);
       if (summary) addSnapshot(summary.end, after, source.id);
-      // Without an after-choice split, everything counts as before the choice.
+      const beforeChoice = beforeChoiceDomains(visit);
       for (const domain of visit.externalDomains)
         addRecipient(
           domain,
-          visit.afterChoice ? "before_choice" : after,
+          beforeChoice.has(domain) ? "before_choice" : after,
           source.id,
         );
       for (const domain of visit.afterChoice?.externalDomains ?? [])

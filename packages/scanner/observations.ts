@@ -34,7 +34,7 @@ const policyHeadings: [PolicyTopic, RegExp][] = [
   ],
   [
     "contact",
-    /data protection officer|\bDPO\b|datenschutzbeauftragte[nr]?\b|kontaktdaten des (?:für die verarbeitung )?verantwortlichen|contact (?:details|information) of the (?:data )?controller|how to contact us|wie sie uns erreichen/i,
+    /data protection officer|\bDPO\b|datenschutzbeauftragte[nr]?\b|kontaktdaten des (?:für die verarbeitung )?verantwortlichen|contact (?:details|information) of the (?:data )?controller|how to contact us|wie sie uns erreichen|^(?:the )?controller and contact$|^verantwortliche stelle\b/i,
   ],
   [
     "transfers",
@@ -83,6 +83,98 @@ const policyHeadings: [PolicyTopic, RegExp][] = [
     /how (?:do )?we use|what (?:do )?we do with (?:your )?(?:personal )?(?:data|information)\b|why [a-z]+ collects data|we use data to build better services|^(?:provide our services|maintain (?:&|and) improve our services|provide personalized services, including content and ads)$|privacy-friendly analytics|website delivery and security|zwecke? der (?:daten)?verarbeitung|wie verwenden wir (?:deine|ihre) informationen/i,
   ],
 ];
+
+// Some policies title their sections by feature ("Your account", "Payments",
+// "Werbe-Tracking") instead of by GDPR topic. When no heading names a
+// descriptive topic, the section's own wording decides.
+// \b is ASCII-only: "übermittelt" has no boundary before its "ü".
+const wordPattern = (alternatives: string) =>
+  new RegExp(
+    String.raw`(?<![\p{L}\p{N}])(?:${alternatives})(?![\p{L}\p{N}])`,
+    "giu",
+  );
+// In order of precedence on a tie: collection words are the most generic.
+const contentTopics: [PolicyTopic, RegExp][] = [
+  [
+    "sharing",
+    wordPattern(
+      String.raw`sends?|sent to|shares?|shared|disclos(?:e|es|ed)|passe[sd] on|transmit(?:s|ted)?|receives?|third[- ]part(?:y|ies)|recipients?|(?:sub)?processors?|übermitt\p{L}*|weitergegeben|weitergabe|weiterleit\p{L}*|empfänger\p{L}*|erhält|erhalten|dritt\p{L}*|offengelegt|auftragsverarbeit\p{L}*`,
+    ),
+  ],
+  [
+    "purpose",
+    wordPattern(
+      String.raw`to (?:provide|send|show|improve|measure|prevent|deliver|personali[sz]e|match|grant|check|limit|explain|stop|keep|display|analy[sz]e)|in order to|so (?:that|we can)|purposes?|used? (?:it |them |this )?(?:for|to)|zwecke?n?|um\s[^.]{1,80}\szu|dient|dienen|ermöglich\p{L}*|verwende[nt]|nutzen wir`,
+    ),
+  ],
+  [
+    "retention",
+    wordPattern(
+      String.raw`\d+ (?:days?|weeks?|months?|years?|hours?)|expires?|kept for|retain\p{L}*|deleted?|deletion|\d+ (?:Tagen?|Wochen|Monaten?|Jahren?|Stunden)|gelöscht|löschen|löschung|speicherdauer|aufbewahr\p{L}*`,
+    ),
+  ],
+  [
+    "collection",
+    wordPattern(
+      String.raw`collects?|collected|records?|recorded|stores?|stored|logs|IP address|email address|browser information|erheb\p{L}*|erhoben|erfass\p{L}*|speicher[nt]|gespeichert|protokolliert|IP-Adressen?|E-Mail-Adressen?|personenbezogene[nr]? Daten`,
+    ),
+  ],
+];
+const descriptiveTopics = new Set<PolicyTopic>([
+  "collection",
+  "sharing",
+  "purpose",
+]);
+// Introductions and tables of contents describe the document, not a practice.
+const documentTitle =
+  /\b(?:privacy (?:policy|notice|statement)|privacy at\b|datenschutz(?:erklärung|hinweise|information(?:en)?)|data protection with us|datenschutz bei uns|table of contents|inhaltsverzeichnis|on this page|contents)\b/i;
+
+// Collection wording ("stores", "IP address") runs through every section.
+const topicWeight: Partial<Record<PolicyTopic, number>> = { collection: 0.75 };
+
+/**
+ * Topics for sections titled by feature. Each takes its strongest topic, but
+ * a descriptive topic that no section carries goes to the section where it
+ * weighs most, so "Payments" (sent to the payment provider) reads as sharing
+ * even when every section also mentions what is stored.
+ */
+function contentTopicsFor(sections: { title: string; text: string }[]) {
+  const scores = sections.map(({ title, text }) =>
+    contentTopics.map(([topic, pattern]) => {
+      const count =
+        (text.match(pattern)?.length ?? 0) +
+        3 * (title.match(pattern)?.length ?? 0);
+      return count >= 2 ? count * (topicWeight[topic] ?? 1) : 0;
+    }),
+  );
+  const assigned = scores.map((row) => {
+    const best = Math.max(...row);
+    return best ? row.indexOf(best) : -1;
+  });
+  for (const [topicIndex, [topic]] of contentTopics.entries()) {
+    if (!descriptiveTopics.has(topic) || assigned.includes(topicIndex))
+      continue;
+    let pick = -1;
+    let share = 0;
+    for (const [index, row] of scores.entries()) {
+      const current = assigned[index]!;
+      // Never take the only section of another topic.
+      if (
+        !row[topicIndex] ||
+        (current !== -1 &&
+          assigned.filter((other) => other === current).length < 2)
+      )
+        continue;
+      const weight = row[topicIndex]! / row.reduce((sum, value) => sum + value);
+      if (weight > share) {
+        share = weight;
+        pick = index;
+      }
+    }
+    if (pick !== -1) assigned[pick] = topicIndex;
+  }
+  return assigned.map((index) => contentTopics[index]?.[0]);
+}
 
 export function isAppOnlyPolicy($: CheerioAPI) {
   const content = $("main").first().length ? $("main").first() : $("body");
@@ -138,7 +230,45 @@ export function extractPolicySections($: CheerioAPI, documentUrl?: URL) {
   // <p><strong>12. Dauer der Speicherung<br></strong>Die Dauer …</p>
   const leadHeading = "p:has(> :is(b, strong):first-child)";
   const accessibleHeading = '[role="heading"][aria-level="2"]';
-  const headingSelector = `h1, h2, h3, h4, h5, h6, ${emphasisHeading}, ${leadHeading}, ${accessibleHeading}`;
+  // An accordion toggle titles the panel that follows it:
+  // <button @click="isOpen = !isOpen">5. Vertragsbeziehungen</button><div x-show="isOpen">…</div>
+  const toggle = "button, summary";
+  const headingSelector = `h1, h2, h3, h4, h5, h6, ${emphasisHeading}, ${leadHeading}, ${accessibleHeading}, ${toggle}`;
+  const isToggle = (element: Parameters<CheerioAPI>[0]) => {
+    const control = $(element);
+    if (!control.is(toggle) || control.closest("form, nav").length)
+      return false;
+    if (control.is("summary")) return control.parent().is("details");
+    const panel = control.next();
+    const controls = control.attr("aria-controls");
+    return (
+      (control.is("[aria-expanded], [aria-controls]") ||
+        Object.keys(control.attr() ?? {}).some((name) =>
+          /^(?:@click|x-on:click|v-on:click|data-toggle|data-bs-toggle)$/i.test(
+            name,
+          ),
+        )) &&
+      panel.length > 0 &&
+      !panel.is("button") &&
+      (panel.is(
+        '[x-show], [v-show], [hidden], [aria-hidden], [role="region"]',
+      ) ||
+        (!!controls && panel.attr("id") === controls)) &&
+      panel.text().replace(/\s+/g, " ").trim().length >= 40
+    );
+  };
+  // Screen-reader words such as "Bereich … aufklappen" are not the title.
+  const headingText = (element: Parameters<CheerioAPI>[0]) => {
+    const heading = $(element);
+    const visible = heading.is(toggle)
+      ? heading
+          .clone()
+          .find(".sr-only, .visually-hidden, .screen-reader-text")
+          .remove()
+          .end()
+      : heading;
+    return visible.text().replace(/\s+/g, " ").trim();
+  };
   const leadTitle = (element: Parameters<CheerioAPI>[0]) => {
     const paragraph = $(element);
     const first = paragraph.contents().first();
@@ -175,6 +305,10 @@ export function extractPolicySections($: CheerioAPI, documentUrl?: URL) {
       const heading = $(element);
       if (heading.is("h1, h2, h3, h4, h5, h6") || heading.is(accessibleHeading))
         return true;
+      if (heading.is(toggle)) {
+        const title = headingText(element);
+        return isToggle(element) && title.length >= 3 && title.length <= 200;
+      }
       const title = heading.text().replace(/\s+/g, " ").trim();
       if (
         heading.is(emphasisHeading) &&
@@ -192,14 +326,11 @@ export function extractPolicySections($: CheerioAPI, documentUrl?: URL) {
       : element;
   });
   const boundaries = new Set(anchors);
-  for (const [index, element] of headings.entries()) {
+  const sectionAt = (index: number) => {
+    const element = headings[index]!;
     const heading = $(element);
     const lead = leadTitle(element);
-    const title = lead ?? heading.text().replace(/\s+/g, " ").trim();
-    // Topic words decide, not the section number.
-    const words = title.replace(/^\d{1,2}(?:\.\d{1,2})*\.?\s+/, "");
-    const matched = policyHeadings.find(([, pattern]) => pattern.test(words));
-    if (!matched) continue;
+    const title = lead ?? headingText(element);
     const following = $(anchors[index]).nextAll().toArray();
     // "3.1.9 Recipients" owns 3.1.9.1, 3.1.9.2 …: a numbered section runs
     // on through its own subsections.
@@ -207,9 +338,9 @@ export function extractPolicySections($: CheerioAPI, documentUrl?: URL) {
     const end = following.findIndex((node) => {
       if (node.name === "h1") return true;
       if (!boundaries.has(node)) return false;
-      const next = sectionNumber(
-        leadTitle(node) ?? $(node).text().replace(/\s+/g, " ").trim(),
-      );
+      // Disclosure toggles beneath a heading belong to its section.
+      if ($(node).is(toggle) && !heading.is(toggle)) return false;
+      const next = sectionNumber(leadTitle(node) ?? headingText(node));
       return !number || !next?.startsWith(number + ".");
     });
     const siblings = $(end === -1 ? following : following.slice(0, end));
@@ -217,15 +348,37 @@ export function extractPolicySections($: CheerioAPI, documentUrl?: URL) {
     const opening = lead
       ? heading.text().replace(/\s+/g, " ").trim().slice(lead.length).trim()
       : "";
-    const excerpt = sectionExcerpt(
-      [opening, ...siblings.toArray().map((sibling) => $(sibling).text())],
-      matched[0] === "purpose" ? 1600 : 800,
-    );
-    if (!excerpt) continue;
+    return {
+      title,
+      siblings,
+      blocks: [
+        opening,
+        ...siblings.toArray().map((sibling) => $(sibling).text()),
+      ],
+    };
+  };
+  const unmatched: number[] = [];
+  const addSection = (index: number, topic?: PolicyTopic) => {
+    const { title, siblings, blocks } = sectionAt(index);
+    // Topic words decide, not the section number.
+    const words = title.replace(/^\d{1,2}(?:\.\d{1,2})*\.?\s+/, "");
+    const matched =
+      topic ?? policyHeadings.find(([, pattern]) => pattern.test(words))?.[0];
+    if (!matched) {
+      const element = $(headings[index]!);
+      if (
+        !element.is(`h1, ${emphasisHeading}, ${leadHeading}`) &&
+        !documentTitle.test(words)
+      )
+        unmatched.push(index);
+      return;
+    }
+    const excerpt = sectionExcerpt(blocks, matched === "purpose" ? 1600 : 800);
+    if (!excerpt) return;
     const providers = new Set<string>();
     const policyUrls = new Set<string>();
     const providerContexts: Record<string, string> = {};
-    if (documentUrl && (matched[0] === "sharing" || matched[0] === "purpose")) {
+    if (documentUrl && (matched === "sharing" || matched === "purpose")) {
       for (const anchor of siblings.find("a[href]").toArray()) {
         if (!/privacy policy|datenschutz/i.test($(anchor).text())) continue;
         const target = URL.parse($(anchor).attr("href") ?? "", documentUrl);
@@ -248,7 +401,7 @@ export function extractPolicySections($: CheerioAPI, documentUrl?: URL) {
             !supportsDeclaredHost(target.hostname, context) ||
             !supportsDeclaredHost(target.hostname, excerpt) ||
             (!plausibleVendorHost(target.hostname) &&
-              (mentionsSelfHosting(context) || matched[0] !== "sharing"))
+              (mentionsSelfHosting(context) || matched !== "sharing"))
           )
             continue;
           providers.add(target.hostname);
@@ -264,13 +417,13 @@ export function extractPolicySections($: CheerioAPI, documentUrl?: URL) {
       }
     }
     const referrals =
-      documentUrl && (matched[0] === "sharing" || matched[0] === "purpose")
+      documentUrl && (matched === "sharing" || matched === "purpose")
         ? advertisingReferrals($, siblings, title, documentUrl)
         : undefined;
     sections.push({
       title: title.slice(0, 140),
       excerpt,
-      topic: matched[0],
+      topic: matched,
       ...(referrals?.lists.length && { advertisingLists: referrals.lists }),
       ...(referrals?.directories.length && {
         directories: referrals.directories,
@@ -280,7 +433,26 @@ export function extractPolicySections($: CheerioAPI, documentUrl?: URL) {
         ? { providerPolicyUrls: [...policyUrls], providerContexts }
         : {}),
     });
+  };
+  for (const index of headings.keys()) {
     if (sections.length === 16) break;
+    addSection(index);
+  }
+  if (!sections.some(({ topic }) => descriptiveTopics.has(topic))) {
+    const candidates = unmatched.map((index) => {
+      const { title, blocks } = sectionAt(index);
+      return {
+        index,
+        title: title.replace(/^\d{1,2}(?:\.\d{1,2})*\.?\s+/, ""),
+        text: blocks.join(" ").replace(/\s+/g, " ").slice(0, 4000),
+      };
+    });
+    const topics = contentTopicsFor(candidates);
+    for (const [position, { index }] of candidates.entries()) {
+      if (sections.length === 16) break;
+      const topic = topics[position];
+      if (topic) addSection(index, topic);
+    }
   }
   return sections;
 }

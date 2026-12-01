@@ -1,6 +1,11 @@
 import { expect, test } from "vitest";
 import type { Evidence } from "./index";
-import { buildStorageInventory } from "./storage-inventory";
+import {
+  beforeChoiceDomains,
+  buildStorageInventory,
+  refreshRecipientPhases,
+  type RecipientItem,
+} from "./storage-inventory";
 
 const id = "11111111-1111-4111-8111-111111111111";
 const idLike = {
@@ -243,4 +248,107 @@ test("keeps a vendor event sent through a first-party proxy", () => {
     via: { kind: "first_party_proxy", vendor: "plausible" },
     phases: ["before_choice"],
   });
+});
+
+// Pay or accept (like spiegel.de): before a choice only two analytics
+// domains are contacted; Accept all then loads the ad stack. The visit's
+// externalDomains covers both parts, so it must not date the ad domains.
+const adDomains = [
+  "doubleclick.net",
+  "tiktok.com",
+  "criteo.com",
+  "adnxs.com",
+  "rubiconproject.com",
+];
+function payOrAcceptVisit(): Evidence {
+  const before = ["adobedtm.com", "tisoomi.com"];
+  return {
+    id: "browser-consent-accepted",
+    kind: "observed_technical",
+    url: "https://news.example/",
+    excerpt: "visit",
+    retrievedAt: "2026-12-01T10:00:00.000Z",
+    scanId: id,
+    consentScenario: "accepted",
+    observation: {
+      type: "browser_consent_counts",
+      finalPageKnown: true,
+      requests: 300,
+      cookies: 0,
+      externalDomains: [...before, ...adDomains].sort(),
+      domainActivity: [
+        { domain: "adobedtm.com", requests: 4, beforeChoice: 2 },
+        { domain: "tisoomi.com", requests: 3, beforeChoice: 1 },
+        ...adDomains.map((domain) => ({
+          domain,
+          requests: 6,
+          beforeChoice: 0,
+        })),
+      ].sort((a, b) => a.domain.localeCompare(b.domain)),
+      afterChoice: {
+        requests: 280,
+        externalDomains: [...before, ...adDomains].sort(),
+        acceptedAll: true,
+      },
+    },
+  } as Evidence;
+}
+
+test("dates recipients by their before-choice requests, not the whole visit", () => {
+  const inventory = buildStorageInventory({
+    id,
+    domain: "news.example",
+    evidence: [payOrAcceptVisit()],
+  });
+  const phases = Object.fromEntries(
+    inventory.recipients.map((r) => [r.domain, r.phases]),
+  );
+  expect(phases["adobedtm.com"]).toEqual(["before_choice", "after_accept"]);
+  expect(phases["tisoomi.com"]).toEqual(["before_choice", "after_accept"]);
+  for (const domain of adDomains)
+    expect(phases[domain], domain).toEqual(["after_accept"]);
+});
+
+test("older visits without per-domain counts claim no unproven timing", () => {
+  const legacy = payOrAcceptVisit();
+  const visit = legacy.observation as Extract<
+    NonNullable<Evidence["observation"]>,
+    { type: "browser_consent_counts" }
+  >;
+  delete visit.domainActivity;
+  // Only the ad domains were seen after the click: the rest came before.
+  visit.afterChoice!.externalDomains = adDomains;
+  expect(beforeChoiceDomains(visit)).toEqual(
+    new Set(["adobedtm.com", "tisoomi.com"]),
+  );
+  // An after-choice list cut off at 20 proves nothing about the others.
+  visit.afterChoice!.externalDomains = Array.from(
+    { length: 20 },
+    (_, i) => `ad${i}.example`,
+  );
+  expect(beforeChoiceDomains(visit).size).toBe(0);
+  // Without a choice, the whole visit came before one.
+  delete visit.afterChoice;
+  expect(beforeChoiceDomains(visit).size).toBe(visit.externalDomains.length);
+});
+
+test("refreshes stored recipient phases and keeps classifications", () => {
+  const report = {
+    id,
+    domain: "news.example",
+    evidence: [payOrAcceptVisit()],
+  };
+  const built = buildStorageInventory(report);
+  const stored = {
+    ...built,
+    recipients: built.recipients.map((r) => ({
+      ...r,
+      phases: ["before_choice", "after_accept"] as RecipientItem["phases"],
+    })),
+    classifications: [],
+    research: [],
+  };
+  const fixed = refreshRecipientPhases(report, stored);
+  expect(fixed.recipients).toEqual(built.recipients);
+  expect(fixed.classifications).toBe(stored.classifications);
 });

@@ -9,11 +9,11 @@ export const acceptAllName =
  * "Akzeptieren" also appear in unrelated dialogs.
  */
 export const shortAcceptAllName =
-  /^(?:(?:accept|allow) all|(?:alle|alles) (?:akzeptieren|erlauben)|accept|agree|i agree|ok|okay|got it|accept and continue|akzeptieren|zustimmen|alle zustimmen|allen zustimmen|einverstanden|einwilligen(?: und weiter)?|(?:akzeptieren|zustimmen) und (?:weiter|schließen))$/i;
+  /^(?:(?:accept|allow) all|(?:alle|alles) (?:akzeptieren|erlauben)|accept|agree|i agree|ok|okay|got it|accept and continue|consent|akzeptieren|zustimmen|alle zustimmen|allen zustimmen|einverstanden|einwilligen(?: und weiter)?|(?:akzeptieren|zustimmen) und (?:weiter|schließen))$/i;
 export const rejectName =
   /^(?:(?:reject|decline) (?:all|optional|additional|analytics) cookies|accept only essential cookies|(?:alle|optionale) cookies ablehnen|nur notwendige cookies)$/i;
 export const shortRejectName =
-  /^(?:(?:reject|decline) (?:all|optional)|reject|decline|(?:alle|alles) ablehnen|ablehnen|einwilligung ablehnen|nur (?:notwendige|erforderliche|essenzielle)(?: cookies)?(?: akzeptieren| zulassen| erlauben)?)$/i;
+  /^(?:(?:reject|decline) (?:all|optional)|reject|decline|do not consent|nicht einwilligen|(?:alle|alles) ablehnen|ablehnen|einwilligung ablehnen|nur (?:notwendige|erforderliche|essenzielle)(?: cookies)?(?: akzeptieren| zulassen| erlauben)?)$/i;
 export const acceptName = new RegExp(
   `${acceptAllName.source}|^accept (?:additional|analytics) cookies$`,
   "i",
@@ -24,7 +24,7 @@ export const acceptName = new RegExp(
  * ("Optionale Cookies ablehnen").
  */
 export const otherConsentControl =
-  /^(?:reject|decline|preferences|settings|customi[sz]e|manage|ablehnen|einstellungen|anpassen|nur notwendige)\b|\b(?:reject|decline|ablehnen)$/i;
+  /^(?:reject|decline|preferences|settings|customi[sz]e|manage|ablehnen|einstellungen|anpassen|nur notwendige|do not consent|nicht einwilligen|optionen verwalten)\b|\b(?:reject|decline|ablehnen)$/i;
 export const consentSettleMs = 3000;
 
 /**
@@ -36,15 +36,24 @@ export const subscriptionName =
 
 /**
  * The accept-all and reject-all buttons of the common consent platforms
- * (OneTrust, Didomi, Usercentrics, Cookiebot, Sourcepoint), whatever their
- * label says.
+ * (OneTrust, Didomi, Usercentrics, Cookiebot, Sourcepoint, Google Funding
+ * Choices), whatever their label says.
  */
 export const knownConsentControls = {
   accepted:
-    '#onetrust-accept-btn-handler, #didomi-notice-agree-button, [data-testid="uc-accept-all-button"], #CybotCookiebotDialogBodyLevelButtonLevelOptinAllowAll, #CybotCookiebotDialogBodyButtonAccept, button.sp_choice_type_11',
+    '#onetrust-accept-btn-handler, #didomi-notice-agree-button, [data-testid="uc-accept-all-button"], #CybotCookiebotDialogBodyLevelButtonLevelOptinAllowAll, #CybotCookiebotDialogBodyButtonAccept, button.sp_choice_type_11, .fc-consent-root .fc-cta-consent',
   rejected:
-    '#onetrust-reject-all-handler, #didomi-notice-disagree-button, [data-testid="uc-deny-all-button"], #CybotCookiebotDialogBodyButtonDecline, button.sp_choice_type_13',
+    '#onetrust-reject-all-handler, #didomi-notice-disagree-button, [data-testid="uc-deny-all-button"], #CybotCookiebotDialogBodyButtonDecline, button.sp_choice_type_13, .fc-consent-root .fc-cta-do-not-consent',
 } as const;
+
+/**
+ * Consent dialogs known by their root element. Their first layer may not say
+ * "cookies" (Google Funding Choices asks for "consent to use your personal
+ * data"), so a short label inside one counts without that word.
+ * consentControlInFrame repeats this selector, since it must stay
+ * self-contained.
+ */
+export const knownConsentRoots = ".fc-consent-root";
 
 export type ConsentChoice = "rejected" | "accepted";
 
@@ -85,7 +94,7 @@ export function consentControlInFrame(input: {
   const privacyText =
     /\b(?:cookies?|tracking|privacy|datenschutz|einwilligung|consent)\b/i;
   const acceptType =
-    /^(?:accept|allow|agree|ok|alle|alles|akzeptieren|zustimmen|einwilligen|einverstanden)\b/i;
+    /^(?:accept|allow|agree|ok|consent|alle|alles|akzeptieren|zustimmen|einwilligen|einverstanden)\b/i;
   const otherType = new RegExp(input.other, "i");
   // The accessible name first: aria-label, then aria-labelledby, then the
   // visible text, then the title.
@@ -122,6 +131,8 @@ export function consentControlInFrame(input: {
   ).filter(visible);
   const subscription = new RegExp(input.subscription, "i");
   const inConsentPanel = (element: Element, pairedWith = otherType) => {
+    // Known consent dialogs (Google Funding Choices), whatever they say.
+    if (element.closest(".fc-consent-root")) return true;
     const panel = element.closest(
       'dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"], .cmp-banner',
     );
