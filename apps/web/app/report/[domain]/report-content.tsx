@@ -3278,7 +3278,7 @@ export function ReportContent({
               </time>
             )}
             {report.collectedBy === "visitor_browser" && (
-              <span className="whitespace-nowrap">
+              <span className="whitespace-nowrap max-sm:sr-only">
                 · in a visitor&apos;s browser
               </span>
             )}

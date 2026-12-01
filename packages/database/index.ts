@@ -1510,6 +1510,44 @@ export function connect(url: string, { reusePool = false } = {}) {
         };
       });
     },
+    /**
+     * Publishes a report scanned elsewhere (a local worker) as if this
+     * database's worker had finished it: it answers a scan already waiting
+     * for the site, or adds one, then goes through finish() for scoring,
+     * artifacts and alerts.
+     */
+    async importScan(input: unknown) {
+      const parsed = scanReport.safeParse(input);
+      if (!parsed.success || parsed.data.demo)
+        return { code: "invalid" } as const;
+      const source = parsed.data;
+      const owner = randomUUID();
+      const id = await sql.begin(async (tx) => {
+        await tx`insert into domains(name) values(${source.domain}) on conflict do nothing`;
+        await tx`select name from domains where name = ${source.domain} for update`;
+        const [waiting] = await tx<{ id: string }[]>`
+          select s.id from scans s join scan_jobs j on j.scan_id = s.id
+          where s.domain = ${source.domain} and s.state = 'queued'
+            and not (j.owner is not null and j.lease_until > now())
+          order by s.requested_at limit 1`;
+        const scanId = waiting?.id ?? randomUUID();
+        if (!waiting) {
+          await tx`insert into scans(id, domain, state) values(${scanId}, ${source.domain}, 'queued')`;
+          await tx`insert into scan_jobs(scan_id) values(${scanId})`;
+        }
+        await tx`update scan_jobs set owner = ${owner}, lease_until = now() + interval '5 minutes'
+          where scan_id = ${scanId}`;
+        return scanId;
+      });
+      // The report and its evidence carry the local scan's id.
+      const report = JSON.parse(
+        JSON.stringify(source).replaceAll(source.id, id),
+      ) as unknown;
+      const finished = await this.finish(id, owner, report);
+      return finished
+        ? ({ code: "imported", id } as const)
+        : ({ code: "failed" } as const);
+    },
     async finish(
       id: string,
       owner: string,

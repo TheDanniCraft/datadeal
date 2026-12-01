@@ -141,12 +141,18 @@ export function RequestScan({
         className="gap-1.5 [&_svg]:size-4"
         variant="ghost"
         size="sm"
+        aria-label={
+          cost
+            ? `${label}, ${included ? "included in Pro" : `${cost.price} points`}`
+            : label
+        }
         isDisabled={!ready || busy}
         onPress={short ? () => router.push("/account/rewards") : request}
       >
-        <ReportIcon name="rescan" /> {label}
+        <ReportIcon name="rescan" />
+        <span className="max-sm:sr-only">{label}</span>
         {cost && (
-          <span className="font-normal text-muted">
+          <span className="font-normal text-muted max-sm:hidden">
             · {included ? "included" : `${cost.price} points`}
           </span>
         )}

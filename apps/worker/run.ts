@@ -43,8 +43,11 @@ export async function runWorker(
   { requireBrowser = false }: { requireBrowser?: boolean } = {},
 ) {
   const site = siteConfig();
+  // Local runs may scan deeper (DATADEAL_CONTENT_PAGE_LIMIT, up to 12 pages).
   const pageLimit = configuredContentPageLimit(
-    String(site.worker.contentPageLimit),
+    (site.profile === "development" &&
+      process.env.DATADEAL_CONTENT_PAGE_LIMIT?.trim()) ||
+      String(site.worker.contentPageLimit),
   );
   const compareIdentifiers = site.worker.compareVisitIdentifiers;
   const databaseUrl = process.env.DATABASE_URL;
