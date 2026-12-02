@@ -3,7 +3,9 @@ import type { Sql, TransactionSql } from "postgres";
 import {
   browserScanFacts,
   browserScansAgree,
+  browserScanUpload,
   reportBrowserFacts,
+  type BrowserScanFacts,
   type BrowserScanUpload,
 } from "@datadeal/contracts/browser-scan";
 import { scanReport } from "@datadeal/contracts";
@@ -22,6 +24,27 @@ export type VolunteerJob = {
 
 /** Disagreements with the worker before a device stops counting. */
 export const untrustedAfterDisagreements = 2;
+
+function knownFacts(report: unknown) {
+  const parsed = report === null ? null : scanReport.safeParse(report);
+  return parsed?.success ? reportBrowserFacts(parsed.data) : null;
+}
+
+/**
+ * Whether a check run agrees with the worker's scan. Its facts come from the
+ * stored upload, so runs stored before per-visit facts are compared visit by
+ * visit too. Consent outcomes are not compared (see browserScansAgree).
+ */
+function uploadAgrees(
+  job: { payload: unknown; facts: unknown },
+  known: BrowserScanFacts,
+) {
+  const upload = browserScanUpload.safeParse(job.payload);
+  const facts = upload.success
+    ? browserScanFacts(upload.data)
+    : (job.facts as BrowserScanFacts);
+  return browserScansAgree(facts, known, { matchCoverage: false });
+}
 
 /**
  * Compares check runs with the finished scan they measured, and pays for an
@@ -42,24 +65,19 @@ export async function settleVerifyJobs(
       kind: "verify" | "recheck";
       domain: string;
       upload_id: string;
+      payload: unknown;
       facts: unknown;
       device_id: string | null;
       ignored: boolean;
     }[]
   >`
-    select v.id, v.kind, v.domain, v.upload_id, u.facts, v.device_id, u.ignored
+    select v.id, v.kind, v.domain, v.upload_id, u.payload, u.facts, v.device_id, u.ignored
     from volunteer_jobs v join browser_scan_uploads u on u.id = v.upload_id
     where v.scan_id = ${scanId} and v.outcome = 'pending' for update of v`;
   if (!jobs.length) return;
-  const parsed = report === null ? null : scanReport.safeParse(report);
-  const known = parsed?.success ? reportBrowserFacts(parsed.data) : null;
+  const known = knownFacts(report);
   for (const job of jobs) {
-    const agreed =
-      known !== null &&
-      browserScansAgree(
-        job.facts as ReturnType<typeof browserScanFacts>,
-        known,
-      );
+    const agreed = known !== null && uploadAgrees(job, known);
     // An untrusted device's result is still compared, never paid.
     if (agreed) await rewardBrowserUpload(tx, job.upload_id, checkRunPoints);
     await tx`update volunteer_jobs set outcome = ${
@@ -373,5 +391,6 @@ export function volunteerStorage(sql: Sql) {
         points: row?.points ?? 0,
       };
     },
+
   };
 }
