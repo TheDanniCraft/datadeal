@@ -1,10 +1,15 @@
 # Builds the browser extension packages and submits them to the Chrome Web
-# Store and Firefox Add-ons. Run it from the Actions tab. The first listing in
-# each store is created by hand (see apps/extension/SUBMISSION.md); this only
-# sends updates. Without "submit" it builds and checks the store sign-ins.
+# Store and Firefox Add-ons. It runs by itself when a push to master raises the
+# version in apps/extension/package.json, and from the Actions tab by hand. The
+# first listing in each store is created by hand (see
+# apps/extension/SUBMISSION.md); this only sends updates. A manual run without
+# "submit" builds and checks the store sign-ins.
 name: Extension release
 
 on:
+  push:
+    branches: [master]
+    paths: [apps/extension/package.json]
   workflow_dispatch:
     inputs:
       submit:
@@ -29,24 +34,60 @@ jobs:
     environment: extension-stores
     steps:
       - uses: actions/checkout@v5
+        with:
+          # The push's previous commit, to see whether the version changed.
+          fetch-depth: 0
+
+      # A push submits only when it raised the version: the stores reject a
+      # version they already have, and other package.json edits aren't releases.
+      - name: Decide
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          SUBMIT_INPUT: ${{ inputs.submit }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            echo "submit=$SUBMIT_INPUT" >> "$GITHUB_OUTPUT"
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          now=$(node -p "require('./apps/extension/package.json').version")
+          before=""
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            before=$(git show "$BEFORE:apps/extension/package.json" | node -p "JSON.parse(require('fs').readFileSync(0)).version")
+          fi
+          if [ "$now" != "$before" ]; then
+            echo "::notice::Extension version $before -> $now: submitting to the stores"
+            echo "submit=true" >> "$GITHUB_OUTPUT"
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Extension version unchanged ($now): nothing to release"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          fi
 
       # The versions reviewers are told to rebuild with.
       - uses: actions/setup-node@v5
+        if: steps.decide.outputs.build == 'true'
         with:
           node-version: 24.19.0
       - uses: oven-sh/setup-bun@v2
+        if: steps.decide.outputs.build == 'true'
         with:
           bun-version: 1.4.2
 
       - name: Install
+        if: steps.decide.outputs.build == 'true'
         run: bun --no-env-file install --frozen-lockfile
 
       - name: Build store packages
+        if: steps.decide.outputs.build == 'true'
         env:
           NODE_ENV: production
         run: bun --no-env-file run --cwd apps/extension package
 
       - name: Find packages
+        if: steps.decide.outputs.build == 'true'
         id: zips
         working-directory: apps/extension/.output
         run: |
@@ -58,6 +99,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
+        if: steps.decide.outputs.build == 'true'
         with:
           name: extension-${{ steps.zips.outputs.version }}
           path: |
@@ -66,9 +108,10 @@ jobs:
             ${{ steps.zips.outputs.sources }}
 
       - name: Submit to the stores
+        if: steps.decide.outputs.build == 'true'
         working-directory: apps/extension
         env:
-          DRY_RUN: ${{ !inputs.submit }}
+          DRY_RUN: ${{ steps.decide.outputs.submit != 'true' }}
           # Chrome Web Store API v2 with a service account.
           CHROME_API_VERSION: v2
           CHROME_EXTENSION_ID: ${{ vars.CHROME_EXTENSION_ID }}
@@ -77,7 +120,7 @@ jobs:
           CHROME_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.CHROME_SERVICE_ACCOUNT_PRIVATE_KEY }}
           # The Gecko id from wxt.config.ts.
           FIREFOX_EXTENSION_ID: extension@datadeal.app
-          FIREFOX_CHANNEL: ${{ inputs.firefox_channel }}
+          FIREFOX_CHANNEL: ${{ inputs.firefox_channel || 'listed' }}
           FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
           FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
         run: |

@@ -23,7 +23,7 @@ The version comes from `apps/extension/package.json`. Increase it before submitt
 
 ## Store updates from GitHub
 
-After the first listing in each store has been created by hand, the **Extension release** workflow (`.github/workflows/extension-release.yml`) builds the three ZIPs on Linux with the same `package` command, keeps them as a run artifact and submits them. Run it from the Actions tab. Leave **submit** off to build and check the store sign-ins only. Increase the version in `apps/extension/package.json` first: both stores reject a version they already have.
+After the first listing in each store has been created by hand, the **Extension release** workflow (`.github/workflows/extension-release.yml`) builds the three ZIPs on Linux with the same `package` command, keeps them as a run artifact and submits them. It runs by itself when a push to `master` raises the version in `apps/extension/package.json`; a push that leaves the version alone releases nothing. To release, increase that version: both stores reject a version they already have. It can also be run from the Actions tab, where leaving **submit** off builds and checks the store sign-ins only.
 
 Set these on the `extension-stores` environment in the repository settings. A store whose credentials are missing is skipped.
 
