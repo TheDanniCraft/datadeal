@@ -21,6 +21,7 @@ import {
   isScanWindow,
   restoreBorrowedJar,
 } from "../lib/browser-scan";
+import { hasWorkConsent } from "../lib/work-consent";
 import { resumeWork, startWork, stopWork, workStatus } from "../lib/work-mode";
 
 declare const DATADEAL_REPORT_ORIGIN: string;
@@ -104,9 +105,11 @@ export default defineBackground(() => {
     // Work mode: whether this browser can run scans, and whether it does.
     if (data?.type === "datadeal-work-status" && (fromSite || fromPopup)) {
       void (async () => {
-        const permissions = await browser.permissions.contains(
-          browserScanPermissions,
-        );
+        // Ready only once the person also agreed to what work mode does,
+        // in the extension: the work page then sends them to set it up.
+        const permissions =
+          (await browser.permissions.contains(browserScanPermissions)) &&
+          (await hasWorkConsent());
         // The work page asking means this person wants work mode.
         if (fromSite && !permissions)
           await browser.storage.local.set({ [workSetupKey]: Date.now() });

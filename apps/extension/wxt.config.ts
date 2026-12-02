@@ -105,7 +105,10 @@ export default defineConfig({
             gecko: {
               id: "extension@datadeal.app",
               strict_min_version: "140.0",
-              data_collection_permissions: { required: ["browsingActivity"] },
+              // websiteContent: work mode sends the page HTML of the sites it measures.
+              data_collection_permissions: {
+                required: ["browsingActivity", "websiteContent"],
+              },
             },
           },
         }

@@ -104,7 +104,7 @@ function App() {
         return setStage({
           kind: "failed",
           message: blocked
-            ? `${domain} showed this browser a bot check as well, so there is nothing to measure. Try again later or from another browser.`
+            ? `${domain} showed a bot check instead of its pages, so there is nothing to measure. Try again later.`
             : `${domain} did not load in the private window. Try again in a moment.`,
         });
       }

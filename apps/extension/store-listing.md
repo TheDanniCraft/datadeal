@@ -31,7 +31,7 @@ The toolbar icon can show a site's published rating at a glance. If a site has n
 Optional, and only when you switch it on:
 
 - **Score beside sign-in forms:** turn on one switch and the extension places a site's score next to its sign-in, registration and checkout forms on every site, except the ones you skip. Forms are detected on your device. Each site with a sign-in form is looked up by its domain; nothing you type is read or sent.
-- **Work mode:** help DataDeal scan sites that block its servers. Your browser visits queued sites in a separate private window, then sends only the measurement (cookie names and the companies contacted, never cookie values or page content) to DataDeal. When you set it up, you press Allow in the extension to give it the extra permissions it needs, and you can turn it off any time from the popup.
+- **Work mode:** help DataDeal measure websites from a real browser, as visitors see them. While it is on, the extension opens sites from DataDeal's queue (not ones you picked) in a separate private window, about one a minute, clicks their cookie banner to measure each choice, and closes them again. It sends DataDeal the measurement: the companies each site contacted, cookie and storage names (never their values) and the page HTML of the homepage and privacy pages. It never touches your own tabs, logins or history, and it is not a proxy or bandwidth-sharing service. Before it starts, the extension shows what it does and asks you to agree; you earn DataDeal points (no cash value) and can turn it off any time from the popup.
 
 What the extension sends: the registrable domain of the site you look up (for example example.com, never the page path, query or form entries) to datadeal.app. It shows no ads and sells no data.
 
@@ -54,7 +54,7 @@ What the extension sends: the registrable domain of the site you look up (for ex
 Declare:
 
 - **Web history:** the domain of the site the user looks up.
-- **Website content:** work-mode measurements (cookie names and contacted domains of queued sites), only while work mode is on.
+- **Website content:** work-mode measurements of queued public sites (contacted domains, cookie and storage names, page HTML of the homepage and privacy pages), only while work mode is on and after the person agreed in the extension.
 
 Certify that data is not sold to third parties, not used or transferred for purposes unrelated to the single purpose, and not used to determine creditworthiness or for lending.
 

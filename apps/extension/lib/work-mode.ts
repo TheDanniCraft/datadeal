@@ -1,5 +1,6 @@
 import { browser } from "wxt/browser";
 import { closeScanWindow, runBrowserScan, scanFailures } from "./browser-scan";
+import { hasWorkConsent } from "./work-consent";
 
 declare const DATADEAL_REPORT_ORIGIN: string;
 
@@ -67,6 +68,8 @@ function api(path: string, secret: string, init: RequestInit = {}) {
 /** Turns work mode on with a device token minted by the signed-in page. */
 export async function startWork(secret: string) {
   if (!/^dw_[a-f0-9-]{36}\.[A-Za-z0-9_-]{43}$/i.test(secret)) return;
+  // Never without the consent given in the extension's own settings.
+  if (!(await hasWorkConsent())) return;
   await browser.storage.local.set({ [tokenKey]: secret });
   await browser.alarms.create(alarm, { periodInMinutes: 1 });
   void workLoop();
@@ -95,6 +98,12 @@ export async function workLoop() {
     for (;;) {
       const secret = await token();
       if (!secret) break;
+      // Set up before consent was asked for (or the disclosure changed):
+      // stop until the person agrees in the settings.
+      if (!(await hasWorkConsent())) {
+        await stopWork();
+        break;
+      }
       await setStatus({ on: true, state: "asking" });
       const next = await api("/api/v1/volunteer/jobs/next", secret, {
         method: "POST",
