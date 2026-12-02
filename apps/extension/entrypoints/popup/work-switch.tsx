@@ -4,8 +4,17 @@ import { browser } from "wxt/browser";
 
 type WorkStatus = {
   on: boolean;
-  state: "off" | "asking" | "scanning" | "sending" | "waiting" | "offline";
+  state:
+    | "off"
+    | "checking"
+    | "asking"
+    | "scanning"
+    | "sending"
+    | "waiting"
+    | "offline"
+    | "blocked";
   domain?: string;
+  blocker?: "extension" | "browser" | "filter";
 };
 
 /** Background work mode at a glance, with an off switch. */
@@ -31,7 +40,15 @@ export function WorkSwitch({ onOff }: { onOff: () => void }) {
         ? "Sending a result"
         : work.state === "offline"
           ? "DataDeal is unreachable"
-          : "Waiting for the next site";
+          : work.state === "blocked"
+            ? work.blocker === "browser"
+              ? "Paused: tracking protection hides trackers"
+              : work.blocker === "extension"
+                ? "Paused: an ad blocker hides trackers"
+                : "Paused: a filter blocks trackers"
+            : work.state === "checking"
+              ? "Checking the scan window"
+              : "Waiting for the next site";
   return (
     <div className="flex items-center gap-3">
       <Switch

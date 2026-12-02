@@ -1,8 +1,9 @@
 import { browser, type Browser } from "wxt/browser";
 import { getDomain, parse } from "tldts";
-import type {
-  BrowserScanUpload,
-  BrowserScanVisit,
+import {
+  scanWindowCheckScripts as checkScripts,
+  type BrowserScanUpload,
+  type BrowserScanVisit,
 } from "@datadeal/contracts/browser-scan";
 import type { ConsentCoverage } from "@datadeal/contracts";
 import {
@@ -19,6 +20,9 @@ import {
 import { requestFieldCollector } from "@datadeal/collector/request-fields";
 import { isBlockPage } from "@datadeal/scanner/access-interstitial";
 import { startFingerprintProbe } from "./fingerprinting";
+import { blockedInBrowser, type Interference } from "./interference";
+
+export type { Interference } from "./interference";
 import {
   consentControlInFrame,
   consentPatterns,
@@ -433,6 +437,65 @@ async function findControl(tabId: number, choice: ConsentChoice) {
   return "control_unavailable" as const;
 }
 
+declare const DATADEAL_REPORT_ORIGIN: string;
+
+/**
+ * Before measuring anything: opens DataDeal's check page where the visits
+ * run and confirms that typical consent-manager and tracker scripts load
+ * there. An ad blocker, the browser's tracking protection or a DNS filter
+ * would hide exactly what DataDeal measures, so work waits until it is gone.
+ * Returns what interferes, or nothing when the scan window is clean.
+ */
+export async function checkScanWindow(): Promise<Interference | undefined> {
+  const { windowId, storeId: containerStore } = await prepareScan();
+  const results = new Map<string, Interference | "loaded">();
+  const script = (url: string) => checkScripts.find((known) => url === known);
+  const filter = {
+    windowId,
+    urls: checkScripts.map((url) => url.split("?")[0] + "*"),
+  };
+  const onDone = (details: { url: string }) => {
+    const known = script(details.url);
+    if (known) results.set(known, "loaded");
+  };
+  const onError = (details: { url: string; error: string }) => {
+    const known = script(details.url);
+    if (known) results.set(known, blockedInBrowser(details.error) ?? "filter");
+  };
+  browser.webRequest.onCompleted.addListener(onDone, filter);
+  browser.webRequest.onErrorOccurred.addListener(onError, filter);
+  let tabId = -1;
+  let borrowed: BorrowedJar | undefined;
+  try {
+    const storeId = containerStore ?? (await windowStore(windowId));
+    if (!containerStore && storeId) borrowed = await borrowJar(storeId);
+    tabId = await openTabAt(
+      windowId,
+      containerStore,
+      DATADEAL_REPORT_ORIGIN + "/api/v1/volunteer/check",
+    );
+    const deadline = Date.now() + 15_000;
+    while (results.size < checkScripts.length && Date.now() < deadline)
+      await delay(200);
+    const found = [...results.values()];
+    // Blocked by something in the browser is the clearest answer; a script
+    // that failed or never answered points to a network filter.
+    return (
+      found.find((result) => result === "extension") ??
+      found.find((result) => result === "browser") ??
+      (found.includes("filter") || results.size < checkScripts.length
+        ? "filter"
+        : undefined)
+    );
+  } finally {
+    browser.webRequest.onCompleted.removeListener(onDone);
+    browser.webRequest.onErrorOccurred.removeListener(onError);
+    if (tabId >= 0) await browser.tabs.remove(tabId).catch(() => {});
+    if (containerStore) await discardContainer(containerStore);
+    if (borrowed) await returnJar(borrowed).catch(() => {});
+  }
+}
+
 type Pending = {
   url: string;
   method: string;
@@ -452,6 +515,8 @@ async function visit(
   pages: { url: string; html: string }[];
   /** The site showed this browser a bot check too. */
   blocked?: boolean;
+  /** Something in the browser blocked requests; the visit is not used. */
+  interfered?: Interference;
 }> {
   const { windowId, storeId: containerStore } = await prepareScan();
   let tabId = -1;
@@ -476,6 +541,7 @@ async function visit(
   const responseDomains = new Set<string>();
   const afterChoiceDomains = new Set<string>();
   let domainLimitReached = false;
+  let interfered: Interference | undefined;
   // The scan window holds only this visit's tab (and a blank placeholder).
   const filter = { windowId, urls: ["<all_urls>"] };
 
@@ -568,9 +634,13 @@ async function visit(
     const target = getDomain(details.url, { allowPrivateDomains: true });
     if (target && externalDomains.has(target)) responseDomains.add(target);
   };
+  const onError = (details: Browser.webRequest.OnErrorOccurredDetails) => {
+    interfered ??= blockedInBrowser(details.error);
+  };
   browser.webRequest.onBeforeRequest.addListener(onBefore, filter, [
     "requestBody",
   ]);
+  browser.webRequest.onErrorOccurred.addListener(onError, filter);
   browser.webRequest.onBeforeSendHeaders.addListener(onHeaders, filter, [
     "requestHeaders",
   ]);
@@ -645,6 +715,10 @@ async function visit(
     const end = await snapshot(tabId, storeId, homepage);
     const endSnapshotAt = new Date().toISOString();
     await fingerprint.end(tabId);
+    if (interfered) {
+      noteFailure(`${scenario} visit had requests blocked in the browser`);
+      return { outcome: "inconclusive", pages: [], interfered };
+    }
 
     if (capturePages) {
       // The rendered homepage and up to three privacy pages, for the
@@ -750,6 +824,7 @@ async function visit(
     browser.webRequest.onBeforeRequest.removeListener(onBefore);
     browser.webRequest.onBeforeSendHeaders.removeListener(onHeaders);
     browser.webRequest.onResponseStarted.removeListener(onResponse);
+    browser.webRequest.onErrorOccurred.removeListener(onError);
     await fingerprint.stop();
     // Only the visit's own tab closes; its container is wiped and removed,
     // a borrowed private jar is given back.
@@ -765,7 +840,9 @@ export async function runBrowserScan(
   onProgress: (progress: ScanProgress) => void,
   /** Work mode keeps the scan window open for the next job. */
   { keepWindow = false }: { keepWindow?: boolean } = {},
-): Promise<BrowserScanUpload & { blocked: boolean }> {
+): Promise<
+  BrowserScanUpload & { blocked: boolean; interfered?: Interference }
+> {
   const homepage = new URL("https://" + domain + "/");
   const coverage: ConsentCoverage = {
     default: "untested",
@@ -776,6 +853,7 @@ export async function runBrowserScan(
   let pages: { url: string; html: string }[] = [];
   let finalHome = homepage;
   let blocked = false;
+  let interfered: Interference | undefined;
   const scenarios = ["default", "rejected", "accepted"] as const;
   for (const [index, scenario] of scenarios.entries()) {
     onProgress({ step: "visit", scenario, index, total: scenarios.length });
@@ -792,6 +870,14 @@ export async function runBrowserScan(
     });
     coverage[scenario] = result.outcome;
     blocked ||= "blocked" in result && Boolean(result.blocked);
+    if ("interfered" in result && result.interfered) {
+      // One blocked visit means a blocker is there for all of them: nothing
+      // from this site is used.
+      interfered = result.interfered;
+      visits.length = 0;
+      pages = [];
+      break;
+    }
     if ("visit" in result && result.visit) {
       visits.push(result.visit);
       // Follow the site's own redirect (e.g. to www.) for later visits.
@@ -805,6 +891,8 @@ export async function runBrowserScan(
   const agent = navigator.userAgent;
   return {
     blocked,
+    ...(interfered && { interfered }),
+    blockedRequests: 0,
     domain,
     homepageUrl: finalHome.href,
     collector: {

@@ -7,6 +7,22 @@ import {
   type ConsentCoverage,
 } from "./index";
 
+/**
+ * Typical consent-manager and tracker scripts. Before measuring, work mode
+ * opens DataDeal's check page in its scan window, which preloads these
+ * without running them, and confirms each one loads. An ad blocker, tracking
+ * protection or a DNS filter stops some, and would hide the same scripts on
+ * the sites being measured.
+ */
+export const scanWindowCheckScripts = [
+  "https://cdn.cookielaw.org/scripttemplates/otSDKStub.js",
+  "https://consent.cookiebot.com/uc.js",
+  "https://app.usercentrics.eu/browser-ui/latest/loader.js",
+  "https://www.googletagmanager.com/gtm.js?id=GTM-DATADEAL",
+  "https://www.google-analytics.com/analytics.js",
+  "https://securepubads.g.doubleclick.net/tag/js/gpt.js",
+] as const;
+
 /** One measured visit, in the same shape the Playwright worker records. */
 export const browserScanVisit = z.object({
   scenario: z.enum(["default", "rejected", "accepted"]),
@@ -40,6 +56,13 @@ export const browserScanUpload = z.object({
   coverage: consentCoverage,
   visits: z.array(browserScanVisit).min(1).max(3),
   pages: z.array(capturedPage).min(1).max(4),
+  /**
+   * Requests an ad blocker or the browser's tracking protection stopped. The
+   * extension never sends a visit that had any, since the page it saw was
+   * missing trackers or its consent manager, and anything else is refused.
+   * Missing on uploads from extensions before 0.1.3.
+   */
+  blockedRequests: z.literal(0).optional(),
 });
 export type BrowserScanUpload = z.infer<typeof browserScanUpload>;
 

@@ -1,5 +1,11 @@
 import { browser } from "wxt/browser";
-import { closeScanWindow, runBrowserScan, scanFailures } from "./browser-scan";
+import {
+  checkScanWindow,
+  closeScanWindow,
+  runBrowserScan,
+  scanFailures,
+  type Interference,
+} from "./browser-scan";
 import { hasWorkConsent } from "./work-consent";
 
 declare const DATADEAL_REPORT_ORIGIN: string;
@@ -12,8 +18,18 @@ declare const DATADEAL_REPORT_ORIGIN: string;
  */
 export type WorkStatus = {
   on: boolean;
-  state: "off" | "asking" | "scanning" | "sending" | "waiting" | "offline";
+  state:
+    | "off"
+    | "checking"
+    | "asking"
+    | "scanning"
+    | "sending"
+    | "waiting"
+    | "offline"
+    | "blocked";
   domain?: string;
+  /** While blocked: what stops the scan window from seeing sites as they are. */
+  blocker?: Interference;
   /** The last finished job and how it went. */
   last?: { domain: string; outcome: string };
   at: number;
@@ -23,6 +39,9 @@ const tokenKey = "datadeal-work-token";
 const statusKey = "datadeal-work-status";
 const alarm = "datadeal-work";
 const idleMs = 60_000;
+/** A clean check is trusted this long; a blocked visit asks again at once. */
+const checkMs = 30 * 60_000;
+let checkedAt = 0;
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -104,6 +123,20 @@ export async function workLoop() {
         await stopWork();
         break;
       }
+      if (Date.now() - checkedAt > checkMs) {
+        await setStatus({ on: true, state: "checking" });
+        const blocker = await checkScanWindow().catch(() => "filter" as const);
+        if (!(await token())) break;
+        if (blocker) {
+          // No jobs while something hides what DataDeal measures. Work goes
+          // on by itself once the check passes.
+          await closeScanWindow();
+          await setStatus({ on: true, state: "blocked", blocker });
+          await sleep(idleMs);
+          continue;
+        }
+        checkedAt = Date.now();
+      }
       await setStatus({ on: true, state: "asking" });
       const next = await api("/api/v1/volunteer/jobs/next", secret, {
         method: "POST",
@@ -131,14 +164,19 @@ export async function workLoop() {
       await setStatus({ on: true, state: "scanning", domain: job.domain });
       scanFailures.length = 0;
       let body: object = { skipped: true };
+      let interfered: Interference | undefined;
       try {
-        const { blocked: _blocked, ...result } = await runBrowserScan(
-          job.domain,
-          () => {},
-          { keepWindow: true },
-        );
-        if (result.visits.length) body = { upload: result };
+        const {
+          blocked: _blocked,
+          interfered: found,
+          ...result
+        } = await runBrowserScan(job.domain, () => {}, { keepWindow: true });
+        interfered = found;
+        if (result.visits.length && !found) body = { upload: result };
       } catch {}
+      // A blocker turned up mid-visit: the job goes back to the queue, and
+      // the next round checks the scan window again before taking another.
+      if (interfered) checkedAt = 0;
       await setStatus({ on: true, state: "sending", domain: job.domain });
       const sent = await api(
         `/api/v1/volunteer/jobs/${job.id}/result`,

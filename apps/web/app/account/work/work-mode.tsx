@@ -29,8 +29,17 @@ type Summary = {
 };
 type WorkStatus = {
   on: boolean;
-  state: "off" | "asking" | "scanning" | "sending" | "waiting" | "offline";
+  state:
+    | "off"
+    | "checking"
+    | "asking"
+    | "scanning"
+    | "sending"
+    | "waiting"
+    | "offline"
+    | "blocked";
   domain?: string;
+  blocker?: "extension" | "browser" | "filter";
 };
 type Readiness = {
   permissions: boolean;
@@ -66,7 +75,23 @@ const outcomeNote: Record<string, string> = {
   unconfirmed: "Could not be measured or checked",
   expired: "The scan stopped before it finished",
 };
-const stateText: Record<WorkStatus["state"], (domain?: string) => string> = {
+/**
+ * Why work mode paused: something in the browser or network hides the
+ * trackers and consent managers it measures, so its results would be wrong.
+ */
+const blockerText: Record<NonNullable<WorkStatus["blocker"]>, string> = {
+  extension:
+    "Paused: an ad or tracker blocker is blocking scripts in the scan window, so results would be wrong. In Chrome or Edge, open Manage extensions, choose the blocker and turn off “Allow in Incognito”. In Firefox, pause the blocker while work mode runs. Work mode continues by itself once the check passes.",
+  browser:
+    "Paused: the browser's tracking protection is blocking trackers in the scan window, so results would be wrong. In Firefox, turn on container tabs (Settings → General → Tabs) so work mode can use a container instead of a private window, and keep Enhanced Tracking Protection on Standard. Work mode continues by itself once the check passes.",
+  filter:
+    "Paused: tracker and consent-manager scripts can't be reached from the scan window. A network filter such as Pi-hole, a DNS blocker or a VPN's ad blocking may be blocking them, which would make results wrong. Work mode continues by itself once the check passes.",
+};
+
+const stateText: Record<
+  WorkStatus["state"],
+  (domain?: string, blocker?: WorkStatus["blocker"]) => string
+> = {
   off: () =>
     "Runs in the background, even with this page closed, until you stop it. Scans use their own scan window.",
   asking: () => "Asking the queue for the next site…",
@@ -76,6 +101,8 @@ const stateText: Record<WorkStatus["state"], (domain?: string) => string> = {
     "Nothing needs a browser right now. Checking again in a minute.",
   offline: () =>
     "DataDeal is not reachable right now. Trying again in a minute.",
+  checking: () => "Checking that the scan window sees websites as they are…",
+  blocked: (_domain, blocker) => blockerText[blocker ?? "filter"],
 };
 
 /** Talks to the extension through its bridge on this page. */
@@ -186,7 +213,8 @@ export function WorkMode({
   const work = phase.kind === "ready" ? phase.work : undefined;
   const active =
     work?.on &&
-    (work.state === "asking" ||
+    (work.state === "checking" ||
+      work.state === "asking" ||
       work.state === "scanning" ||
       work.state === "sending");
   return (
@@ -213,6 +241,7 @@ export function WorkMode({
                   ? "Your browser needs one setup step first (see below)."
                   : stateText[phase.work.on ? phase.work.state : "off"](
                       phase.work.domain,
+                      phase.work.blocker,
                     )
           }
         >

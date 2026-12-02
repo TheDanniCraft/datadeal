@@ -1,6 +1,7 @@
 import { describe, expect, it, test } from "vitest";
 import { outsideDomainsCapped } from "./index";
 import {
+  browserScanUpload,
   browserScansAgree,
   domainListsAgree,
   type BrowserScanFacts,
@@ -105,5 +106,33 @@ describe("outsideDomainsCapped", () => {
     expect(outsideDomainsCapped({ externalDomains: twenty.slice(1) })).toBe(
       false,
     );
+  });
+});
+
+describe("browserScanUpload", () => {
+  const upload = {
+    domain: "example.com",
+    homepageUrl: "https://example.com/",
+    collector: { browser: "chrome", version: "131", extension: "0.1.3" },
+    coverage: {
+      default: "untested",
+      rejected: "untested",
+      accepted: "untested",
+    },
+    visits: [],
+    pages: [],
+  };
+  const shape = (extra: object) =>
+    browserScanUpload.shape.blockedRequests.safeParse(
+      (extra as { blockedRequests?: unknown }).blockedRequests,
+    ).success;
+
+  it("accepts uploads without blocked requests, and older ones without the field", () => {
+    expect(shape({ ...upload, blockedRequests: 0 })).toBe(true);
+    expect(shape(upload)).toBe(true);
+  });
+
+  it("refuses an upload whose visits had requests blocked in the browser", () => {
+    expect(shape({ ...upload, blockedRequests: 3 })).toBe(false);
   });
 });

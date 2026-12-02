@@ -12,9 +12,11 @@ import { browser } from "wxt/browser";
 import { siteDomain } from "@datadeal/contracts";
 import {
   browserScanPermissions,
+  checkScanWindow,
   containersAvailable,
   runBrowserScan,
   scanFailures,
+  type Interference,
   type ScanProgress,
 } from "../../lib/browser-scan";
 import "./style.css";
@@ -44,6 +46,16 @@ type Stage =
   | { kind: "scanning"; progress: ScanProgress }
   | { kind: "sent" }
   | { kind: "failed"; message: string };
+
+/** Why the scan window can't see sites as they are, and what to do. */
+const interferenceMessage: Record<Interference, string> = {
+  extension:
+    "An ad or tracker blocker is blocking scripts in the private scan window, so the measurement would be wrong. In Chrome or Edge, open Manage extensions, choose the blocker and turn off “Allow in Incognito”. In Firefox, pause the blocker, then try again.",
+  browser:
+    "Your browser's tracking protection is blocking trackers in the scan window, so the measurement would be wrong. In Firefox, turn on container tabs (Settings → General → Tabs) and keep Enhanced Tracking Protection on Standard, then try again.",
+  filter:
+    "Tracker and consent-manager scripts can't be reached from the scan window. A network filter such as Pi-hole, a DNS blocker or a VPN's ad blocking may be blocking them, which would make the measurement wrong.",
+};
 
 const scenarioLabel = {
   default: "Visit before any cookie choice",
@@ -90,12 +102,26 @@ function App() {
   const start = async () => {
     if (!domain) return;
     try {
-      const upload = await runBrowserScan(
-        domain,
-        (progress) => setStage({ kind: "scanning", progress }),
-        { keepWindow: work },
-      );
-      const { blocked, ...result } = upload;
+      const blocker = await checkScanWindow().catch(() => "filter" as const);
+      const upload = blocker
+        ? undefined
+        : await runBrowserScan(
+            domain,
+            (progress) => setStage({ kind: "scanning", progress }),
+            { keepWindow: work },
+          );
+      const interfered = blocker ?? upload?.interfered;
+      if (interfered || !upload) {
+        if (work) {
+          await reportProblem("unavailable");
+          return window.close();
+        }
+        return setStage({
+          kind: "failed",
+          message: interferenceMessage[interfered ?? "filter"],
+        });
+      }
+      const { blocked, interfered: _interfered, ...result } = upload;
       if (!result.visits.length) {
         if (work) {
           await reportProblem(blocked ? "blocked" : "unavailable");
