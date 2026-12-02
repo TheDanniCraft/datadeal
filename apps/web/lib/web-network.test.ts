@@ -4,6 +4,7 @@ import {
   layoutNetwork,
   type NetworkConnection,
   type NetworkSite,
+  serviceIcon,
 } from "./web-network";
 
 const link = (
@@ -121,4 +122,45 @@ it("never draws the same pair twice", () => {
   ]);
   const pairs = links.map((item) => item.source + ">" + item.target);
   expect(new Set(pairs).size).toBe(pairs.length);
+});
+
+describe("serviceIcon", () => {
+  const reach = (entries: [string, number][]) => new Map(entries);
+  it("prefers a scanned site the company owns", () => {
+    expect(
+      serviceIcon(
+        "company:google",
+        "Google",
+        reach([["2mdn.net", 3]]),
+        new Map([["google.com", "company:google"]]),
+      ),
+    ).toBe("google.com");
+  });
+  it("then a domain named after the company, at its registrable root", () => {
+    expect(
+      serviceIcon(
+        "company:datadog",
+        "Datadog",
+        reach([
+          ["browser-intake-datadoghq.eu", 1],
+          ["www.datadoghq.com", 1],
+          ["cdn.example-cdn.net", 9],
+        ]),
+        new Map(),
+      ),
+    ).toBe("datadoghq.com");
+  });
+  it("then the domain most sites load", () => {
+    expect(
+      serviceIcon(
+        "company:didomi",
+        "Didomi",
+        reach([
+          ["api.privacy-center.org", 1],
+          ["sdk.privacy-center.org", 4],
+        ]),
+        new Map(),
+      ),
+    ).toBe("privacy-center.org");
+  });
 });

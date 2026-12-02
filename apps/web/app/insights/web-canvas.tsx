@@ -76,7 +76,13 @@ function CanvasControl({
   );
 }
 
-function NodeIcon({ host, className }: { host: string; className: string }) {
+function NodeIcon({
+  node,
+  className,
+}: {
+  node: Pick<WebNode, "icon" | "label">;
+  className: string;
+}) {
   return (
     <Avatar
       aria-hidden="true"
@@ -87,10 +93,10 @@ function NodeIcon({ host, className }: { host: string; className: string }) {
       <Avatar.Image
         className="size-full bg-white object-contain p-[16%]"
         alt=""
-        src={favicon(host)}
+        src={favicon(node.icon)}
       />
       <Avatar.Fallback className="text-xs font-semibold uppercase">
-        {host[0]}
+        {node.label[0]}
       </Avatar.Fallback>
     </Avatar>
   );
@@ -511,10 +517,7 @@ export function WebCanvas({
                         className={`grid cursor-pointer rounded-full bg-surface shadow-sm ${node.kind === "site" ? "ring-3 ring-[var(--rating,var(--muted))]" : "ring-1 ring-border"} ${node.id === selected ? "outline-2 outline-offset-3 outline-accent" : ""}`}
                         style={{ width: size, height: size }}
                       >
-                        <NodeIcon
-                          host={node.domains[0] ?? node.label}
-                          className="size-full"
-                        />
+                        <NodeIcon node={node} className="size-full" />
                       </span>
                     </Tooltip.Trigger>
                     <Tooltip.Content showArrow>
@@ -547,7 +550,7 @@ export function WebCanvas({
             <Card className="pointer-events-auto min-h-0 shrink gap-3 overflow-y-auto p-4 shadow-lg">
               <div className="flex items-start gap-3">
                 <NodeIcon
-                  host={current.domains[0] ?? current.label}
+                  node={current}
                   className="size-10 shrink-0 rounded-xl"
                 />
                 <div className="min-w-0 flex-1">
@@ -598,10 +601,7 @@ export function WebCanvas({
                         className="h-7 min-w-0 gap-1.5 px-2 text-xs"
                         onPress={() => focus(node.id)}
                       >
-                        <NodeIcon
-                          host={node.domains[0] ?? node.label}
-                          className="size-4 rounded-sm"
-                        />
+                        <NodeIcon node={node} className="size-4 rounded-sm" />
                         {node.label}
                       </Button>
                     </li>

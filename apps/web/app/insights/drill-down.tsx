@@ -1,5 +1,6 @@
 "use client";
 
+import { getDomain } from "tldts";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import {
@@ -50,8 +51,9 @@ const shown = 15;
 const percent = (part: number, whole: number) =>
   whole ? Math.round((part / whole) * 100) : 0;
 
+// Icons live on the registrable domain: securepubads.g.doubleclick.net has none.
 const favicon = (host: string) =>
-  "/api/v1/domains/" + encodeURIComponent(host) + "/favicon";
+  "/api/v1/domains/" + encodeURIComponent(getDomain(host) ?? host) + "/favicon";
 
 function Icon({ host }: { host: string }) {
   return (

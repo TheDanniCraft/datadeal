@@ -8,6 +8,7 @@ import {
   type SimulationNodeDatum,
 } from "d3-force";
 import type { ConnectionPurpose } from "@datadeal/contracts";
+import { getDomain } from "tldts";
 
 export type NetworkConnection = {
   domain: string;
@@ -32,6 +33,8 @@ export type WebNode = {
   label: string;
   /** For services: the domains behind it (google.com, doubleclick.net…). */
   domains: string[];
+  /** The host whose favicon stands for it: Google's is google.com, not 2mdn.net. */
+  icon: string;
   /** What it is used for, most telling first (advertising before needed). */
   purposes: ConnectionPurpose[];
   /** Sites in the drawing that connect to it. */
@@ -93,6 +96,8 @@ export function buildNetwork(sites: NetworkSite[]) {
   type Service = {
     label: string;
     domains: Set<string>;
+    /** Sites loading each of its domains, to find the best known one. */
+    reach: Map<string, number>;
     purposes: Map<ConnectionPurpose, number>;
     sites: Set<string>;
   };
@@ -117,10 +122,15 @@ export function buildNetwork(sites: NetworkSite[]) {
         const service = services.get(target) ?? {
           label: connection.company ?? connection.domain,
           domains: new Set(),
+          reach: new Map(),
           purposes: new Map(),
           sites: new Set(),
         };
         service.domains.add(connection.domain);
+        service.reach.set(
+          connection.domain,
+          (service.reach.get(connection.domain) ?? 0) + 1,
+        );
         service.sites.add(site.domain);
         service.purposes.set(
           connection.purpose,
@@ -153,6 +163,7 @@ export function buildNetwork(sites: NetworkSite[]) {
       kind: "site",
       label: site.domain,
       domains: [site.domain],
+      icon: site.domain,
       purposes: [],
       loadedBy: loadedBy.get(site.domain) ?? 0,
       solo: [...targets.keys()].filter(
@@ -180,6 +191,7 @@ export function buildNetwork(sites: NetworkSite[]) {
       kind: "service",
       label: service.label,
       domains: [...service.domains].sort(),
+      icon: serviceIcon(key, service.label, service.reach, owners),
       purposes,
       loadedBy: service.sites.size,
       solo: 0,
@@ -197,6 +209,37 @@ export function buildNetwork(sites: NetworkSite[]) {
     )
       links.push({ source: site, target: owner, kind: "owner" });
   return { nodes, links };
+}
+
+/**
+ * The host to draw a company's favicon from. Its domains sorted A–Z start
+ * with ad and CDN hosts that have no icon (Google's first is 2mdn.net), so
+ * prefer a scanned site it owns (google.com), then one of its domains named
+ * after it (datadoghq.com for Datadog), then the domain most sites load.
+ * Subdomains give way to their registrable domain, where icons live.
+ */
+export function serviceIcon(
+  key: string,
+  label: string,
+  reach: ReadonlyMap<string, number>,
+  owners: ReadonlyMap<string, string>,
+) {
+  const owned = [...owners].find(([, owner]) => owner === key)?.[0];
+  if (owned) return owned;
+  const root = (host: string) => getDomain(host) ?? host;
+  const name = label.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const named = [...reach.keys()]
+    .map(root)
+    .filter(
+      (host) =>
+        name.length >= 3 && host.replace(/[^a-z0-9]/g, "").includes(name),
+    )
+    .sort((a, b) => a.length - b.length || a.localeCompare(b))[0];
+  if (named) return named;
+  const busiest = [...reach].sort(
+    ([a, x], [b, y]) => y - x || a.localeCompare(b),
+  )[0]?.[0];
+  return busiest ? root(busiest) : label;
 }
 
 /** A node's radius: sites a fixed size, services by how many use them. */
