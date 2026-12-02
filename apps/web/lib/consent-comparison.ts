@@ -1,4 +1,8 @@
-import type { ConsentTakeaway, ScanReport } from "@datadeal/contracts";
+import {
+  outsideDomainsCapped,
+  type ConsentTakeaway,
+  type ScanReport,
+} from "@datadeal/contracts";
 import { isReportOrigin } from "@datadeal/contracts/content-page";
 
 const names = new Intl.ListFormat("en", { type: "conjunction" });
@@ -33,6 +37,7 @@ function postChoiceVisit(
     source: row.id,
     url: row.url,
     hosts: data.afterChoice.externalDomains,
+    capped: outsideDomainsCapped(data),
     action:
       scenario === "rejected"
         ? "rejecting optional consent"
@@ -186,7 +191,7 @@ export function compareConsentDestinations(report?: ScanReport) {
   const rejected = postChoiceVisit(report, "rejected");
   if (!accepted || !rejected || accepted.url !== rejected.url) return;
 
-  const capped = accepted.hosts.length >= 20 || rejected.hosts.length >= 20;
+  const capped = accepted.capped || rejected.capped;
   const onlyAccepted = accepted.hosts.filter(
     (host) => !rejected.hosts.includes(host),
   );

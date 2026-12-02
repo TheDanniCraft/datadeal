@@ -120,7 +120,7 @@ describe("calibration", () => {
     expect(r).toMatchObject({
       score: 99,
       grade: "Excellent",
-      rulesRevision: "contextual-practices-11",
+      rulesRevision: "contextual-practices-12",
     });
   });
 
@@ -666,5 +666,87 @@ describe("coverage", () => {
     expect(scanCoverage(report, empty, 0, false, "accepted").pages).toBe(
       "We tested the homepage only.",
     );
+  });
+});
+
+describe("collection limits", () => {
+  const consent = storage("c15t", flag, ["before_choice", "after_accept"]);
+  const clean = () => inventory([[consent, classify(consent, "consent")]]);
+  const visit = (observation: object) => ({
+    ...covered,
+    id: "scan-1",
+    evidence: [
+      {
+        id: "browser-consent-accepted",
+        scanId: "scan-1",
+        consentScenario: "accepted",
+        observation: {
+          type: "browser_consent_counts",
+          requests: 30,
+          cookies: 1,
+          externalDomains: Array.from({ length: 20 }, (_, i) => `d${i}.com`),
+          ...observation,
+        },
+      },
+    ],
+  });
+
+  test("an inventory past its limit gets the worst score, not a midpoint", () => {
+    const r = rate({ ...clean(), truncated: true });
+    expect(r.score).toBe(0);
+    expect(r.verdict).toMatch(/assume the worst/);
+    expect(r.inventoryAssessment?.coverage).toMatch(/^.*Rated 0 because/);
+  });
+
+  test("a visit past the outside-domain limit gets the worst score", () => {
+    expect(
+      rate(clean(), "accepted", visit({ domainLimitReached: true })).score,
+    ).toBe(0);
+  });
+
+  test("requests or storage past the inspection limit get the worst score", () => {
+    expect(
+      rate(
+        clean(),
+        "accepted",
+        visit({
+          domainLimitReached: false,
+          requestInspection: {
+            examined: 4096,
+            matched: 10,
+            limitReached: true,
+            overflow: true,
+          },
+        }),
+      ).score,
+    ).toBe(0);
+    const snapshot = {
+      cookies: { total: 1500, inspected: 1000, recognized: [] },
+    };
+    expect(
+      rate(
+        clean(),
+        "accepted",
+        visit({
+          domainLimitReached: false,
+          storageSummary: { end: snapshot },
+        }),
+      ).score,
+    ).toBe(0);
+  });
+
+  test("older visits, whose low limits ordinary sites reached, are not zeroed", () => {
+    const legacy = visit({
+      storageSummary: {
+        end: { cookies: { total: 90, inspected: 64, recognized: [] } },
+      },
+    });
+    expect(rate(clean(), "accepted", legacy).score).toBeGreaterThan(50);
+  });
+
+  test("a visit within every limit scores normally", () => {
+    expect(
+      rate(clean(), "accepted", visit({ domainLimitReached: false })).score,
+    ).toBeGreaterThan(50);
   });
 });

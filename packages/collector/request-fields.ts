@@ -344,7 +344,12 @@ export function requestFieldCollector(
   const observed = new WeakMap<Request, Network>();
   const pendingEvent = new WeakMap<Request, string>();
   const answeredEvents = new Map<Network, Set<string>>();
-  const inspection = { examined: 0, matched: 0, limitReached: false };
+  const inspection = {
+    examined: 0,
+    matched: 0,
+    limitReached: false,
+    overflow: false,
+  };
   const markLimited = () => {
     inspection.limitReached = true;
   };
@@ -353,6 +358,7 @@ export function requestFieldCollector(
       if (!/^https?:\/\//i.test(request.url())) return;
       if (examinedByPhase[phase] >= inspectedRequestsPerPhase) {
         markLimited();
+        inspection.overflow = true;
         return;
       }
       examinedByPhase[phase]++;

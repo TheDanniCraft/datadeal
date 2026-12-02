@@ -11,6 +11,7 @@ import {
   summarizeBrowserCookies,
 } from "@datadeal/scanner/browser-storage";
 import {
+  outsideDomainLimit,
   storageInspectionLimit,
   webStorageSummary,
   type BrowserStorageSnapshot,
@@ -474,6 +475,7 @@ async function visit(
   const externalDomains = new Set<string>();
   const responseDomains = new Set<string>();
   const afterChoiceDomains = new Set<string>();
+  let domainLimitReached = false;
   // The scan window holds only this visit's tab (and a blank placeholder).
   const filter = { windowId, urls: ["<all_urls>"] };
 
@@ -512,9 +514,15 @@ async function visit(
       target.domain &&
       target.domain !== homeDomain
     ) {
-      if (externalDomains.size < 20) externalDomains.add(target.domain);
-      if (choiceStart !== undefined && afterChoiceDomains.size < 20)
-        afterChoiceDomains.add(target.domain);
+      if (externalDomains.size < outsideDomainLimit)
+        externalDomains.add(target.domain);
+      else if (!externalDomains.has(target.domain)) domainLimitReached = true;
+      if (choiceStart !== undefined) {
+        if (afterChoiceDomains.size < outsideDomainLimit)
+          afterChoiceDomains.add(target.domain);
+        else if (!afterChoiceDomains.has(target.domain))
+          domainLimitReached = true;
+      }
     }
   };
   const onHeaders = (
@@ -722,6 +730,7 @@ async function visit(
           storageSummary: { ...(beforeChoice && { beforeChoice }), end },
           externalDomains: [...externalDomains].sort(),
           responseDomains: [...responseDomains].sort(),
+          domainLimitReached,
           requestInspection: network.inspection(),
           fingerprinting: fingerprint.result(),
           ...(choiceStart !== undefined && {

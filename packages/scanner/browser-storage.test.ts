@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
-import { browserStorageSnapshot, evidence } from "@datadeal/contracts";
+import {
+  browserStorageSnapshot,
+  evidence,
+  storageInspectionLimit,
+} from "@datadeal/contracts";
 import { buildPracticeEvidenceBundle } from "@datadeal/contracts/practice-evidence";
 import { summarizeBrowserCookies } from "./browser-storage";
 
@@ -27,7 +31,7 @@ it("retains only bounded recognized cookie families, coarse flags and site scope
   const records = [
     ga,
     sibling,
-    ...Array(64).fill(base),
+    ...Array(storageInspectionLimit).fill(base),
     { ...base, name: "_fbp" },
   ];
   const cookies = summarizeBrowserCookies(
@@ -35,8 +39,8 @@ it("retains only bounded recognized cookie families, coarse flags and site scope
     new URL("https://tenant.github.io"),
   );
   expect(cookies).toMatchObject({
-    total: 67,
-    inspected: 64,
+    total: storageInspectionLimit + 3,
+    inspected: storageInspectionLimit,
     recognized: [
       {
         name: "_ga",
@@ -58,7 +62,7 @@ it("retains only bounded recognized cookie families, coarse flags and site scope
       site: "tenant.github.io",
       scope: "same_site",
       persistent: false,
-      count: 62,
+      count: storageInspectionLimit - 2,
     },
   ]);
   expect(

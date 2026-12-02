@@ -4,6 +4,7 @@ import {
   fingerprintVendorLabel,
   fingerprintingObserved,
   isEuropean,
+  storageInspectionCapped,
 } from "@datadeal/contracts";
 import { selfHostedPlausible } from "@datadeal/contracts/hosting-disclosure";
 import type { PublishedScoring, ScanReport } from "@datadeal/contracts";
@@ -16,7 +17,7 @@ import type {
 } from "@datadeal/contracts/storage-inventory";
 import { gradeForScore, methodologyVersion } from "./grades";
 
-export const inventoryRulesRevision = "contextual-practices-11";
+export const inventoryRulesRevision = "contextual-practices-12";
 type Scenario = "default" | "rejected" | "accepted";
 
 /** Costs from docs/scoring-v2.md. The analyst classifies; these numbers decide. */
@@ -178,6 +179,41 @@ type CoverageInput = Pick<
 >;
 
 /**
+ * Why a scan saw more than DataDeal records, or undefined. Limits sit far
+ * above what real sites load, so a scan past one is not judged on the part
+ * that fit: it gets the worst score. Visits from older collectors, whose
+ * limits were low enough for ordinary sites to reach, carry no flag and are
+ * never counted here.
+ */
+export function scanOverflow(
+  report: Partial<Pick<ScanReport, "evidence" | "id">>,
+  inventory?: Pick<StorageInventory, "truncated">,
+): string | undefined {
+  if (inventory?.truncated)
+    return "it stores or sends data to more places than we can list";
+  for (const e of report.evidence ?? []) {
+    if (e.scanId !== report.id) continue;
+    const visit = e.observation;
+    if (
+      visit?.type !== "browser_consent_counts" &&
+      visit?.type !== "browser_content_page"
+    )
+      continue;
+    if (visit.domainLimitReached === undefined) continue;
+    if (visit.domainLimitReached)
+      return "it contacted more outside domains than we can list";
+    if (visit.requestInspection?.overflow)
+      return "it sent more requests than we can inspect";
+    if (
+      storageInspectionCapped(visit.storageSummary?.end) ||
+      storageInspectionCapped(visit.storageSummary?.beforeChoice)
+    )
+      return "it set more cookies or storage entries than we can inspect";
+  }
+  return undefined;
+}
+
+/**
  * Share of the distance from the midpoint (50) that the evidence supports.
  * A scan that saw less cannot claim a perfect or a hopeless result.
  */
@@ -224,15 +260,13 @@ export function scanCoverage(
     c *= w.featuresUntested;
     reasons.push("features named in the policy weren't tried");
   }
-  const limited =
-    inventory.truncated ||
-    (report.evidence ?? []).some(
-      (e) =>
-        e.scanId === report.id &&
-        (e.observation?.type === "browser_consent_counts" ||
-          e.observation?.type === "browser_content_page") &&
-        e.observation.requestInspection?.limitReached,
-    );
+  const limited = (report.evidence ?? []).some(
+    (e) =>
+      e.scanId === report.id &&
+      (e.observation?.type === "browser_consent_counts" ||
+        e.observation?.type === "browser_content_page") &&
+      e.observation.requestInspection?.limitReached,
+  );
   if (limited) {
     c *= w.captureLimited;
     reasons.push("some traffic was too large to inspect fully");
@@ -500,10 +534,13 @@ export function inventoryRating(
     consentBanner: report.consentBanner,
     storageInventory: inventory,
   });
-  const score = Math.min(
-    100,
-    Math.max(0, Math.round(50 + (raw - 50) * coverage) + (banner ?? 0)),
-  );
+  const overflow = scanOverflow(report, inventory);
+  const score = overflow
+    ? 0
+    : Math.min(
+        100,
+        Math.max(0, Math.round(50 + (raw - 50) * coverage) + (banner ?? 0)),
+      );
   const confidence =
     coverage >= 0.85 && classified >= itemCount * 0.9 ? "Moderate" : "Low";
   return {
@@ -511,12 +548,16 @@ export function inventoryRating(
     rulesRevision: inventoryRulesRevision,
     score,
     grade: gradeForScore(score),
-    verdict: verdictFor(costs),
+    verdict: overflow
+      ? "Loads more than we can measure, so we assume the worst."
+      : verdictFor(costs),
     confidence,
     adjustments: [],
     inventoryAssessment: {
       coverage: [
         pages,
+        overflow &&
+          `Rated 0 because ${overflow}: we don't rate a site on the part we could see.`,
         reasons.length &&
           reasons.join(", and ").replace(/^./, (c) => c.toUpperCase()) + ".",
         unknown > 0 &&

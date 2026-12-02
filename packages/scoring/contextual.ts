@@ -14,6 +14,7 @@ import {
   type PracticeStorage,
 } from "@datadeal/contracts/practice-evidence";
 import { gradeForScore, methodologyVersion } from "./grades";
+import { scanOverflow } from "./inventory";
 
 type Scenario = DataPractice["scenario"];
 type PracticeRating = NonNullable<
@@ -579,15 +580,25 @@ export function contextualRating(
     entry.score === null ? [] : [entry.score],
   );
   const lowest = supported.length ? Math.min(...supported) : null;
-  const score =
-    eligible && lowest !== null && (lowest < 75 || complete) ? lowest : null;
-  let coverage = !eligible
-    ? "This scenario lacks a completed, confirmed visit in a fresh browser context."
-    : score === null
-      ? "The measured facts do not establish enough context to rate this scenario. Unclassified activity and untested actions remain open."
-      : complete
-        ? "The rating covers the inspected signed-out pages and cited policy passages. Account use and later activity were outside this visit."
-        : "This rating reflects a substantiated practice on the measured pages. Other activity, purposes or recipients may remain unclassified.";
+  // A visit past a collection limit is rated as the worst case
+  // (see scanOverflow).
+  const overflow = eligible
+    ? scanOverflow(report, report.storageInventory)
+    : undefined;
+  const score = overflow
+    ? 0
+    : eligible && lowest !== null && (lowest < 75 || complete)
+      ? lowest
+      : null;
+  let coverage = overflow
+    ? `Rated 0 because ${overflow}: we don't rate a site on the part we could see.`
+    : !eligible
+      ? "This scenario lacks a completed, confirmed visit in a fresh browser context."
+      : score === null
+        ? "The measured facts do not establish enough context to rate this scenario. Unclassified activity and untested actions remain open."
+        : complete
+          ? "The rating covers the inspected signed-out pages and cited policy passages. Account use and later activity were outside this visit."
+          : "This rating reflects a substantiated practice on the measured pages. Other activity, purposes or recipients may remain unclassified.";
   if (scenario === "default" && score !== null) {
     coverage += " This score covers activity before a consent choice.";
     if (
@@ -608,8 +619,9 @@ export function contextualRating(
       score === null || score >= 75 || !contextualScores.includes(score)
         ? "Low"
         : "Moderate",
-    verdict:
-      score === null
+    verdict: overflow
+      ? "Loads more than we can measure, so we assume the worst."
+      : score === null
         ? eligible && recognitionCookies.size
           ? `The site kept ${[...recognitionCookies].sort().join(" and ")} for browser recognition according to its security policy. Other activity on the tested pages remains unclassified.`
           : "More evidence is needed to rate this visit."

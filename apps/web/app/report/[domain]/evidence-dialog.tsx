@@ -23,7 +23,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import type { ScanReport } from "@datadeal/contracts";
+import { outsideDomainsCapped, type ScanReport } from "@datadeal/contracts";
 import { contentPageEvidenceTitle } from "../../../lib/content-pages";
 import { LocalDate } from "../../../lib/local-date";
 import { linkVariants } from "@heroui/styles";
@@ -372,9 +372,7 @@ export function ReportCitations({
             ...(observed.afterChoice?.externalDomains ?? []),
           ]),
         ],
-        capped:
-          observed.externalDomains.length >= 20 ||
-          (observed.afterChoice?.externalDomains.length ?? 0) >= 20,
+        capped: outsideDomainsCapped(observed),
       }
     : counted
       ? { ...counted, domains: [], capped: counted.outside >= 20 }

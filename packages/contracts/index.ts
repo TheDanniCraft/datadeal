@@ -197,6 +197,32 @@ export const hostingProvider = z.object({
   name: z.string().min(1).max(120),
   country: z.string().regex(/^(?:[A-Z]{2})?$/),
 });
+/**
+ * The most outside domains one visit records. Far above what real sites load,
+ * so it is never a sample: a visit that reaches it is scored as the worst case
+ * rather than judged on a cut-off list.
+ */
+export const outsideDomainLimit = 1000;
+/** The limit older collectors used, for reading their visits. */
+const legacyOutsideDomainLimit = 20;
+
+/**
+ * Whether a visit's outside-domain lists were cut off. Older visits carry no
+ * flag; a list of exactly 20 then may have been cut.
+ */
+export function outsideDomainsCapped(visit: {
+  domainLimitReached?: boolean;
+  externalDomains: readonly string[];
+  afterChoice?: { externalDomains: readonly string[] };
+}) {
+  return (
+    visit.domainLimitReached ??
+    (visit.externalDomains.length >= legacyOutsideDomainLimit ||
+      (visit.afterChoice?.externalDomains.length ?? 0) >=
+        legacyOutsideDomainLimit)
+  );
+}
+
 export const browserVisit = z.object({
   freshContext: z.literal(true).optional(),
   capture: z
@@ -214,6 +240,8 @@ export const browserVisit = z.object({
       examined: z.number().int().nonnegative(),
       matched: z.number().int().nonnegative(),
       limitReached: z.boolean(),
+      // Requests went past the per-phase inspection limit and were not read.
+      overflow: z.boolean().optional(),
     })
     .optional(),
   finalPageKnown: z.boolean().optional(),
@@ -225,8 +253,11 @@ export const browserVisit = z.object({
       sessionEntries: z.number().int().nonnegative(),
     })
     .optional(),
-  externalDomains: z.array(domain).max(20),
-  responseDomains: z.array(domain).max(20).optional(),
+  externalDomains: z.array(domain).max(outsideDomainLimit),
+  responseDomains: z.array(domain).max(outsideDomainLimit).optional(),
+  // The visit contacted more outside domains than DataDeal records. Missing
+  // on visits recorded before the limit was raised, which kept only 20.
+  domainLimitReached: z.boolean().optional(),
   // Requests to each outside domain in this visit, and how many of them
   // went out before a consent choice.
   domainActivity: z
@@ -237,12 +268,12 @@ export const browserVisit = z.object({
         beforeChoice: z.number().int().nonnegative(),
       }),
     )
-    .max(20)
+    .max(outsideDomainLimit)
     .optional(),
   afterChoice: z
     .object({
       requests: z.number().int().nonnegative(),
-      externalDomains: z.array(domain).max(20),
+      externalDomains: z.array(domain).max(outsideDomainLimit),
       acceptedAll: z.boolean().optional(),
     })
     .optional(),
@@ -307,7 +338,7 @@ export const evidence = z.object({
       }),
       z.object({
         type: z.literal("html_resource_hosts"),
-        hosts: z.array(domain).min(1).max(20),
+        hosts: z.array(domain).min(1).max(outsideDomainLimit),
       }),
       z.object({
         type: z.literal("dns_cname"),

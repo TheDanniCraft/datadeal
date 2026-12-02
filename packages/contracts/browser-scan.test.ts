@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
+import { outsideDomainsCapped } from "./index";
 import {
   browserScansAgree,
   domainListsAgree,
@@ -47,7 +48,11 @@ describe("browserScansAgree", () => {
     scenarios,
   });
   const server = facts(
-    { default: "measured", rejected: "control_unavailable", accepted: "control_unavailable" },
+    {
+      default: "measured",
+      rejected: "control_unavailable",
+      accepted: "control_unavailable",
+    },
     { default: ads(4) },
   );
   const volunteer = facts(
@@ -58,7 +63,9 @@ describe("browserScansAgree", () => {
   it("compares only visits both sides measured", () => {
     // The volunteer's browser found a banner the server didn't: its
     // after-accept domains have nothing to be compared with.
-    expect(browserScansAgree(volunteer, server, { matchCoverage: false })).toBe(true);
+    expect(browserScansAgree(volunteer, server, { matchCoverage: false })).toBe(
+      true,
+    );
   });
 
   it("still requires the same consent outcomes between two volunteers", () => {
@@ -71,5 +78,32 @@ describe("browserScansAgree", () => {
     expect(
       browserScansAgree({ ...legacy, domains: ads(4, "fake") }, server),
     ).toBe(false);
+  });
+});
+
+describe("outsideDomainsCapped", () => {
+  const twenty = Array.from({ length: 20 }, (_, i) => `d${i}.com`);
+  test("trusts the flag on new visits, whatever the list length", () => {
+    expect(
+      outsideDomainsCapped({
+        domainLimitReached: false,
+        externalDomains: twenty,
+      }),
+    ).toBe(false);
+    expect(
+      outsideDomainsCapped({ domainLimitReached: true, externalDomains: [] }),
+    ).toBe(true);
+  });
+  test("treats a full list of 20 on older visits as cut off", () => {
+    expect(outsideDomainsCapped({ externalDomains: twenty })).toBe(true);
+    expect(
+      outsideDomainsCapped({
+        externalDomains: [],
+        afterChoice: { externalDomains: twenty },
+      }),
+    ).toBe(true);
+    expect(outsideDomainsCapped({ externalDomains: twenty.slice(1) })).toBe(
+      false,
+    );
   });
 });

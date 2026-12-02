@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-export const storageInspectionLimit = 64;
+// Cookies and storage keys read per visit. Far above real sites, so reaching
+// it means the visit is scored as the worst case (see storageInspectionCapped).
+export const storageInspectionLimit = 1000;
 export const googleCookieFamilies = ["SOCS", "AEC", "NID"] as const;
 export function isGoogleCookieFamily(
   name: string,
@@ -273,3 +275,19 @@ export const browserStorageSummary = z.strictObject({
   end: browserStorageSnapshot,
 });
 export type BrowserStorageSnapshot = z.infer<typeof browserStorageSnapshot>;
+
+/**
+ * Whether a snapshot held more cookies or storage keys than were read. Only
+ * possible past storageInspectionLimit; older visits read at most 64.
+ */
+export function storageInspectionCapped(
+  snapshot: Pick<BrowserStorageSnapshot, "cookies" | "web"> | undefined,
+) {
+  if (!snapshot) return false;
+  return (
+    snapshot.cookies.inspected < snapshot.cookies.total ||
+    (!!snapshot.web &&
+      (snapshot.web.local.inspected < snapshot.web.local.total ||
+        snapshot.web.session.inspected < snapshot.web.session.total))
+  );
+}

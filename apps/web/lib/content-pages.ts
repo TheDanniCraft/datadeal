@@ -1,5 +1,6 @@
 import {
   maxContentPages,
+  outsideDomainsCapped,
   type ConsentOutcome,
   type Evidence,
   type ScanReport,
@@ -186,6 +187,7 @@ export function publicContentPageSample(report?: ScanReport) {
             examples: run.visit.externalDomains.slice(0, 3),
             requests: run.visit.requests,
             afterChoiceOutside: run.visit.afterChoice?.externalDomains.length,
+            capped: outsideDomainsCapped(run.visit),
           }
         : undefined;
       return { scenario, outcome, measurement };

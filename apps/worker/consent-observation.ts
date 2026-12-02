@@ -47,7 +47,10 @@ import {
   type RejectWalk,
 } from "./banner-walk";
 import { inPage } from "./in-page";
-import type { BrowserFingerprinting } from "@datadeal/contracts";
+import {
+  outsideDomainLimit,
+  type BrowserFingerprinting,
+} from "@datadeal/contracts";
 import { probeFingerprinting, readFingerprinting } from "./fingerprinting";
 import {
   isolatedIdentifierMatcher,
@@ -510,6 +513,7 @@ export async function observeConsentWithCoverage(
     };
     externalDomains: string[];
     responseDomains: string[];
+    domainLimitReached: boolean;
     domainActivity: {
       domain: string;
       requests: number;
@@ -520,6 +524,7 @@ export async function observeConsentWithCoverage(
       examined: number;
       matched: number;
       limitReached: boolean;
+      overflow: boolean;
     };
     afterChoice?: {
       requests: number;
@@ -574,6 +579,7 @@ export async function observeConsentWithCoverage(
       const externalDomains = new Set<string>();
       const responseDomains = new Set<string>();
       const afterChoiceDomains = new Set<string>();
+      let domainLimitReached = false;
       const activity = new Map<
         string,
         { requests: number; beforeChoice: number }
@@ -593,7 +599,10 @@ export async function observeConsentWithCoverage(
           target.domain &&
           target.domain !== homeDomain
         ) {
-          if (externalDomains.size < 20) externalDomains.add(target.domain);
+          if (externalDomains.size < outsideDomainLimit)
+            externalDomains.add(target.domain);
+          else if (!externalDomains.has(target.domain))
+            domainLimitReached = true;
           if (externalDomains.has(target.domain)) {
             const counts = activity.get(target.domain) ?? {
               requests: 0,
@@ -603,8 +612,12 @@ export async function observeConsentWithCoverage(
             if (choiceStart === undefined) counts.beforeChoice++;
             activity.set(target.domain, counts);
           }
-          if (choiceStart !== undefined && afterChoiceDomains.size < 20)
-            afterChoiceDomains.add(target.domain);
+          if (choiceStart !== undefined) {
+            if (afterChoiceDomains.size < outsideDomainLimit)
+              afterChoiceDomains.add(target.domain);
+            else if (!afterChoiceDomains.has(target.domain))
+              domainLimitReached = true;
+          }
         }
       });
       context.on("response", (response) => {
@@ -794,6 +807,7 @@ export async function observeConsentWithCoverage(
         },
         externalDomains: [...externalDomains].sort(),
         responseDomains: [...responseDomains].sort(),
+        domainLimitReached,
         domainActivity: [...activity]
           .map(([domain, counts]) => ({ domain, ...counts }))
           .sort((a, b) => a.domain.localeCompare(b.domain)),
@@ -869,7 +883,7 @@ export async function measureContentPages(
         url: visitedUrl,
         retrievedAt: new Date().toISOString(),
         scanId: report.id,
-        excerpt: `This ${scenario} visit to ${new URL(visitedUrl).pathname} attempted ${visit.requests} HTTP requests and reached out to ${outside === 20 ? "at least " : ""}${outside} outside domains. The isolated browser held ${visit.cookies} cookies at the end. No forms were submitted.`,
+        excerpt: `This ${scenario} visit to ${new URL(visitedUrl).pathname} attempted ${visit.requests} HTTP requests and reached out to ${visit.domainLimitReached ? "more than " : ""}${outside} outside domains. The isolated browser held ${visit.cookies} cookies at the end. No forms were submitted.`,
         observation: {
           type: "browser_content_page",
           finalPageKnown: true,

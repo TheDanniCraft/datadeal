@@ -11,7 +11,12 @@ import { cookies, headers } from "next/headers";
 
 import { auth } from "../../../lib/auth";
 import { notFound, permanentRedirect } from "next/navigation";
-import { domain, scanReport, siteDomain } from "@datadeal/contracts";
+import {
+  domain,
+  outsideDomainsCapped,
+  scanReport,
+  siteDomain,
+} from "@datadeal/contracts";
 import { database, demoMode, lookup } from "../../../lib/reports";
 import { ReportContent } from "./report-content";
 import { ReportProblem, ReportTrust } from "./report-trust";
@@ -320,6 +325,7 @@ export default async function ReportPage({
       ? {
           id: defaultVisit.id,
           outside: defaultVisit.observation.externalDomains.length,
+          capped: outsideDomainsCapped(defaultVisit.observation),
         }
       : undefined,
   );

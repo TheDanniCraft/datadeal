@@ -1,4 +1,4 @@
-import type { ScanReport } from "@datadeal/contracts";
+import { outsideDomainsCapped, type ScanReport } from "@datadeal/contracts";
 import { acceptAllHomepage } from "@datadeal/contracts/content-page";
 
 type VisitSource = {
@@ -29,14 +29,16 @@ function destinationInventory(report: ScanReport) {
   const ended = Date.parse(capture.endSnapshotAt);
   if (!Number.isFinite(started) || !Number.isFinite(ended) || ended <= started)
     return;
-  // The worker keeps a separate set of at most 20 registrable domains after
-  // the click. At the cap we cannot establish that a domain was absent.
+  // The collector keeps a limited set of registrable domains after the
+  // click. At the cap we cannot establish that a domain was absent.
   const hosts = new Set(afterChoice.externalDomains);
+  // Older visits carry no flag and kept at most 20 of each.
+  const legacy = visit.domainLimitReached === undefined;
   if (
-    hosts.size >= 20 ||
+    (legacy ? hosts.size >= 20 : outsideDomainsCapped(visit)) ||
     hosts.size !== afterChoice.externalDomains.length ||
     hosts.size > afterChoice.requests ||
-    (visit.externalDomains.length < 20 &&
+    ((!legacy || visit.externalDomains.length < 20) &&
       [...hosts].some((host) => !visit.externalDomains.includes(host)))
   )
     return;

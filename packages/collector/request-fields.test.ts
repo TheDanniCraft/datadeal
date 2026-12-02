@@ -149,6 +149,7 @@ it("preserves late answered signals and examines post-click requests even after 
     examined: inspectedRequestsPerPhase + 1,
     matched: inspectedRequestsPerPhase + 1,
     limitReached: true,
+    overflow: true,
   });
   expect(JSON.stringify(collector.results())).not.toContain("private");
 });

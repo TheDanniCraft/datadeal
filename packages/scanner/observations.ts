@@ -1,4 +1,8 @@
-import { domain, type PolicyTopic } from "@datadeal/contracts";
+import {
+  domain,
+  outsideDomainLimit,
+  type PolicyTopic,
+} from "@datadeal/contracts";
 import {
   mentionsSelfHosting,
   plausibleVendorHost,
@@ -498,7 +502,7 @@ export function externalResourceHosts($: CheerioAPI, homepage: URL) {
       domain.safeParse(reference.hostname).success
     ) {
       hosts.add(reference.hostname);
-      if (hosts.size === 20) break;
+      if (hosts.size === outsideDomainLimit) break;
     }
   }
   return [...hosts];

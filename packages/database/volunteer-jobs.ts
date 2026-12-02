@@ -391,6 +391,5 @@ export function volunteerStorage(sql: Sql) {
         points: row?.points ?? 0,
       };
     },
-
   };
 }

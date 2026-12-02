@@ -14,6 +14,12 @@ import type { Evidence, ScanReport } from "./index";
  * recipient seen during the measured visits, each classified once. The
  * inventory is value-free: it holds masked names and coarse value shapes.
  */
+/**
+ * The most storage items, and separately recipients, one inventory keeps.
+ * Far above real sites; an inventory past it is rated as the worst case.
+ */
+export const inventoryItemLimit = 1000;
+
 export const inventoryPhase = z.enum([
   "before_choice",
   "after_reject",
@@ -113,10 +119,11 @@ export type InventoryClassification = z.infer<typeof inventoryClassification>;
 
 export const storageInventory = z.strictObject({
   version: z.literal(1),
-  storage: z.array(storageItem).max(240),
-  recipients: z.array(recipientItem).max(80),
+  storage: z.array(storageItem).max(inventoryItemLimit),
+  recipients: z.array(recipientItem).max(inventoryItemLimit),
+  // More items than the limit: the rating then assumes the worst.
   truncated: z.boolean(),
-  classifications: z.array(inventoryClassification).max(320),
+  classifications: z.array(inventoryClassification).max(2 * inventoryItemLimit),
   research: z
     .array(
       z.strictObject({
@@ -170,7 +177,10 @@ function endPhase(scenario: Evidence["consentScenario"]): InventoryPhase {
  * made after the click, so on its own it proves nothing about timing.
  */
 export function beforeChoiceDomains(
-  visit: Pick<Visit, "externalDomains" | "domainActivity" | "afterChoice">,
+  visit: Pick<
+    Visit,
+    "externalDomains" | "domainActivity" | "afterChoice" | "domainLimitReached"
+  >,
 ): Set<string> {
   // No choice was made: the whole visit happened before one.
   if (!visit.afterChoice) return new Set(visit.externalDomains);
@@ -182,9 +192,9 @@ export function beforeChoiceDomains(
     );
   // Older visits without per-domain counts: a domain the visit contacted but
   // not after the choice must have been contacted before it. That holds only
-  // while the after-choice list was not cut off at its limit of 20.
+  // while the after-choice list was not cut off (at 20, for older visits).
   const after = visit.afterChoice.externalDomains;
-  if (after.length >= 20) return new Set();
+  if (visit.domainLimitReached ?? after.length >= 20) return new Set();
   return new Set(visit.externalDomains.filter((d) => !after.includes(d)));
 }
 
@@ -441,8 +451,10 @@ export function buildStorageInventory(
   );
   return {
     version: 1,
-    storage: storageItems.slice(0, 240),
-    recipients: recipientItems.slice(0, 80),
-    truncated: storageItems.length > 240 || recipientItems.length > 80,
+    storage: storageItems.slice(0, inventoryItemLimit),
+    recipients: recipientItems.slice(0, inventoryItemLimit),
+    truncated:
+      storageItems.length > inventoryItemLimit ||
+      recipientItems.length > inventoryItemLimit,
   };
 }
