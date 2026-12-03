@@ -83,14 +83,16 @@ export async function createReviewerWorkspace(root: string) {
       ) + "\n",
     );
     // Let Bun project the full dependency graph onto these workspaces.
-    // Offline lockfile-only mode preserves the versions selected for the release.
+    // Lockfile-only mode keeps the versions the copied lockfile selected; it
+    // reads package manifests from the cache and fetches only missing ones,
+    // as on a fresh CI runner, whose cache is empty.
     execFileSync(
       "bun",
       [
         "--no-env-file",
         "install",
         "--lockfile-only",
-        "--offline",
+        "--prefer-offline",
         "--ignore-scripts",
       ],
       {
