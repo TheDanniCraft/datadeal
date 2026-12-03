@@ -194,6 +194,8 @@ it("adds policy-named recipients and tags companies and purposes", () => {
     declared: true,
     company: null,
     companyTag: null,
+    vendorCompany: null,
+    hosts: [],
     purpose: "unknown",
   });
   expect(facts.tags).toEqual(

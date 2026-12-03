@@ -136,7 +136,7 @@ describe("serviceIcons", () => {
       )[0],
     ).toBe("google.com");
   });
-  it("then its known homepage, when its domains don't carry its name", () => {
+  it("goes by reach when no domain carries its name", () => {
     expect(
       serviceIcons(
         "company:bytedance",
@@ -147,7 +147,7 @@ describe("serviceIcons", () => {
         ]),
         new Map(),
       ),
-    ).toEqual(["tiktok.com", "tiktokv.com", "tiktokcdn-eu.com"]);
+    ).toEqual(["tiktokv.com", "tiktokcdn-eu.com"]);
   });
   it("prefers domains starting with its name, at their registrable root", () => {
     expect(

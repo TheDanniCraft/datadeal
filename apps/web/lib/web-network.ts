@@ -9,7 +9,6 @@ import {
 } from "d3-force";
 import type { ConnectionPurpose } from "@datadeal/contracts";
 import { getDomain } from "tldts";
-import { companySite } from "./company-sites";
 
 export type NetworkConnection = {
   domain: string;
@@ -219,8 +218,7 @@ export function buildNetwork(sites: NetworkSite[]) {
  * Hosts to draw a company's favicon from, best first, at most four. Its
  * domains sorted A–Z start with ad and CDN hosts that have no icon (Google's
  * first is 2mdn.net), so these come first: a scanned site it owns
- * (google.com), its homepage when known (tiktok.com for ByteDance), its
- * domains named after it (criteo.com before browser-intake-criteo.com),
+ * (google.com), its domains named after it (criteo.com before browser-intake-criteo.com),
  * then the domains most sites load. Subdomains give way to their
  * registrable domain, where icons live.
  */
@@ -253,10 +251,9 @@ export function serviceIcons(
       : [];
   const icons = [
     ...[...owners].filter(([, owner]) => owner === key).map(([site]) => site),
-    companySite(label),
     ...named,
     ...roots,
-  ].filter((host): host is string => Boolean(host));
+  ];
   return [...new Set(icons)].slice(0, 4);
 }
 

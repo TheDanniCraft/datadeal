@@ -17,6 +17,8 @@ export type SiteConnection = {
   observedEvidenceIds: string[];
   /** The policy sections that name it. */
   declaredEvidenceIds: string[];
+  /** The hosts the browser requested there (s0.2mdn.net), at most five. */
+  hosts: string[];
   /** The company behind it, as the inventory analyst named it. */
   vendor: string | null;
   purpose: ConnectionPurpose;
@@ -58,6 +60,14 @@ export const registrableDomain = (host: string) =>
     .replace(/^www\./, "");
 
 /**
+ * A customer's own name on a hosting platform (d3e5….cloudfront.net,
+ * pinpoll.blob.core.windows.net): the public suffix list's private section
+ * makes it a domain of its own, but its certificate is the platform's.
+ */
+export const onHostingPlatform = (domain: string) =>
+  (getDomain(domain) ?? domain) !== domain;
+
+/**
  * Every outside site a scanned site connects to. The single source for the
  * report's data-flow graph, its connections API and the insights network:
  * - requests seen in measured homepage visits,
@@ -82,10 +92,18 @@ export function siteConnections(report: ScanReport): SiteConnection[] {
       declared: false,
       observedEvidenceIds: [],
       declaredEvidenceIds: [],
+      hosts: [],
       vendor: null,
       purpose: "unknown" as const,
     };
     known[how] = true;
+    const name = host.toLowerCase();
+    if (
+      how === "observed" &&
+      known.hosts.length < 5 &&
+      !known.hosts.includes(name)
+    )
+      known.hosts.push(name);
     const ids =
       how === "observed"
         ? known.observedEvidenceIds

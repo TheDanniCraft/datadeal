@@ -811,6 +811,7 @@ export function isActiveScan(state: ScanState | null | undefined): boolean {
 
 export {
   companySlug,
+  onHostingPlatform,
   registrableDomain,
   siteConnections,
   type ConnectionPurpose,

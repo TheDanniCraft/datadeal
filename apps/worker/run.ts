@@ -13,6 +13,7 @@ import {
 } from "@datadeal/ai";
 import { setTimeout as delay } from "node:timers/promises";
 import { readMetaCookiePolicy } from "./meta-cookie-policy";
+import { readDomainOwnership } from "@datadeal/scanner/ownership";
 import { alertMailer, connect, type ScanStage } from "@datadeal/database";
 import { siteConfig } from "@datadeal/config";
 import {
@@ -596,6 +597,36 @@ export async function runWorker(
               scanId: job.id,
               reason,
               providerStatus,
+            }),
+          );
+        });
+        // Read who runs the outside domains from their certificates and
+        // redirects, then regroup the sites. Never fails the scan.
+        await (async () => {
+          const pending = await db.unreadOwnership(40);
+          if (!pending.length) return;
+          const signal = AbortSignal.timeout(120_000);
+          const facts = [];
+          for (let i = 0; i < pending.length; i += 8) {
+            const batch = await Promise.all(
+              pending
+                .slice(i, i + 8)
+                .map(({ domain, hosts }) =>
+                  readDomainOwnership(domain, hosts ?? [], signal),
+                ),
+            );
+            // A read cut short by the deadline proves nothing: keep it unread.
+            if (signal.aborted) break;
+            facts.push(...batch);
+          }
+          await db.setDomainOwnership(facts);
+          await db.refreshSiteFacts();
+        })().catch((error: unknown) => {
+          console.warn(
+            JSON.stringify({
+              event: "domain_ownership_unavailable",
+              scanId: job.id,
+              reason: error instanceof Error ? error.message : String(error),
             }),
           );
         });

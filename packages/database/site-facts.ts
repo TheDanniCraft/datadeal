@@ -9,7 +9,12 @@ import {
   type SiteCategory,
 } from "@datadeal/contracts";
 import { bannerChecks, evaluateHeadline } from "@datadeal/scoring";
+import { createHash } from "node:crypto";
 import { companyCountry } from "./company-country";
+import { domainOwners, type OwnershipFacts } from "./domain-owners";
+
+/** One domain's ownership facts as read by @datadeal/scanner/ownership. */
+export type DomainOwnershipRow = OwnershipFacts & { host: string | null };
 
 /**
  * Country-code domains that are mostly used as generic names (.io, .ai, …),
@@ -47,7 +52,7 @@ type Scenario = "default" | "rejected" | "accepted";
  * Bump when the way facts or tags are derived changes: every site is then
  * rebuilt on the next refresh, not only those with a new scan.
  */
-export const siteFactsVersion = 8;
+export const siteFactsVersion = 9;
 
 /** The figures and tags of one site, from its latest published scan. */
 export type SiteFacts = {
@@ -78,9 +83,17 @@ export type SiteFacts = {
     domain: string;
     observed: boolean;
     declared: boolean;
+    /**
+     * The company behind it: the owner its certificate or redirect shows
+     * (see domain-owners), else the analyst's company.
+     */
     company: string | null;
     /** The company as its tag value ("google"), to filter connections. */
     companyTag: string | null;
+    /** The analyst's company alone, which names the ownership groups. */
+    vendorCompany: string | null;
+    /** Hosts the browser requested there, to read its certificate from. */
+    hosts: string[];
     purpose: ConnectionPurpose;
   }[];
   /** The analyst's vendor names, to rebuild when their company changes. */
@@ -110,6 +123,7 @@ export function vendorCompany(
 export function siteFacts(
   report: ScanReport,
   companies: ReadonlyMap<string, string> = new Map(),
+  owners: ReadonlyMap<string, string> = new Map(),
 ): SiteFacts {
   const { rating } = evaluateHeadline(report);
   const tld = report.domain.split(".").at(-1)!.toLowerCase();
@@ -146,8 +160,9 @@ export function siteFacts(
     outside[scenario] = observation.externalDomains.length;
   }
   const connections = siteConnections(report).map(
-    ({ domain, observed, declared, purpose, vendor }) => {
-      const company = vendor ? vendorCompany(vendor, companies) : null;
+    ({ domain, observed, declared, purpose, vendor, hosts }) => {
+      const analysed = vendor ? vendorCompany(vendor, companies) : null;
+      const company = owners.get(domain) ?? analysed;
       // The evidence ids stay in the report; the facts keep what insights use.
       return {
         domain,
@@ -156,6 +171,8 @@ export function siteFacts(
         purpose,
         company,
         companyTag: company ? companySlug(company) || null : null,
+        vendorCompany: analysed,
+        hosts,
       };
     },
   );
@@ -289,6 +306,37 @@ export function insightStorage(sql: Sql) {
       select vendor, company from vendor_companies`;
     return new Map(rows.map((row) => [row.vendor, row.company]));
   };
+  /**
+   * Domain → owner from the stored ownership facts, named by the analyst's
+   * companies in the current facts, and a stamp that changes with it.
+   */
+  const ownersNow = async (db: Sql) => {
+    const facts = await db<OwnershipFacts[]>`
+      select domain, certificate_org as "certificateOrg",
+        certificate_domains as "certificateDomains",
+        redirect_domain as "redirectDomain"
+      from domain_ownership`;
+    const rows = await db<{ domain: string; company: string; sites: number }[]>`
+      select c->>'domain' as domain, c->>'vendorCompany' as company,
+        count(*)::int as sites
+      from site_facts, jsonb_array_elements(facts->'connections') c
+      where c->>'vendorCompany' is not null
+      group by 1, 2`;
+    const votes = new Map<string, Map<string, number>>();
+    for (const row of rows)
+      votes.set(
+        row.domain,
+        (votes.get(row.domain) ?? new Map()).set(row.company, row.sites),
+      );
+    const owners = domainOwners(facts, votes);
+    const stamp = createHash("sha256")
+      .update(
+        JSON.stringify([...owners].sort(([a], [b]) => a.localeCompare(b))),
+      )
+      .digest("hex")
+      .slice(0, 16);
+    return { owners, stamp };
+  };
   return {
     /**
      * Bring site_facts up to date: rebuild the row of every site whose latest
@@ -327,48 +375,97 @@ export function insightStorage(sql: Sql) {
       });
     },
 
+    /**
+     * Outside domains the sites load whose ownership facts are missing or
+     * older than 30 days, most used first, with hosts requested there.
+     */
+    async unreadOwnership(limit = 40) {
+      return sql<{ domain: string; hosts: string[] }[]>`
+        select c->>'domain' as domain,
+          (array_agg(distinct h) filter (where h is not null))[1:5] as hosts
+        from site_facts, jsonb_array_elements(facts->'connections') c
+          left join lateral jsonb_array_elements_text(coalesce(c->'hosts', '[]')) h on true
+        where (c->>'observed')::boolean
+          and not exists (select 1 from domain_ownership o
+            where o.domain = c->>'domain' and o.checked_at > now() - interval '30 days')
+        group by 1
+        order by count(distinct site_facts.domain) desc, 1
+        limit ${limit}`;
+    },
+
+    /** Stores what domains' certificates and redirects say about their owner. */
+    async setDomainOwnership(facts: readonly DomainOwnershipRow[]) {
+      for (const fact of facts)
+        await sql`
+          insert into domain_ownership (domain, host, certificate_org,
+            certificate_domains, redirect_domain)
+          values (${fact.domain}, ${fact.host}, ${fact.certificateOrg},
+            ${textArray(sql, fact.certificateDomains)}::text[], ${fact.redirectDomain})
+          on conflict (domain) do update set host = excluded.host,
+            certificate_org = excluded.certificate_org,
+            certificate_domains = excluded.certificate_domains,
+            redirect_domain = excluded.redirect_domain, checked_at = now()`;
+    },
+
     async refreshSiteFacts() {
       const companies = await vendorCompanies();
       return sql.begin(async (tx) => {
         const [{ locked }] = await tx<{ locked: boolean }[]>`
           select pg_try_advisory_xact_lock(hashtextextended('site-facts', 0)) as locked`;
         if (!locked) return 0;
-        const stale = await tx<
-          { domain: string; id: string; requested_at: Date; report: unknown }[]
-        >`
-          with latest as (
-            select distinct on (domain) domain, id, requested_at, report
-            from scans
-            where report->'demo' = 'false'::jsonb
-              and state in ('completed', 'partially_completed')
-              and domain !~ '(^|\\.)(example\\.(com|org|net)|test|invalid|localhost|example)$'
-            order by domain, requested_at desc, id desc
-          )
-          select l.domain, l.id, l.requested_at, l.report from latest l
-          left join site_facts f on f.domain = l.domain
-          where f.scan_id is distinct from l.id
-            or (f.facts->>'version')::int is distinct from ${siteFactsVersion}
-          limit 500`;
-        for (const row of stale) {
-          const parsed = scanReport.safeParse(row.report);
-          if (!parsed.success) continue;
-          const facts = siteFacts(parsed.data, companies);
-          const { tags, ...rest } = facts;
-          await tx`
-            insert into site_facts (domain, scan_id, scanned_at, score, grade, facts, tags)
-            values (${row.domain}, ${row.id}, ${row.requested_at}, ${facts.score},
-              ${facts.grade}, ${JSON.stringify({ ...rest, version: siteFactsVersion })}::text::jsonb, ${tx.array(tags)})
-            on conflict (domain) do update set scan_id = excluded.scan_id,
-              scanned_at = excluded.scanned_at, score = excluded.score,
-              grade = excluded.grade, facts = excluded.facts, tags = excluded.tags,
-              updated_at = now()`;
+        // The analyst's companies in the rebuilt facts name the ownership
+        // groups, so a rebuild can rename a group: go round once more then.
+        let rebuilt = 0;
+        let { owners, stamp } = await ownersNow(tx as unknown as Sql);
+        for (let pass = 0; pass < 2; pass++) {
+          const stale = await tx<
+            {
+              domain: string;
+              id: string;
+              requested_at: Date;
+              report: unknown;
+            }[]
+          >`
+            with latest as (
+              select distinct on (domain) domain, id, requested_at, report
+              from scans
+              where report->'demo' = 'false'::jsonb
+                and state in ('completed', 'partially_completed')
+                and domain !~ '(^|\\.)(example\\.(com|org|net)|test|invalid|localhost|example)$'
+              order by domain, requested_at desc, id desc
+            )
+            select l.domain, l.id, l.requested_at, l.report from latest l
+            left join site_facts f on f.domain = l.domain
+            where f.scan_id is distinct from l.id
+              or (f.facts->>'version')::int is distinct from ${siteFactsVersion}
+              or f.facts->>'owners' is distinct from ${stamp}
+            limit 500`;
+          for (const row of stale) {
+            const parsed = scanReport.safeParse(row.report);
+            if (!parsed.success) continue;
+            const facts = siteFacts(parsed.data, companies, owners);
+            const { tags, ...rest } = facts;
+            await tx`
+              insert into site_facts (domain, scan_id, scanned_at, score, grade, facts, tags)
+              values (${row.domain}, ${row.id}, ${row.requested_at}, ${facts.score},
+                ${facts.grade}, ${JSON.stringify({ ...rest, version: siteFactsVersion, owners: stamp })}::text::jsonb, ${tx.array(tags)})
+              on conflict (domain) do update set scan_id = excluded.scan_id,
+                scanned_at = excluded.scanned_at, score = excluded.score,
+                grade = excluded.grade, facts = excluded.facts, tags = excluded.tags,
+                updated_at = now()`;
+          }
+          rebuilt += stale.length;
+          if (!stale.length) break;
+          const next = await ownersNow(tx as unknown as Sql);
+          if (next.stamp === stamp) break;
+          ({ owners, stamp } = next);
         }
         await tx`
           delete from site_facts f where not exists (
             select 1 from scans s where s.domain = f.domain
               and s.report->'demo' = 'false'::jsonb
               and s.state in ('completed', 'partially_completed'))`;
-        return stale.length;
+        return rebuilt;
       });
     },
 
