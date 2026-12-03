@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { siteConnections, type ScanReport } from "./index";
+import { hostingPlatform, siteConnections, type ScanReport } from "./index";
 
 const id = "6f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b";
 
@@ -69,4 +69,14 @@ it("lists outside sites by registrable domain with their evidence", () => {
     declared: true,
     declaredEvidenceIds: ["policy-booking"],
   });
+});
+
+it("names the hosting platform of a customer's name on it", () => {
+  expect(hostingPlatform("d3e54v103j8qbb.cloudfront.net")).toBe(
+    "cloudfront.net",
+  );
+  expect(hostingPlatform("widgixeu-beacon.s3.amazonaws.com")).toBe(
+    "amazonaws.com",
+  );
+  expect(hostingPlatform("doubleclick.net")).toBeNull();
 });

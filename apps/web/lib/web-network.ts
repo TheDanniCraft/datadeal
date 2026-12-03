@@ -7,7 +7,7 @@ import {
   forceY,
   type SimulationNodeDatum,
 } from "d3-force";
-import type { ConnectionPurpose } from "@datadeal/contracts";
+import { hostingPlatform, type ConnectionPurpose } from "@datadeal/contracts";
 import { getDomain } from "tldts";
 
 export type NetworkConnection = {
@@ -33,6 +33,12 @@ export type WebNode = {
   label: string;
   /** For services: the domains behind it (google.com, doubleclick.net…). */
   domains: string[];
+  /**
+   * Other companies' hosting platforms its domains run on: Meta's bucket on
+   * amazonaws.com (Amazon). A company's own platform (Google's
+   * googleapis.com), and one whose operator is unclear, are left out.
+   */
+  platforms: { domain: string; company: string }[];
   /**
    * Hosts whose favicon stands for it, best first, tried in order: Google's
    * is google.com, not 2mdn.net.
@@ -147,6 +153,30 @@ export function buildNetwork(sites: NetworkSite[]) {
       );
     }
   }
+  // Who runs each hosting platform: the company that most of the names on
+  // it belong to, as the analysis names them (googleapis.com → Google), when
+  // at least three do and they are most of them. One customer's bucket does
+  // not make amazonaws.com theirs.
+  const platformNames = new Map<string, Map<string, string>>();
+  for (const site of sites)
+    for (const connection of site.connections) {
+      const platform = hostingPlatform(connection.domain);
+      if (!platform || !connection.company) continue;
+      const names = platformNames.get(platform) ?? new Map<string, string>();
+      names.set(connection.domain, connection.company);
+      platformNames.set(platform, names);
+    }
+  const platformOwners = new Map<string, string>();
+  for (const [platform, names] of platformNames) {
+    const votes = new Map<string, number>();
+    for (const company of names.values())
+      votes.set(company, (votes.get(company) ?? 0) + 1);
+    const [company, count] = [...votes].sort(
+      ([a, x], [b, y]) => y - x || a.localeCompare(b),
+    )[0];
+    if (count >= 3 && count * 2 > names.size)
+      platformOwners.set(platform, company);
+  }
   const drawn = new Set(
     [...services].flatMap(([key, service]) =>
       service.sites.size >= 2 ? [key] : [],
@@ -166,6 +196,7 @@ export function buildNetwork(sites: NetworkSite[]) {
       kind: "site",
       label: site.domain,
       domains: [site.domain],
+      platforms: [],
       icons: [site.domain],
       purposes: [],
       loadedBy: loadedBy.get(site.domain) ?? 0,
@@ -194,6 +225,20 @@ export function buildNetwork(sites: NetworkSite[]) {
       kind: "service",
       label: service.label,
       domains: [...service.domains].sort(),
+      platforms: [
+        ...new Set(
+          [...service.domains].flatMap(
+            (domain) => hostingPlatform(domain) ?? [],
+          ),
+        ),
+      ]
+        .sort()
+        .flatMap((domain) => {
+          const company = platformOwners.get(domain);
+          return company && company !== service.label
+            ? [{ domain, company }]
+            : [];
+        }),
       icons: serviceIcons(key, service.label, service.reach, owners),
       purposes,
       loadedBy: service.sites.size,

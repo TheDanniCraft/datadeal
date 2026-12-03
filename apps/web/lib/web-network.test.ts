@@ -56,6 +56,40 @@ describe("web network", () => {
     });
   });
 
+  it("names no hosting platform for a company's own domains", () => {
+    expect(byId.get("company:google")!.platforms).toEqual([]);
+  });
+
+  it("names another company's hosting platform a company's domains run on", () => {
+    const bucket = (name: string, company: string) =>
+      link(`${name}.s3.us-east-2.amazonaws.com`, company);
+    const nodes = buildNetwork([
+      site("x.de", [bucket("capi", "Meta"), bucket("a", "Amazon")]),
+      site("y.de", [bucket("capi", "Meta"), bucket("b", "Amazon")]),
+      site("z.de", [bucket("c", "Amazon")]),
+    ]).nodes;
+    expect(nodes.find((node) => node.id === "company:meta")?.platforms).toEqual(
+      [{ domain: "amazonaws.com", company: "Amazon" }],
+    );
+  });
+
+  it("leaves out a platform whose operator is unclear", () => {
+    const meta = buildNetwork([
+      site("x.de", [link("capi.s3.us-east-2.amazonaws.com", "Meta")]),
+      site("y.de", [link("capi.s3.us-east-2.amazonaws.com", "Meta")]),
+    ]).nodes.find((node) => node.id === "company:meta");
+    expect(meta?.platforms).toEqual([]);
+  });
+
+  it("leaves out a company's own hosting platform", () => {
+    const own = (host: string) => link(host + ".googleapis.com", "Google");
+    const google = buildNetwork([
+      site("x.de", [own("fonts"), own("ajax"), own("maps")]),
+      site("y.de", [own("fonts")]),
+    ]).nodes.find((node) => node.id === "company:google");
+    expect(google?.platforms).toEqual([]);
+  });
+
   it("counts what only one site uses instead of drawing it", () => {
     expect(byId.has("only-a.com")).toBe(false);
     expect(byId.get("a.de")!.solo).toBe(1);

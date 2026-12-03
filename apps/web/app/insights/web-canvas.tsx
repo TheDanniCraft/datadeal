@@ -592,6 +592,16 @@ export function WebCanvas({
                   Its domains: {current.domains.join(", ")}
                 </p>
               )}
+              {current.platforms.length > 0 && (
+                <p className="text-xs text-muted">
+                  Hosted on{" "}
+                  {current.platforms
+                    .map(({ domain, company }) => `${domain} (${company})`)
+                    .join(", ")}
+                  : the browser sends its requests to that hosting
+                  platform&apos;s servers.
+                </p>
+              )}
               <div className="grid gap-1">
                 <p className="text-xs font-medium text-muted">
                   {current.kind === "site"

@@ -68,6 +68,14 @@ export const onHostingPlatform = (domain: string) =>
   (getDomain(domain) ?? domain) !== domain;
 
 /**
+ * The hosting platform a customer's name runs on, from the public suffix
+ * list: cloudfront.net for d3e5….cloudfront.net, amazonaws.com for a bucket
+ * on s3.amazonaws.com. Null for a domain of its own.
+ */
+export const hostingPlatform = (domain: string) =>
+  onHostingPlatform(domain) ? (getDomain(domain) ?? null) : null;
+
+/**
  * Every outside site a scanned site connects to. The single source for the
  * report's data-flow graph, its connections API and the insights network:
  * - requests seen in measured homepage visits,
