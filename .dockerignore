@@ -33,6 +33,9 @@
 !apps/web/public/favicons/google.ico
 !apps/web/public/favicons/morgen.png
 !apps/web/public/favicons/thedannicraft.png
+!apps/web/public/maps/countries.json
+!apps/web/public/maps/maplibre-gl-shared.mjs
+!apps/web/public/maps/maplibre-gl-worker.mjs
 !packages/ai/package.json
 !packages/collector/package.json
 !packages/config/package.json

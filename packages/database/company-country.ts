@@ -1,6 +1,10 @@
 import type { ScanReport } from "@datadeal/contracts";
 
-/** Every ISO 3166-1 alpha-2 code the runtime can name. */
+/**
+ * Every current ISO 3166-1 alpha-2 code the runtime can name. Old codes
+ * (DD for East Germany, SU, YU, UK) still have names ("Germany"), so a code
+ * counts only when it is its own current code.
+ */
 const codes = (() => {
   const english = new Intl.DisplayNames(["en"], { type: "region" });
   const found: string[] = [];
@@ -9,7 +13,12 @@ const codes = (() => {
       const code = String.fromCharCode(a, b);
       const name = english.of(code);
       // Unknown codes come back unchanged; "EU"-style groups aren't countries.
-      if (name && name !== code && !/union|world|unknown/i.test(name))
+      if (
+        name &&
+        name !== code &&
+        !/union|world|unknown/i.test(name) &&
+        new Intl.Locale("und-" + code).maximize().region === code
+      )
         found.push(code);
     }
   return found;
@@ -39,6 +48,8 @@ const ambiguous = new Set([
   // for Malta).
   "malte",
   "kenia",
+  // French for Dominica, and a first name.
+  "dominique",
 ]);
 
 /** Country names in the languages imprints are usually written in. */

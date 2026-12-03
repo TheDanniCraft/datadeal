@@ -58,4 +58,16 @@ describe("company country", () => {
     ).toBeNull();
     expect(countryInText("Write to us any time.")).toBeNull();
   });
+
+  it("names Germany DE, never the old East German DD", () => {
+    expect(
+      countryInText("Musterstraße 1, 10115 Berlin, Germany")?.country,
+    ).toBe("DE");
+  });
+
+  it("does not read the first name Dominique as Dominica", () => {
+    expect(
+      countryInText("Redaktion: Dominique Martin, Lena Vogel")?.country,
+    ).not.toBe("DM");
+  });
 });

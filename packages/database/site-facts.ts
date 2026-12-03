@@ -52,7 +52,7 @@ type Scenario = "default" | "rejected" | "accepted";
  * Bump when the way facts or tags are derived changes: every site is then
  * rebuilt on the next refresh, not only those with a new scan.
  */
-export const siteFactsVersion = 9;
+export const siteFactsVersion = 10;
 
 /** The figures and tags of one site, from its latest published scan. */
 export type SiteFacts = {
