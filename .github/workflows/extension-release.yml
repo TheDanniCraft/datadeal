@@ -16,6 +16,11 @@ on:
         description: Upload to the stores and submit for review
         type: boolean
         default: false
+      stores:
+        description: Stores to send to (one alone, when the other already has this version)
+        type: choice
+        options: [both, chrome, firefox]
+        default: both
       firefox_channel:
         description: Firefox channel
         type: choice
@@ -123,15 +128,20 @@ jobs:
           FIREFOX_CHANNEL: ${{ inputs.firefox_channel || 'listed' }}
           FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
           FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+          STORES: ${{ inputs.stores || 'both' }}
         run: |
           args=()
           # A store without its credentials is skipped, so one can go first.
-          if [ -n "$CHROME_EXTENSION_ID" ] && [ -n "$CHROME_SERVICE_ACCOUNT_PRIVATE_KEY" ]; then
+          if [ "$STORES" = firefox ]; then
+            echo "::notice::Chrome Web Store skipped: only Firefox chosen"
+          elif [ -n "$CHROME_EXTENSION_ID" ] && [ -n "$CHROME_SERVICE_ACCOUNT_PRIVATE_KEY" ]; then
             args+=(--chrome-zip "$GITHUB_WORKSPACE/${{ steps.zips.outputs.chrome }}")
           else
             echo "::notice::Chrome Web Store skipped: credentials not set"
           fi
-          if [ -n "$FIREFOX_JWT_ISSUER" ] && [ -n "$FIREFOX_JWT_SECRET" ]; then
+          if [ "$STORES" = chrome ]; then
+            echo "::notice::Firefox Add-ons skipped: only Chrome chosen"
+          elif [ -n "$FIREFOX_JWT_ISSUER" ] && [ -n "$FIREFOX_JWT_SECRET" ]; then
             args+=(--firefox-zip "$GITHUB_WORKSPACE/${{ steps.zips.outputs.firefox }}")
             args+=(--firefox-sources-zip "$GITHUB_WORKSPACE/${{ steps.zips.outputs.sources }}")
           else
