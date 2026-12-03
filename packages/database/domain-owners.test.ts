@@ -14,6 +14,8 @@ const fact = (
   certificateDomains: [],
   redirectDomain: null,
   ...more,
+  certificateDomainCount:
+    more.certificateDomainCount ?? more.certificateDomains?.length ?? 0,
 });
 const votes = (entries: [string, [string, number][]][]) =>
   new Map(entries.map(([domain, list]) => [domain, new Map(list)]));
@@ -109,5 +111,27 @@ describe("domainOwners", () => {
     );
     expect(owners.get("d3e54v103j8qbb.cloudfront.net")).toBe("Radim Peško");
     expect(owners.has("d34r8q7sht0t9k.cloudfront.net")).toBe(false);
+  });
+
+  it("ignores a mass certificate, organisation included", () => {
+    const owners = domainOwners(
+      [
+        fact("shop-a.de", {
+          certificateOrg: "Big CDN, Inc.",
+          certificateDomains: ["shop-b.de"],
+          certificateDomainCount: 80,
+        }),
+        fact("shop-b.de", {
+          certificateOrg: "Big CDN, Inc.",
+          certificateDomains: ["shop-a.de"],
+          certificateDomainCount: 80,
+        }),
+      ],
+      votes([
+        ["shop-a.de", [["Shop A", 2]]],
+        ["shop-b.de", [["Shop B", 2]]],
+      ]),
+    );
+    expect(owners.size).toBe(0);
   });
 });

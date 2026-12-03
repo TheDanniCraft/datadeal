@@ -314,6 +314,7 @@ export function insightStorage(sql: Sql) {
     const facts = await db<OwnershipFacts[]>`
       select domain, certificate_org as "certificateOrg",
         certificate_domains as "certificateDomains",
+        certificate_domain_count as "certificateDomainCount",
         redirect_domain as "redirectDomain"
       from domain_ownership`;
     const rows = await db<{ domain: string; company: string; sites: number }[]>`
@@ -398,12 +399,14 @@ export function insightStorage(sql: Sql) {
       for (const fact of facts)
         await sql`
           insert into domain_ownership (domain, host, certificate_org,
-            certificate_domains, redirect_domain)
+            certificate_domains, certificate_domain_count, redirect_domain)
           values (${fact.domain}, ${fact.host}, ${fact.certificateOrg},
-            ${textArray(sql, fact.certificateDomains)}::text[], ${fact.redirectDomain})
+            ${textArray(sql, fact.certificateDomains)}::text[],
+            ${fact.certificateDomainCount}, ${fact.redirectDomain})
           on conflict (domain) do update set host = excluded.host,
             certificate_org = excluded.certificate_org,
             certificate_domains = excluded.certificate_domains,
+            certificate_domain_count = excluded.certificate_domain_count,
             redirect_domain = excluded.redirect_domain, checked_at = now()`;
     },
 

@@ -8,6 +8,8 @@ CREATE TABLE domain_ownership (
   certificate_org text CHECK (certificate_org IS NULL OR length(certificate_org) <= 200),
   certificate_domains text[] NOT NULL DEFAULT '{}'
     CHECK (cardinality(certificate_domains) <= 30),
+  certificate_domain_count integer NOT NULL DEFAULT 0
+    CHECK (certificate_domain_count >= 0),
   redirect_domain text CHECK (redirect_domain IS NULL OR length(redirect_domain) <= 253),
   checked_at timestamptz NOT NULL DEFAULT now()
 );

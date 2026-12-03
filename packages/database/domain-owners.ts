@@ -5,8 +5,19 @@ export type OwnershipFacts = {
   domain: string;
   certificateOrg: string | null;
   certificateDomains: readonly string[];
+  /** How many other domains the certificate names in all. */
+  certificateDomainCount: number;
   redirectDomain: string | null;
 };
+
+/**
+ * A certificate naming this many other registrable domains may be a hosting
+ * or CDN certificate shared by customers, and nothing on it tells the two
+ * apart: neither its domains nor its organisation count. Some companies'
+ * own certificates are that large too (Disney's go.com names 122, PayPal's
+ * 92); they lose this evidence rather than risk joining strangers.
+ */
+export const massCertificate = 30;
 
 const legalForm =
   /[\s,]+(inc|llc|ltd|limited|gmbh|ag|sa|sas|s\.a\.s|s\.a|bv|b\.v|nv|plc|corp|corporation|co|company|se|oy|ab|as|srl|spa|pty)\.?$/i;
@@ -28,9 +39,10 @@ export function companyName(org: string) {
  * for every domain in a group of two or more, or with a certificate
  * organisation.
  *
- * Two guards keep hosting out of it. A certificate only joins domains that
+ * Three guards keep hosting out of it. A certificate only joins domains that
  * are both outside domains we read (Cloudflare's certificates all name
- * cloudflaressl.com). A customer's name on a hosting platform (….cloudfront.net)
+ * cloudflaressl.com). A mass certificate (see massCertificate) counts not at
+ * all. A customer's name on a hosting platform (….cloudfront.net)
  * shows the platform's certificate, so only its redirect counts, and the
  * analyst's company for it ("Amazon", as its host) names a group only when
  * nothing else does.
@@ -57,7 +69,7 @@ export function domainOwners(
       .filter((domain) => !onHostingPlatform(domain)),
   );
   const own = facts.map((fact) =>
-    read.has(fact.domain)
+    read.has(fact.domain) && fact.certificateDomainCount < massCertificate
       ? fact
       : { ...fact, certificateOrg: null, certificateDomains: [] },
   );

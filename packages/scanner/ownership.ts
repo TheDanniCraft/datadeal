@@ -17,17 +17,16 @@ export type DomainOwnership = {
   host: string | null;
   /** The certificate's organisation (subject O), when the CA validated one. */
   certificateOrg: string | null;
-  /** Other registrable domains on the same certificate. */
+  /** Other registrable domains on the same certificate, the first 30 A–Z. */
   certificateDomains: string[];
+  /** How many other registrable domains the certificate names in all. */
+  certificateDomainCount: number;
   /** The registrable domain its homepage redirects to, when another one. */
   redirectDomain: string | null;
 };
 
-/**
- * A certificate naming more registrable domains than this is a shared
- * hosting or CDN certificate, which says nothing about ownership.
- */
-const maxSharedDomains = 30;
+/** Domains kept from a certificate; the count says how many it named. */
+const keptDomains = 30;
 
 /** Registrable domains as the sites' connections count them (private suffixes included). */
 const root = (host: string) => {
@@ -150,7 +149,8 @@ export async function readDomainOwnership(
     domain,
     host: found?.host ?? null,
     certificateOrg: found?.certificate.org ?? null,
-    certificateDomains: others.length < maxSharedDomains ? others.sort() : [],
+    certificateDomains: others.sort().slice(0, keptDomains),
+    certificateDomainCount: others.length,
     redirectDomain,
   };
 }
