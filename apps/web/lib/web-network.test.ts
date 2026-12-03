@@ -4,7 +4,7 @@ import {
   layoutNetwork,
   type NetworkConnection,
   type NetworkSite,
-  serviceIcon,
+  serviceIcons,
 } from "./web-network";
 
 const link = (
@@ -124,43 +124,58 @@ it("never draws the same pair twice", () => {
   expect(new Set(pairs).size).toBe(pairs.length);
 });
 
-describe("serviceIcon", () => {
+describe("serviceIcons", () => {
   const reach = (entries: [string, number][]) => new Map(entries);
-  it("prefers a scanned site the company owns", () => {
+  it("puts a scanned site the company owns first", () => {
     expect(
-      serviceIcon(
+      serviceIcons(
         "company:google",
         "Google",
         reach([["2mdn.net", 3]]),
         new Map([["google.com", "company:google"]]),
-      ),
+      )[0],
     ).toBe("google.com");
   });
-  it("then a domain named after the company, at its registrable root", () => {
+  it("then its known homepage, when its domains don't carry its name", () => {
     expect(
-      serviceIcon(
-        "company:datadog",
-        "Datadog",
+      serviceIcons(
+        "company:bytedance",
+        "ByteDance",
         reach([
-          ["browser-intake-datadoghq.eu", 1],
-          ["www.datadoghq.com", 1],
-          ["cdn.example-cdn.net", 9],
+          ["tiktokcdn-eu.com", 2],
+          ["tiktokv.com", 5],
         ]),
         new Map(),
       ),
-    ).toBe("datadoghq.com");
+    ).toEqual(["tiktok.com", "tiktokv.com", "tiktokcdn-eu.com"]);
   });
-  it("then the domain most sites load", () => {
+  it("prefers domains starting with its name, at their registrable root", () => {
     expect(
-      serviceIcon(
-        "company:didomi",
-        "Didomi",
+      serviceIcons(
+        "company:criteo",
+        "Criteo",
         reach([
-          ["api.privacy-center.org", 1],
-          ["sdk.privacy-center.org", 4],
+          ["bidswitch.net", 9],
+          ["static.criteo.net", 1],
+          ["browser-intake-criteo.com", 4],
         ]),
         new Map(),
       ),
-    ).toBe("privacy-center.org");
+    ).toEqual(["criteo.net", "browser-intake-criteo.com", "bidswitch.net"]);
+  });
+  it("falls back to the domains most sites load, at most four", () => {
+    const icons = serviceIcons(
+      "company:unknown-co",
+      "Unknown Co",
+      reach([
+        ["a.example", 1],
+        ["b.example", 4],
+        ["c.example", 2],
+        ["d.example", 3],
+        ["e.example", 5],
+      ]),
+      new Map(),
+    );
+    expect(icons).toEqual(["e.example", "b.example", "d.example", "c.example"]);
   });
 });

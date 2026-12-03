@@ -5,7 +5,10 @@ import { resolvePublicAddress } from "./public-address";
 const maxIconBytes = 64_000;
 const maxHtmlBytes = 300_000;
 
-/** PNG (≤ 512 px) or ICO only. SVG can carry script, so it is never served. */
+/**
+ * Raster icons only, recognised by their bytes: PNG (≤ 512 px), ICO, WebP
+ * and JPEG. SVG can carry script, so it is never served.
+ */
 export function iconDataUrl(body: Buffer) {
   if (
     body.length >= 24 &&
@@ -16,14 +19,32 @@ export function iconDataUrl(body: Buffer) {
   }
   if (body.length >= 6 && body.readUInt32LE(0) === 0x00010000)
     return "data:image/x-icon;base64," + body.toString("base64");
+  if (
+    body.length >= 16 &&
+    body.toString("latin1", 0, 4) === "RIFF" &&
+    body.toString("latin1", 8, 12) === "WEBP"
+  )
+    return "data:image/webp;base64," + body.toString("base64");
+  if (
+    body.length >= 4 &&
+    body[0] === 0xff &&
+    body[1] === 0xd8 &&
+    body[2] === 0xff
+  )
+    return "data:image/jpeg;base64," + body.toString("base64");
 }
 
-/** GET over HTTPS to a public address only, re-checking every redirect hop. */
+/**
+ * GET over HTTPS to a public address only, re-checking every redirect hop.
+ * Past `limit` bytes a body is refused, or with `truncate` cut short: a
+ * homepage's icon links sit in its head, however long the page runs.
+ */
 async function get(
   url: URL,
   signal: AbortSignal,
   limit: number,
   redirects = 0,
+  truncate = false,
 ): Promise<{ body: Buffer; url: URL; type: string } | undefined> {
   if (url.protocol !== "https:" || url.username || url.password) return;
   if (redirects > 3) return;
@@ -52,6 +73,7 @@ async function get(
       signal,
       limit,
       redirects + 1,
+      truncate,
     );
   }
   if (code !== 200) {
@@ -64,7 +86,9 @@ async function get(
     bytes += chunk.length;
     if (bytes > limit) {
       response.destroy();
-      return;
+      if (!truncate) return;
+      chunks.push(chunk.subarray(0, chunk.length - (bytes - limit)));
+      break;
     }
     chunks.push(chunk);
   }
@@ -109,6 +133,8 @@ export async function readSiteFavicon(host: string, signal: AbortSignal) {
       new URL(`https://${name}/`),
       signal,
       maxHtmlBytes,
+      0,
+      true,
     ).catch(() => undefined);
     if (!page || !/text\/html/i.test(page.type)) continue;
     for (const link of linkedIcons(page.body.toString("utf8"), page.url)) {

@@ -30,8 +30,14 @@ async function remoteFavicon(host: string) {
   return request;
 }
 
+const types: Record<string, string> = {
+  "data:image/png;base64": "image/png",
+  "data:image/webp;base64": "image/webp",
+  "data:image/jpeg;base64": "image/jpeg",
+};
+
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ domain: string }> },
 ) {
   const host = domain.safeParse((await params).domain);
@@ -47,15 +53,31 @@ export async function GET(
       status: 307,
       headers: { ...headers, Location: bundled },
     });
-  const icon = await remoteFavicon(host.data);
+  // A company's other sites, tried in order when the first has no icon:
+  // ?also=datadoghq.com&also=…
+  const also = new URL(request.url).searchParams
+    .getAll("also")
+    .slice(0, 3)
+    .flatMap((value) => domain.safeParse(value).data ?? []);
+  let icon: string | undefined;
+  for (const candidate of [host.data, ...also]) {
+    const bundledAlso =
+      candidate !== host.data && bundledSiteFavicon(candidate);
+    if (bundledAlso)
+      return new Response(null, {
+        status: 307,
+        headers: { ...headers, Location: bundledAlso },
+      });
+    icon = await remoteFavicon(candidate);
+    if (icon) break;
+  }
   if (!icon)
     return new Response(null, {
       status: 404,
       headers: { ...headers, "Cache-Control": "public, max-age=21600" },
     });
   const [metadata, encoded] = icon.split(",", 2);
-  const type =
-    metadata === "data:image/png;base64" ? "image/png" : "image/x-icon";
+  const type = types[metadata] ?? "image/x-icon";
   return new Response(new Uint8Array(Buffer.from(encoded, "base64")), {
     headers: { ...headers, "Content-Type": type },
   });

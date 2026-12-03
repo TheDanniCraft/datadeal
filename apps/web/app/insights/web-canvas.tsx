@@ -32,8 +32,14 @@ const maxZoom = 4;
 /** Labels show once a node is drawn at least this many pixels wide. */
 const labelAt = 34;
 
-const favicon = (host: string) =>
-  "/api/v1/domains/" + encodeURIComponent(host) + "/favicon";
+/** The first host's favicon; the server tries the others in turn. */
+const favicon = ([host = "", ...also]: readonly string[]) =>
+  "/api/v1/domains/" +
+  encodeURIComponent(host) +
+  "/favicon" +
+  (also.length
+    ? "?" + new URLSearchParams(also.map((other) => ["also", other]))
+    : "");
 
 /** An icon-only graph control, named by a tooltip. */
 function CanvasControl({
@@ -80,7 +86,7 @@ function NodeIcon({
   node,
   className,
 }: {
-  node: Pick<WebNode, "icon" | "label">;
+  node: Pick<WebNode, "icons" | "label">;
   className: string;
 }) {
   return (
@@ -93,7 +99,7 @@ function NodeIcon({
       <Avatar.Image
         className="size-full bg-white object-contain p-[16%]"
         alt=""
-        src={favicon(node.icon)}
+        src={favicon(node.icons)}
       />
       <Avatar.Fallback className="text-xs font-semibold uppercase">
         {node.label[0]}

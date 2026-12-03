@@ -9,6 +9,7 @@ import {
 } from "d3-force";
 import type { ConnectionPurpose } from "@datadeal/contracts";
 import { getDomain } from "tldts";
+import { companySite } from "./company-sites";
 
 export type NetworkConnection = {
   domain: string;
@@ -33,8 +34,11 @@ export type WebNode = {
   label: string;
   /** For services: the domains behind it (google.com, doubleclick.net…). */
   domains: string[];
-  /** The host whose favicon stands for it: Google's is google.com, not 2mdn.net. */
-  icon: string;
+  /**
+   * Hosts whose favicon stands for it, best first, tried in order: Google's
+   * is google.com, not 2mdn.net.
+   */
+  icons: string[];
   /** What it is used for, most telling first (advertising before needed). */
   purposes: ConnectionPurpose[];
   /** Sites in the drawing that connect to it. */
@@ -163,7 +167,7 @@ export function buildNetwork(sites: NetworkSite[]) {
       kind: "site",
       label: site.domain,
       domains: [site.domain],
-      icon: site.domain,
+      icons: [site.domain],
       purposes: [],
       loadedBy: loadedBy.get(site.domain) ?? 0,
       solo: [...targets.keys()].filter(
@@ -191,7 +195,7 @@ export function buildNetwork(sites: NetworkSite[]) {
       kind: "service",
       label: service.label,
       domains: [...service.domains].sort(),
-      icon: serviceIcon(key, service.label, service.reach, owners),
+      icons: serviceIcons(key, service.label, service.reach, owners),
       purposes,
       loadedBy: service.sites.size,
       solo: 0,
@@ -212,34 +216,48 @@ export function buildNetwork(sites: NetworkSite[]) {
 }
 
 /**
- * The host to draw a company's favicon from. Its domains sorted A–Z start
- * with ad and CDN hosts that have no icon (Google's first is 2mdn.net), so
- * prefer a scanned site it owns (google.com), then one of its domains named
- * after it (datadoghq.com for Datadog), then the domain most sites load.
- * Subdomains give way to their registrable domain, where icons live.
+ * Hosts to draw a company's favicon from, best first, at most four. Its
+ * domains sorted A–Z start with ad and CDN hosts that have no icon (Google's
+ * first is 2mdn.net), so these come first: a scanned site it owns
+ * (google.com), its homepage when known (tiktok.com for ByteDance), its
+ * domains named after it (criteo.com before browser-intake-criteo.com),
+ * then the domains most sites load. Subdomains give way to their
+ * registrable domain, where icons live.
  */
-export function serviceIcon(
+export function serviceIcons(
   key: string,
   label: string,
   reach: ReadonlyMap<string, number>,
   owners: ReadonlyMap<string, string>,
 ) {
-  const owned = [...owners].find(([, owner]) => owner === key)?.[0];
-  if (owned) return owned;
   const root = (host: string) => getDomain(host) ?? host;
-  const name = label.toLowerCase().replace(/[^a-z0-9]/g, "");
-  const named = [...reach.keys()]
-    .map(root)
-    .filter(
-      (host) =>
-        name.length >= 3 && host.replace(/[^a-z0-9]/g, "").includes(name),
-    )
-    .sort((a, b) => a.length - b.length || a.localeCompare(b))[0];
-  if (named) return named;
-  const busiest = [...reach].sort(
-    ([a, x], [b, y]) => y - x || a.localeCompare(b),
-  )[0]?.[0];
-  return busiest ? root(busiest) : label;
+  const name = label
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]/g, "");
+  const flat = (host: string) => host.replace(/[^a-z0-9]/g, "");
+  const roots = [...reach]
+    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+    .map(([host]) => root(host));
+  const named =
+    name.length >= 3
+      ? roots
+          .filter((host) => flat(host).includes(name))
+          .sort(
+            (a, b) =>
+              Number(!flat(a).startsWith(name)) -
+                Number(!flat(b).startsWith(name)) ||
+              a.length - b.length ||
+              a.localeCompare(b),
+          )
+      : [];
+  const icons = [
+    ...[...owners].filter(([, owner]) => owner === key).map(([site]) => site),
+    companySite(label),
+    ...named,
+    ...roots,
+  ].filter((host): host is string => Boolean(host));
+  return [...new Set(icons)].slice(0, 4);
 }
 
 /** A node's radius: sites a fixed size, services by how many use them. */
