@@ -640,6 +640,19 @@ export function connect(url: string, { reusePool = false } = {}) {
       return rated(rows);
     },
     /**
+     * Every site with a published report and when its latest one was
+     * scanned, for the sitemap.
+     */
+    async publishedReportDomains() {
+      return sql<{ domain: string; scannedAt: Date }[]>`
+        select domain, max(requested_at) as "scannedAt"
+        from scans where report->'demo' = 'false'::jsonb
+          and state in ('completed', 'partially_completed')
+          and domain !~ '(^|\\.)(example\\.(com|org|net)|test|invalid|localhost|example)$'
+        group by domain order by domain
+        limit 45000`;
+    },
+    /**
      * Every published site's headline rating, for the extension's icon badge.
      * The extension downloads this list and matches tabs locally, so the
      * sites a person visits never reach DataDeal.
