@@ -5,6 +5,7 @@ import { MethodologyPage } from "./methodology-page";
 import { PrivacyPage } from "./privacy-page";
 import { ImprintPage } from "./imprint-page";
 import { ReportingPage } from "./reporting-page";
+import { LearnPage } from "./learn-page";
 import { getPricing } from "@datadeal/config";
 import { PrivacySettingsLink } from "../../lib/ads/privacy-settings";
 import { AdvertisingFaq, AdvertisingPrivacyHelp } from "./advertising-faq";
@@ -58,6 +59,7 @@ export default async function InfoPage({
   if (info === "reporting") return <ReportingPage />;
   if (!Object.hasOwn(pages, info)) notFound();
   if (info === "methodology") return <MethodologyPage />;
+  if (info === "learn") return <LearnPage />;
   const [title, summary] = pages[info as keyof typeof pages];
   const checkout = info === "pricing" && auth && database && billingConfig();
   const points = pointsEnabled();
@@ -146,34 +148,6 @@ export default async function InfoPage({
       )}
       {info !== "pricing" && (
         <div className="max-w-prose space-y-4 leading-relaxed [&>h2]:pt-4 [&>h2]:text-2xl [&>h2]:font-semibold [&>h2]:tracking-tight">
-          {info === "learn" && (
-            <dl className="divide-y divide-border [&>div]:grid [&>div]:gap-2 [&>div]:py-5 md:[&>div]:grid-cols-[1fr_2.5fr] [&_dt]:font-semibold">
-              <div>
-                <dt>Browser observation</dt>
-                <dd>
-                  Read which page and consent choice were tested. A connection
-                  identifies a destination. Its contents can remain unknown.
-                </dd>
-              </div>
-              <div>
-                <dt>Policy disclosure</dt>
-                <dd>
-                  Open the cited passage to see what the operator describes
-                  collecting and when a provider gets involved.
-                </dd>
-              </div>
-              <div>
-                <dt>Coverage</dt>
-                <dd>
-                  An unavailable consent control or incomplete visit limits what
-                  DataDeal can verify.{" "}
-                  <Link className={textLink} href="/methodology">
-                    Read the scoring rules
-                  </Link>
-                </dd>
-              </div>
-            </dl>
-          )}
           {info === "terms" && (
             <>
               <p>

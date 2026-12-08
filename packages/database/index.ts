@@ -627,9 +627,10 @@ export function connect(url: string, { reusePool = false } = {}) {
      */
     async recentPublishedDomains({ days = 90, limit = 20 } = {}) {
       const rows = await sql<
-        { domain: string; scanId: string; snapshot: unknown }[]
+        { domain: string; scanId: string; scannedAt: Date; snapshot: unknown }[]
       >`
-        select domain, id as "scanId", report as snapshot from (
+        select domain, id as "scanId", requested_at as "scannedAt",
+          report as snapshot from (
           select distinct on (domain) domain, id, requested_at, report
           from scans where requested_at >= now() - make_interval(days => ${days})
             and report->'demo' = 'false'::jsonb
@@ -1752,7 +1753,9 @@ export function connect(url: string, { reusePool = false } = {}) {
 }
 export type { PaperReward } from "./paper-plane";
 
-function rated(rows: { domain: string; scanId: string; snapshot: unknown }[]) {
+function rated<
+  Row extends { domain: string; scanId: string; snapshot: unknown },
+>(rows: Row[]) {
   return rows.flatMap(({ snapshot, ...row }) => {
     const parsed = scanReport.safeParse(snapshot);
     if (!parsed.success) return [];

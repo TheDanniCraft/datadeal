@@ -4,6 +4,7 @@ import { DomainSearch } from "./search";
 import { RecentReportList } from "./recent-report-list";
 import { database } from "../lib/reports";
 import { link } from "../lib/link-style";
+import { HomeAbout } from "./home-about";
 
 export default async function Home() {
   await connection();
@@ -43,6 +44,7 @@ export default async function Home() {
           <RecentReportList reports={recent.slice(0, 6)} />
         </section>
       )}
+      <HomeAbout />
     </>
   );
 }
