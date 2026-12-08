@@ -29,7 +29,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...pages.map((path) => ({ url: origin + (path === "/" ? "" : path) })),
     ...reports.map(({ domain, scannedAt }) => ({
       url: `${origin}/report/${encodeURIComponent(domain)}`,
-      lastModified: scannedAt,
+      // The driver may hand back the timestamp as text.
+      lastModified: new Date(scannedAt).toISOString(),
     })),
   ];
 }
