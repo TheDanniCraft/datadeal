@@ -34,7 +34,19 @@ export function PrivacyPage() {
               If you don’t have Pro, free reports can show Google AdSense ads.
               Loading them connects your browser to Google, which receives
               technical information such as your IP address and may use cookies.
-              Signed-in Pro members read reports without Google ad scripts.
+              Google and its advertising partners, as third parties, may place
+              and read cookies in your browser and use web beacons or your IP
+              address to collect information from the ads served here. Google
+              explains{" "}
+              <a
+                className={textLink}
+                href="https://policies.google.com/technologies/partner-sites"
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                how it uses information from sites that use its services
+              </a>
+              . Signed-in Pro members read reports without Google ad scripts.
             </p>
             <p>
               In the EEA, the UK and Switzerland, Google’s certified consent
