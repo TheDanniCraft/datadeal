@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { Card } from "@heroui/react/card";
@@ -13,9 +12,17 @@ import { Flow } from "../report/[domain]/report-content";
 import { ProviderLookup, ProviderDisclosure } from "./provider-lookup";
 import { PageHeader } from "../page-header";
 import { link } from "../../lib/link-style";
+import { pageMetadata } from "../../lib/page-metadata";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Data flow" };
+// The network itself is a Pro feature; visitors see only what it offers.
+export const metadata = pageMetadata({
+  path: "/data-flow",
+  title: "Data flow",
+  description:
+    "See which websites tried to reach the same provider during a browser visit.",
+  index: false,
+});
 const pageLayout = "py-10 wrap-anywhere md:py-16";
 
 function ProviderLinks({

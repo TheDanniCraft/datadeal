@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { cardVariants } from "@heroui/styles";
 import { notFound, redirect } from "next/navigation";
@@ -23,6 +24,7 @@ import {
   flightCap,
 } from "@datadeal/contracts/paper-plane";
 import { link, textLink } from "../../lib/link-style";
+import { pageMetadata } from "../../lib/page-metadata";
 
 const pages = {
   methodology: [
@@ -46,6 +48,47 @@ const pages = {
     "Labeled ads and DataDeal Pro help fund privacy reports.",
   ],
 } as const;
+
+/** Title and description for search results, one pair per page. */
+const search: Record<string, [title: string, description: string]> = {
+  methodology: [
+    "How DataDeal rates website privacy",
+    "How a DataDeal privacy score is calculated: what the scanner measures, what each finding costs and what it can't test.",
+  ],
+  learn: [
+    "How to read a privacy report",
+    "What cookies, trackers, advertising IDs and consent banners mean, and how to read the findings in a DataDeal report.",
+  ],
+  pricing: [
+    "Plans and prices",
+    "Privacy ratings and key findings are free. Compare DataDeal Free, Pro and points for advanced reports.",
+  ],
+  terms: ["Terms", "The terms for using DataDeal, its reports and points."],
+  "advertising-disclosure": [
+    "Advertising disclosure",
+    "Where ads appear on DataDeal, what stays free to read and how to control ad privacy settings.",
+  ],
+  privacy: [
+    "Privacy policy",
+    "What data DataDeal processes, why, for how long and which rights you have.",
+  ],
+  imprint: ["Imprint", "Legal provider information and contact for DataDeal."],
+  reporting: [
+    "How reporting works",
+    "Report a wrong privacy rating: what happens next, what it costs and what you get back.",
+  ],
+};
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ info: string }>;
+}): Promise<Metadata> {
+  const { info } = await params;
+  if (!Object.hasOwn(search, info)) return {};
+  const [title, description] = search[info];
+  return pageMetadata({ path: `/${info}`, title, description });
+}
 
 export default async function InfoPage({
   params,

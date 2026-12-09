@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Alert } from "@heroui/react/alert";
 import { Card } from "@heroui/react/card";
 import {
@@ -21,12 +20,14 @@ import { RegionSection } from "./insights-map";
 import { DrillDown } from "./drill-down";
 import { WebCanvas } from "./web-canvas";
 import { layoutNetwork } from "../../lib/web-network";
+import { pageMetadata } from "../../lib/page-metadata";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/insights",
   title: "Insights",
   description:
     "What the websites DataDeal has scanned have in common: scores, trackers, countries and cookie banners. Filter and compare groups side by side.",
-};
+});
 export const dynamic = "force-dynamic";
 
 const sitesLabel = (count: number) =>

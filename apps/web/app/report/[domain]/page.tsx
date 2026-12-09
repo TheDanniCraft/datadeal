@@ -7,6 +7,7 @@ import {
   proIncludedWatches,
 } from "@datadeal/contracts/paper-plane";
 import { RewardFromQuery } from "../../rewards/reward-modal";
+import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 
 import { auth } from "../../../lib/auth";
@@ -53,6 +54,7 @@ import { isPublicWarning } from "../../../lib/public-warnings";
 import { publicContentPageDifference } from "../../../lib/content-page-difference";
 import { publicContentPageSample } from "../../../lib/content-pages";
 import { textLink } from "../../../lib/link-style";
+import { reportMetadata } from "../../../lib/page-metadata";
 import {
   defaultVisitEvidence,
   hasAdvancedSnapshotDetails,
@@ -68,6 +70,19 @@ import {
 } from "../../../lib/local-reward";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ domain: string }>;
+}): Promise<Metadata> {
+  const parsed = siteDomain.safeParse(
+    decodeURIComponent((await params).domain).toLowerCase(),
+  );
+  if (!parsed.success) return {};
+  const [latest] = (await database?.publishedReportDomains(parsed.data)) ?? [];
+  return reportMetadata(parsed.data, latest);
+}
 
 export default async function ReportPage({
   params,

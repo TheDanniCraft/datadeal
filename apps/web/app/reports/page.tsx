@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { connection } from "next/server";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { DomainSearch } from "../search";
@@ -11,12 +10,14 @@ import {
   ReportShelf,
   type ReportItem,
 } from "./report-items";
+import { pageMetadata } from "../../lib/page-metadata";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/reports",
   title: "All reports",
   description:
     "Privacy ratings of websites DataDeal scanned recently, free to open.",
-};
+});
 
 const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 

@@ -8,7 +8,6 @@ const pages = [
   "/",
   "/reports",
   "/insights",
-  "/data-flow",
   "/methodology",
   "/learn",
   "/pricing",
@@ -20,7 +19,7 @@ const pages = [
   "/imprint",
 ];
 
-/** Every page search engines should know, with each published report. */
+/** Every page search engines should know, with each report that has findings. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const origin = appOrigin();

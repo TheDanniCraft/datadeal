@@ -4,7 +4,15 @@ import { DomainSearch } from "./search";
 import { RecentReportList } from "./recent-report-list";
 import { database } from "../lib/reports";
 import { link } from "../lib/link-style";
+import { pageMetadata } from "../lib/page-metadata";
 import { HomeAbout } from "./home-about";
+
+export const metadata = pageMetadata({
+  path: "/",
+  title: "DataDeal: privacy reports and ratings for websites",
+  description:
+    "Check what a website does with your data before you sign up: cookies, trackers, outside companies and its privacy policy, in one free report.",
+});
 
 export default async function Home() {
   await connection();

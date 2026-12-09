@@ -13,12 +13,14 @@ import { Chip } from "@heroui/react/chip";
 import { Separator } from "@heroui/react/separator";
 import { developerApiPreview } from "../../lib/developer-token";
 import { localPointsEnabled } from "../../lib/local-reward";
+import { pageMetadata } from "../../lib/page-metadata";
 
-export const metadata = {
+export const metadata = pageMetadata({
+  path: "/developers",
   title: "Developer API documentation",
   description:
     "Authenticate, read privacy reports, and request scans with the DataDeal developer API.",
-};
+});
 export const dynamic = "force-dynamic";
 const endpoints = [
   [

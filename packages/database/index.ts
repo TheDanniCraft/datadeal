@@ -24,6 +24,7 @@ import {
   calculateAcceptAllScore,
   calculateRejectScore,
   evaluateHeadline,
+  hasReportContent,
   gradeForScore,
   inventoryRating,
   reportSignals,
@@ -641,17 +642,28 @@ export function connect(url: string, { reusePool = false } = {}) {
       return rated(rows);
     },
     /**
-     * Every site with a published report and when its latest one was
-     * scanned, for the sitemap.
+     * The reports worth finding in a search engine, with their rating if they
+     * have one: every site's latest published report that says something
+     * about it. Give a domain to look up that one site.
      */
-    async publishedReportDomains() {
-      return sql<{ domain: string; scannedAt: Date }[]>`
-        select domain, max(requested_at) as "scannedAt"
+    async publishedReportDomains(only?: string) {
+      const rows = await sql<
+        { domain: string; scannedAt: Date; snapshot: unknown }[]
+      >`
+        select distinct on (domain) domain, requested_at as "scannedAt",
+          report as snapshot
         from scans where report->'demo' = 'false'::jsonb
           and state in ('completed', 'partially_completed')
           and domain !~ '(^|\\.)(example\\.(com|org|net)|test|invalid|localhost|example)$'
-        group by domain order by domain
+          ${only === undefined ? sql`` : sql`and domain = ${only}`}
+        order by domain, requested_at desc, id desc
         limit 45000`;
+      return rows.flatMap(({ domain, scannedAt, snapshot }) => {
+        const parsed = scanReport.safeParse(snapshot);
+        if (!parsed.success || !hasReportContent(parsed.data)) return [];
+        const { score, grade } = evaluateHeadline(parsed.data).rating;
+        return [{ domain, scannedAt, score, grade }];
+      });
     },
     /**
      * Every published site's headline rating, for the extension's icon badge.

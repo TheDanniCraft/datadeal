@@ -32,6 +32,7 @@ export {
 } from "./inventory";
 export { grades, gradeForScore, methodologyVersion };
 export { reportSignals, type ReportSignals } from "./signals";
+export { hasReportContent } from "./content";
 export const rulesRevision = "browser-evidence-4";
 
 export const baseScore = 75;
