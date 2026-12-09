@@ -142,12 +142,30 @@ export function captureBannerInFrame(p: BannerPatterns): CapturedBanner | null {
       .trim()
       .slice(0, 80);
   // The colour behind an element: its own, or the first opaque ancestor's.
+  // Modern CSS reports oklch(), lab() or color(srgb …); paint it once to
+  // read it back as plain rgb()/rgba(), which the report and contrast use.
+  const paint = document.createElement("canvas").getContext("2d", {
+    willReadFrequently: true,
+  });
+  const toRgb = (color?: string): string | undefined => {
+    if (!color || color === "transparent") return undefined;
+    if (/^rgba?\(\d+,\s*\d+,\s*\d+(,\s*[\d.]+)?\)$/.test(color)) return color;
+    if (!paint) return undefined;
+    paint.clearRect(0, 0, 1, 1);
+    paint.fillStyle = "#000";
+    paint.fillStyle = color;
+    paint.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data;
+    if (a === 0) return undefined;
+    return a === 255
+      ? `rgb(${r}, ${g}, ${b})`
+      : `rgba(${r}, ${g}, ${b}, ${Math.round((a / 255) * 100) / 100})`;
+  };
   const backgroundOf = (element: Element | null): string | undefined => {
     for (let node = element; node; node = node.parentElement) {
-      const color = getComputedStyle(node).backgroundColor;
-      const alpha = color.match(/rgba\([^)]*,\s*([\d.]+)\)/)?.[1];
-      if (color && color !== "transparent" && (!alpha || Number(alpha) > 0.5))
-        return color;
+      const color = toRgb(getComputedStyle(node).backgroundColor);
+      const alpha = color?.match(/rgba\([^)]*,\s*([\d.]+)\)/)?.[1];
+      if (color && (!alpha || Number(alpha) > 0.5)) return color;
     }
     return undefined;
   };
@@ -250,8 +268,8 @@ export function captureBannerInFrame(p: BannerPatterns): CapturedBanner | null {
           sources,
           box: boxOf(element),
           background,
-          color: style.color,
-          contrast: contrastOf(style.color, background),
+          color: toRgb(style.color),
+          contrast: contrastOf(toRgb(style.color), background),
           fontSize: Number.parseFloat(style.fontSize) || undefined,
         },
       ];
