@@ -2,6 +2,12 @@ import type { NextConfig } from "next";
 import { resolve } from "node:path";
 import { umamiRewrites } from "./lib/umami";
 
+// Share pictures read their fonts from disk.
+const shareFonts = [
+  "./app/fonts/Inter-Regular.ttf",
+  "./app/fonts/Inter-Bold.ttf",
+];
+
 const config: NextConfig = {
   distDir:
     process.env.DATADEAL_BROWSER_TEST === "true"
@@ -13,10 +19,9 @@ const config: NextConfig = {
     // The PDF report reads the site font from disk.
     outputFileTracingIncludes: {
       "/api/v1/domains/[domain]/pdf": ["./app/fonts/Inter.ttf"],
-      "/insights/facts/[key]/image": [
-        "./app/fonts/Inter-Regular.ttf",
-        "./app/fonts/Inter-Bold.ttf",
-      ],
+      "/insights/facts/[key]/image": shareFonts,
+      "/share/[page]": shareFonts,
+      "/report/[domain]/image": [...shareFonts, "./public/favicons/*"],
     },
   }),
   transpilePackages: [

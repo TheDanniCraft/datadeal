@@ -648,21 +648,21 @@ export function connect(url: string, { reusePool = false } = {}) {
      */
     async publishedReportDomains(only?: string) {
       const rows = await sql<
-        { domain: string; scannedAt: Date; snapshot: unknown }[]
+        { domain: string; scanId: string; scannedAt: Date; snapshot: unknown }[]
       >`
-        select distinct on (domain) domain, requested_at as "scannedAt",
-          report as snapshot
+        select distinct on (domain) domain, id as "scanId",
+          requested_at as "scannedAt", report as snapshot
         from scans where report->'demo' = 'false'::jsonb
           and state in ('completed', 'partially_completed')
           and domain !~ '(^|\\.)(example\\.(com|org|net)|test|invalid|localhost|example)$'
           ${only === undefined ? sql`` : sql`and domain = ${only}`}
         order by domain, requested_at desc, id desc
         limit 45000`;
-      return rows.flatMap(({ domain, scannedAt, snapshot }) => {
+      return rows.flatMap(({ snapshot, ...row }) => {
         const parsed = scanReport.safeParse(snapshot);
         if (!parsed.success || !hasReportContent(parsed.data)) return [];
         const { score, grade } = evaluateHeadline(parsed.data).rating;
-        return [{ domain, scannedAt, score, grade }];
+        return [{ ...row, score, grade }];
       });
     },
     /**

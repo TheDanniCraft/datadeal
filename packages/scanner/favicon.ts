@@ -143,3 +143,46 @@ export async function readSiteFavicon(host: string, signal: AbortSignal) {
     }
   }
 }
+
+/** Pixels an icon link promises; touch icons are 180 px unless they say so. */
+function iconSize(tag: string) {
+  const size = Number(tag.match(/\bsizes=["']?(\d+)x/i)?.[1] ?? 0);
+  return size || (/apple-touch-icon/i.test(tag) ? 180 : 0);
+}
+
+/**
+ * The sharpest icon a site offers, for pictures that show it large: the
+ * biggest one its homepage links, its touch icon, then the small favicon.
+ * PNG, JPEG or ICO only, the formats a picture can be drawn from.
+ */
+export async function readSiteLogo(host: string, signal: AbortSignal) {
+  const drawable = async (url: URL) => {
+    const result = await get(url, signal, maxIconBytes).catch(() => undefined);
+    const icon = result && iconDataUrl(result.body);
+    return icon?.startsWith("data:image/webp") ? undefined : icon;
+  };
+  const names = host.startsWith("www.") ? [host] : [host, "www." + host];
+  for (const name of names) {
+    const page = await get(
+      new URL(`https://${name}/`),
+      signal,
+      maxHtmlBytes,
+      0,
+      true,
+    ).catch(() => undefined);
+    if (!page || !/text\/html/i.test(page.type)) continue;
+    const tags = (page.body.toString("utf8").match(/<link\b[^>]*>/gi) ?? [])
+      .filter((tag) => iconSize(tag) >= 48)
+      .sort((a, b) => iconSize(b) - iconSize(a));
+    for (const link of linkedIcons(tags.join(""), page.url)) {
+      const icon = await drawable(link);
+      if (icon) return icon;
+    }
+    break;
+  }
+  for (const path of ["/apple-touch-icon.png", "/favicon.ico"])
+    for (const name of names) {
+      const icon = await drawable(new URL(`https://${name}${path}`));
+      if (icon) return icon;
+    }
+}
