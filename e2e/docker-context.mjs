@@ -22,6 +22,9 @@ const shared = [
 ];
 const web = [
   "apps/web/app/report/[domain]/page.tsx",
+  "apps/web/app/report/[domain]/image/route.tsx",
+  "apps/web/app/fonts/Inter-Regular.ttf",
+  "apps/web/app/fonts/Inter-Bold.ttf",
   "apps/web/app/api/v1/reports/[domain]/route.ts",
   "apps/web/lib/ads/visitor.ts",
   "apps/web/public/favicons/bild.png",

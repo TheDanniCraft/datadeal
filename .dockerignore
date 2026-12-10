@@ -17,6 +17,8 @@
 !apps/web/app/globals.css
 !apps/web/app/favicon.ico
 !apps/web/app/fonts/Inter.ttf
+!apps/web/app/fonts/Inter-Regular.ttf
+!apps/web/app/fonts/Inter-Bold.ttf
 !apps/web/app/fonts/Inter-OFL.txt
 !apps/web/lib/**/*.ts
 !apps/web/lib/**/*.tsx
