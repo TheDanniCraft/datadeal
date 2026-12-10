@@ -86,7 +86,7 @@ export default async function ReportsPage() {
     ],
     [
       `${share(reports.filter((r) => r.signals.outsideEu).length)}%`,
-      "hosted outside the EU",
+      "send data outside the EU",
     ],
   ] as const;
 
@@ -112,19 +112,24 @@ export default async function ReportsPage() {
 
       {reports.length ? (
         <>
-          <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {facts.map(([value, label]) => (
-              <div
-                className="grid gap-1 rounded-2xl bg-surface p-4"
-                key={label}
-              >
-                <dt className="order-2 text-sm text-muted">{label}</dt>
-                <dd className="order-1 text-2xl font-semibold tabular-nums">
-                  {value}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <div className="grid gap-3">
+            <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              {facts.map(([value, label]) => (
+                <div
+                  className="grid gap-1 rounded-2xl bg-surface p-4"
+                  key={label}
+                >
+                  <dt className="order-2 text-sm text-muted">{label}</dt>
+                  <dd className="order-1 text-2xl font-semibold tabular-nums">
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-sm text-muted">
+              Percentages are shares of the rated sites.
+            </p>
+          </div>
 
           <section aria-labelledby="latest" className="grid gap-4">
             <div className="flex items-center gap-3">
