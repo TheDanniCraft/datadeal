@@ -24,6 +24,8 @@ type Row = {
   tag: string;
   sites: number;
   median: number | null;
+  /** Sites with a rating; only these can show tracking before the choice. */
+  rated: number;
   tracks: number;
 };
 type Site = {
@@ -156,7 +158,9 @@ export function DrillDown({
       sort.column === "median"
         ? (row.median ?? -1)
         : sort.column === "tracks"
-          ? row.tracks / row.sites
+          ? row.rated
+            ? row.tracks / row.rated
+            : -1
           : sort.column === "lift"
             ? row.sites / group.sites - (overall[row.tag] ?? 0) / total
             : row.sites;
@@ -457,7 +461,7 @@ export function DrillDown({
                         {row.median ?? "–"}
                       </Table.Cell>
                       <Table.Cell className="text-end text-muted tabular-nums max-sm:hidden">
-                        {percent(row.tracks, row.sites)}%
+                        {row.rated ? percent(row.tracks, row.rated) + "%" : "–"}
                       </Table.Cell>
                     </Table.Row>
                   );
@@ -479,7 +483,8 @@ export function DrillDown({
               <span className="max-sm:hidden">
                 {filteredPath &&
                   " “vs all sites” compares the share here with all scanned sites."}{" "}
-                “Track first” is the share that tracks before you choose.
+                “Track first” is the share of rated sites that track before you
+                choose.
               </span>
             </>
           )}

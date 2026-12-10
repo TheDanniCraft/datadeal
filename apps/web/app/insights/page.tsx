@@ -140,11 +140,10 @@ export default async function InsightsPage({
       ] as const
     ).map(([label, key]) => ({
       label,
-      values: data.map((group) =>
-        group.insight.summary.sites
-          ? share(group.insight.summary[key], group.insight.summary.sites)
-          : null,
-      ),
+      values: data.map(({ insight: { summary } }) => {
+        const sites = key === "tracks" ? summary.rated : summary.sites;
+        return sites ? share(summary[key], sites) : null;
+      }),
       unit: "%",
       lowerIsBetter: true,
     })),
@@ -257,9 +256,9 @@ export default async function InsightsPage({
                   },
                   {
                     title: "Track before you choose",
-                    value: summary.sites ? summary.tracks / summary.sites : 0,
+                    value: summary.rated ? summary.tracks / summary.rated : 0,
                     style: "percent",
-                    note: sitesLabel(summary.tracks),
+                    note: `${summary.tracks} of ${summary.rated} rated`,
                   },
                   {
                     title: "Send data outside the EU",

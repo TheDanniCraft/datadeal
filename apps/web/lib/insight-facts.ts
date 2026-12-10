@@ -6,6 +6,7 @@ type Summary = {
   sites: number;
   rated: number;
   median: number | null;
+  /** Of the rated sites: without a rating this is unknown. */
   tracks: number;
   outside_eu: number;
   fingerprinting: number;
@@ -36,6 +37,10 @@ const shares = [
   ["fingerprinting", "fingerprint your browser"],
 ] as const;
 
+/** The sites a share is measured on. */
+const base = (summary: Summary, key: (typeof shares)[number][0]) =>
+  key === "tracks" ? summary.rated : summary.sites;
+
 /** A gap smaller than this is within what a small sample can do by chance. */
 const meaningfulShare = 10;
 const meaningfulScore = 5;
@@ -53,19 +58,19 @@ export function insightFacts(
   const facts: InsightFact[] = [];
   if (all.sites < insightMinimum) return facts;
 
-  const tracks = percent(all.tracks, all.sites);
-  facts.push({
-    key: "overall~tracks",
-    figure: tracks + "%",
-    text: `of the scanned sites track you before you choose anything in their cookie banner.`,
-    sites: all.sites,
-    href: insightsHref(["tracks:before-choice"]),
-  });
+  if (all.rated >= insightMinimum)
+    facts.push({
+      key: "overall~tracks",
+      figure: percent(all.tracks, all.rated) + "%",
+      text: `of the rated sites track you before you choose anything in their cookie banner.`,
+      sites: all.rated,
+      href: insightsHref(["tracks:before-choice"]),
+    });
   const outside = percent(all.outside_eu, all.sites);
   facts.push({
     key: "overall~outside",
     figure: outside + "%",
-    text: `of them send data to companies outside the EU.`,
+    text: `of the scanned sites send data to companies outside the EU.`,
     sites: all.sites,
     href: insightsHref(["data:outside-eu"]),
   });
@@ -82,14 +87,16 @@ export function insightFacts(
     if (summary.sites < insightMinimum) continue;
     const name = groupName(tag);
     for (const [key, verb] of shares) {
-      const group = percent(summary[key], summary.sites);
-      const overall = percent(all[key], all.sites);
+      const sites = base(summary, key);
+      if (sites < insightMinimum) continue;
+      const group = percent(summary[key], sites);
+      const overall = percent(all[key], base(all, key));
       if (Math.abs(group - overall) < meaningfulShare) continue;
       facts.push({
         key: `${tag}~${key}`,
         figure: group + "%",
-        text: `of ${name} ${verb}, against ${overall}% of all scanned sites.`,
-        sites: summary.sites,
+        text: `of ${name} ${verb}, against ${overall}% of all ${key === "tracks" ? "rated" : "scanned"} sites.`,
+        sites,
         href: insightsHref([], [tag]),
       });
     }

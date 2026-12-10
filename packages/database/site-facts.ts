@@ -530,7 +530,7 @@ export function insightStorage(sql: Sql) {
     /**
      * The drill-down table for the sites carrying all `tags`: for every
      * value of every dimension, how many sites have it, their median score
-     * and how many track before the visitor chooses.
+     * and how many of the rated ones track before the visitor chooses.
      *
      * Site type, country and hosting describe sites. Purpose, company and
      * service describe connections, so choosing one narrows the connections
@@ -544,6 +544,7 @@ export function insightStorage(sql: Sql) {
         {
           tag: string;
           sites: number;
+          rated: number;
           median: number | null;
           tracks: number;
         }[]
@@ -572,8 +573,9 @@ export function insightStorage(sql: Sql) {
         all_values as (
           select * from site_values union all select * from connection_values)
         select tag, count(*)::int as sites,
+          count(score)::int as rated,
           (percentile_cont(0.5) within group (order by score))::int as median,
-          count(*) filter (where tracks)::int as tracks
+          count(score) filter (where tracks)::int as tracks
         from all_values
         where not (tag = any(${filter}::text[]))
         group by tag order by sites desc, tag limit 1200`;
@@ -613,7 +615,8 @@ export function insightStorage(sql: Sql) {
     /**
      * Everything the insights page shows for the sites carrying all `tags`:
      * how many, their scores and shares, the most common other tags, and the
-     * sites themselves.
+     * sites themselves. Tracking before the choice is read from the rating, so
+     * `tracks` counts rated sites and is a share of `rated`, not of `sites`.
      */
     async insights(tags: readonly string[]) {
       const filter = textArray(sql, tags);
@@ -636,7 +639,7 @@ export function insightStorage(sql: Sql) {
           count(score)::int as rated,
           round(avg(score))::int as average,
           (percentile_cont(0.5) within group (order by score))::int as median,
-          count(*) filter (where (facts->>'tracksBeforeChoice')::boolean)::int as tracks,
+          count(score) filter (where (facts->>'tracksBeforeChoice')::boolean)::int as tracks,
           count(*) filter (where (facts->>'outsideEu')::boolean)::int as outside_eu,
           count(*) filter (where (facts->>'fingerprinting')::boolean)::int as fingerprinting,
           count(*) filter (where facts->>'banner' is not null)::int as with_banner,

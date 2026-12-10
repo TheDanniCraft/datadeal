@@ -30,6 +30,21 @@ it("reports overall shares and the most common tracker", () => {
   expect(facts.every((fact) => fact.sites === 100)).toBe(true);
 });
 
+it("measures tracking on rated sites only, as the reports page does", () => {
+  const all = { ...summary(135, 100), rated: 112 };
+  const facts = insightFacts(all, undefined, [
+    // Enough sites, but too few with a rating to compare their tracking.
+    { tag: "country:de", summary: { ...summary(40, 10), rated: 12 } },
+  ]);
+  expect(facts[0]).toMatchObject({
+    key: "overall~tracks",
+    figure: "89%",
+    sites: 112,
+  });
+  expect(facts[0].text).toContain("rated sites");
+  expect(facts.some((fact) => fact.key === "country:de~tracks")).toBe(false);
+});
+
 it("only states group differences that are large enough and well sampled", () => {
   const facts = insightFacts(summary(100, 60), undefined, [
     // 90% vs 60%: stated.
