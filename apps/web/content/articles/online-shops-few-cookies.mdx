@@ -1,0 +1,80 @@
+Online shops have a reputation for being cookie monsters. Our scans tell a more interesting story. The shops we scanned leave fewer cookies than the average website, and their cookie banners are fairer than most. Yet every shop we could rate started tracking before we had made a choice. We looked at the 21 online shops DataDeal has scanned so far, mostly big German names, from [otto.de](/report/otto.de) and [mediamarkt.de](/report/mediamarkt.de) to [dm.de](/report/dm.de) and [ikea.com](/report/ikea.com).
+
+## The short version
+
+- All 18 shops we could rate contacted tracking services or set tracking IDs **before** we answered their cookie banner. Across all sites we scan, it is 90%.
+- A third of the shops used techniques that can fingerprint your browser, twice the share we see elsewhere.
+- After “Accept all”, a typical shop left **26 cookies**, fewer than the 31 of a typical website.
+- A third of the shops made rejecting as easy as accepting. Across all sites, it is 15%.
+
+<Ad />
+
+## Shops against everything else
+
+<FigureTable
+  label="Online shops compared with all sites"
+  columns={["Figure", "Shops", "All sites"]}
+  rows={[
+    ["Median score", "51 / 100", "52 / 100"],
+    ["Track before you choose", "100%", "90%"],
+    ["Fingerprint your browser", "33%", "16%"],
+    ["Cookies after “Accept all” (median)", "26", "31"],
+    ["Reject as easy as accept", "33%", "15%"],
+    ["Send data outside the EU", "100%", "91%"],
+  ]}
+  caption="21 online shops and 135 sites overall, as of 19 December 2026. Tracking shares count rated sites only; 18 of the 21 shops are rated."
+/>
+
+On paper, shops look like average citizens of the web: their median score is 51, one point below the typical site. But they get there differently. They do better on the things you can see, a banner with a fair reject button and fewer cookies, and worse on the things you can’t: what happens before you click, and how your browser is recognised.
+
+## Fewer cookies doesn’t mean less tracking
+
+[ikea.com](/report/ikea.com) is the clearest example. After “Accept all”, it left only 7 cookies in our browser, fewer than 94% of the sites we scanned. Its cookie banner makes rejecting as easy as accepting. And yet it scored 24 out of 100, the lowest of all the shops.
+
+The reason is what happened before we chose anything. The site shares browser IDs with advertising companies, and some of that started before we had answered the banner. Tracking before the choice alone cost it 77 points. In total, we counted 35 outside companies on the site, 19 of them in advertising. A single ID sent to the right company does more than dozens of harmless cookies, which is why DataDeal rates what a site shares and with whom, not how many cookies it sets.
+
+## Who is watching you shop
+
+These are the companies we saw most often on the shops, counting a company once per site:
+
+<FigureTable
+  label="Companies on online shops"
+  columns={["Company", "Shops"]}
+  rows={[
+    ["Google", "15 of 21"],
+    ["Meta", "10 of 21"],
+    ["Microsoft", "8 of 21"],
+    ["Criteo", "6 of 21"],
+    ["Pinterest", "6 of 21"],
+    ["Medallia", "5 of 21"],
+    ["Usercentrics", "5 of 21"],
+    ["Bytedance (TikTok)", "4 of 21"],
+    ["OneTrust", "4 of 21"],
+  ]}
+/>
+
+The mix differs from news sites. News sites are full of ad exchanges that sell the space on the page. Shops instead talk to the platforms where they buy their own ads: Meta, Microsoft’s Bing, Pinterest and TikTok. Those platforms want to know whether the ad you saw on Instagram led to a purchase, so the shop’s page can report back what you looked at and what you bought. Criteo then brings the products you left behind back to you on other websites.
+
+Two names on the list are there for a different reason. Usercentrics and OneTrust make cookie banners. The tool that asks for your consent is itself an outside company your browser talks to, and it has to load before you’ve answered, because it shows the banner.
+
+## The best and the worst
+
+[thomann.de](/report/thomann.de), the music store, scored 85, the best of the group. Before a choice, our browser reached just two outside domains on its homepage, and the only real costs were Google Tag Manager and Cloudflare. [check24.de](/report/check24.de) followed with 69, [ebay.de](/report/ebay.de) with 63.
+
+At the bottom sit [ikea.com](/report/ikea.com) with 24, [alternate.de](/report/alternate.de) with 29, and [dm.de](/report/dm.de) and [congstar.de](/report/congstar.de) with 31. The big electronics chains [mediamarkt.de](/report/mediamarkt.de) and [saturn.de](/report/saturn.de) landed in the middle, at 61 and 60.
+
+Three big shops, [amazon.de](/report/amazon.de), [amazon.com](/report/amazon.com) and [idealo.de](/report/idealo.de), have no score yet. They count towards the 21 shops, but not towards the tracking shares, which only count rated sites.
+
+<Ad />
+
+## What you can do
+
+- **Reject when the button is there.** A third of these shops make it as easy as accepting. It won’t stop what happens before you choose, but it stops a lot of what happens after.
+- **Look at the before, not the count.** A short cookie list says little. In every report, the “Before you choose” part shows who your browser talked to before you had a say.
+- **Check the shop you use most.** Every shop here has a free report. If yours is missing, you can request a scan.
+
+## How we measured
+
+DataDeal opens each shop’s homepage, and where it can a few other pages, in a fresh browser on a server in the EU, without an account, cart or history. It records what happens before any choice, after “Reject all” and after “Accept all”, groups every outside connection by the company behind it, and reads the privacy policy. Each report shows its own scan date; the scans in this article ran between 1 and 16 December 2026.
+
+We didn’t log in, search or put anything in a cart, so what happens at checkout is outside these figures. Twenty-one shops is a small group; treat the comparison as a strong hint, not a census of online retail. [The full methodology](/methodology) · [The live figures for shops](/insights?g=category:shop)

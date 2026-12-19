@@ -30,6 +30,7 @@ const web = [
   "apps/web/public/favicons/bild.png",
   "apps/web/mdx-components.tsx",
   "apps/web/content/articles/news-sites-before-you-accept.mdx",
+  "apps/web/content/articles/online-shops-few-cookies.mdx",
 ];
 const worker = [
   "apps/worker/index.ts",

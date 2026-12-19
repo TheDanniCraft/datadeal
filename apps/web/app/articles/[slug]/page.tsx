@@ -15,11 +15,13 @@ import { pageMetadata } from "../../../lib/page-metadata";
 import { textLink } from "../../../lib/link-style";
 import { adsenseSlots, sampleDisplayUnit } from "../../../lib/ads/adsense";
 import NewsSites from "../../../content/articles/news-sites-before-you-accept.mdx";
+import OnlineShops from "../../../content/articles/online-shops-few-cookies.mdx";
 import { ArticleAd } from "./article-ad";
 import { FigureTable } from "./figure-table";
 
 /** Each article's body, written in content/articles. */
 const bodies: Record<ArticleSlug, MDXContent> = {
+  "online-shops-few-cookies": OnlineShops,
   "news-sites-before-you-accept": NewsSites,
 };
 

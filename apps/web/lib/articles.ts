@@ -7,6 +7,15 @@ import type { AuthorSlug } from "./authors";
  */
 export const articles = [
   {
+    slug: "online-shops-few-cookies",
+    title: "Online shops: fewer cookies, earlier tracking",
+    description:
+      "We scanned 21 online shops. They leave fewer cookies than most sites, yet every shop we could rate started tracking before we answered the cookie banner.",
+    published: "2026-12-19",
+    author: "thedannicraft",
+    topic: "Study",
+  },
+  {
     slug: "news-sites-before-you-accept",
     title: "What news sites do before you click “Accept”",
     description:
