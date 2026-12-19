@@ -11,6 +11,7 @@
 !apps/web/next.config.ts
 !apps/web/postcss.config.mjs
 !apps/web/proxy.ts
+!apps/web/mdx-components.tsx
 !apps/web/app/**/*.ts
 !apps/web/app/**/*.tsx
 !apps/web/app/**/*.module.css
@@ -22,6 +23,7 @@
 !apps/web/app/fonts/Inter-OFL.txt
 !apps/web/lib/**/*.ts
 !apps/web/lib/**/*.tsx
+!apps/web/content/**/*.mdx
 !apps/web/scripts/build.mjs
 !apps/web/scripts/build-standalone.mjs
 !apps/web/scripts/check-heroui-pro.mjs

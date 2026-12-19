@@ -43,7 +43,9 @@ export function umamiRewrites() {
 
 const publicPages = new Set([
   "/",
+  "/about",
   "/advertising-disclosure",
+  "/articles",
   "/compare",
   "/data-flow",
   "/imprint",
@@ -57,5 +59,6 @@ const publicPages = new Set([
 
 export function publicPageCategory(pathname: string) {
   if (/^\/report\/[^/]+\/?$/.test(pathname)) return "/report";
+  if (/^\/(articles|authors)\/[a-z0-9-]+\/?$/.test(pathname)) return pathname;
   return publicPages.has(pathname) ? pathname : undefined;
 }

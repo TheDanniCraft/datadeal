@@ -1,6 +1,7 @@
 import { inventoryCosts, grades } from "@datadeal/scoring";
 import { currentFacts } from "../../../lib/insight-fact-data";
 import { database } from "../../../lib/reports";
+import { articles } from "../../../lib/articles";
 import { isSharePage, type SharePage } from "../../../lib/page-metadata";
 import {
   ShareBrand,
@@ -73,6 +74,22 @@ const cards: Record<SharePage, Card> = {
       ["Visitor ID for analytics", `−${inventoryCosts.analyticsId}`],
       ["Advertising ID", `−${inventoryCosts.advertisingId}`],
       ["Linked ad profile", `−${inventoryCosts.linkedAdvertising}`],
+    ],
+  },
+  articles: {
+    title: "What websites do with your data",
+    text: "Studies across every site we scan, and guides to protecting yourself.",
+    rows: async () =>
+      articles.slice(0, 4).map((article) => [article.title] as Row),
+  },
+  about: {
+    title: "About DataDeal",
+    text: "Who runs it, how it judges websites, and why a privacy site shows ads.",
+    rows: async () => [
+      ["Sites can pay for a rating", "never"],
+      ["Score, verdict and sources", "free"],
+      ["Ads with Pro", "none"],
+      ["Code", "public"],
     ],
   },
   pricing: {

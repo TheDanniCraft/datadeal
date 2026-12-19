@@ -33,6 +33,7 @@ const footerColumns = [
     [
       ["/reports", "Reports"],
       ["/insights", "Insights"],
+      ["/articles", "Articles"],
       ["/data-flow", "Data flow"],
       ["/methodology", "Methodology"],
     ],
@@ -43,6 +44,7 @@ const footerColumns = [
       ["/pricing", "Pricing"],
       ["/developers", "API docs"],
       ["/account", "Account"],
+      ["/about", "About"],
     ],
   ],
   [

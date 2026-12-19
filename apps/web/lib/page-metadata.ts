@@ -8,6 +8,8 @@ const sharePages = [
   "insights",
   "methodology",
   "learn",
+  "articles",
+  "about",
   "pricing",
   "developers",
   "privacy",

@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
+import createMDX from "@next/mdx";
 import { resolve } from "node:path";
 import { umamiRewrites } from "./lib/umami";
+
+// Compiled MDX imports React through lib/mdx-jsx (see the files there).
+const mdxJsx = "datadeal-mdx-jsx";
 
 // Share pictures read their fonts from disk.
 const shareFonts = [
@@ -34,6 +38,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
   webpack(config, { webpack, isServer, dev }) {
+    config.resolve.alias[mdxJsx] = resolve(__dirname, "lib/mdx-jsx");
     if (!isServer && !dev)
       config.plugins.push(require("./scripts/client-notices.cjs"));
     // HeroUI Pro beta.11's TextShimmer uses custom merge groups. In
@@ -80,4 +85,5 @@ const config: NextConfig = {
     ];
   },
 };
-export default config;
+// Articles are MDX files in content/, compiled at build time.
+export default createMDX({ options: { jsxImportSource: mdxJsx } })(config);

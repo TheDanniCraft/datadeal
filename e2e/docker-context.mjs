@@ -28,6 +28,8 @@ const web = [
   "apps/web/app/api/v1/reports/[domain]/route.ts",
   "apps/web/lib/ads/visitor.ts",
   "apps/web/public/favicons/bild.png",
+  "apps/web/mdx-components.tsx",
+  "apps/web/content/articles/news-sites-before-you-accept.mdx",
 ];
 const worker = [
   "apps/worker/index.ts",

@@ -113,8 +113,8 @@ export function HomeAbout() {
           . Sites can’t pay for a rating, and neither ads nor Pro change a
           score: ads on free reports help pay for the scans, and Pro removes
           them.{" "}
-          <Link className={textLink} href="/advertising-disclosure">
-            Advertising disclosure
+          <Link className={textLink} href="/about">
+            More about DataDeal
           </Link>
         </p>
       </section>

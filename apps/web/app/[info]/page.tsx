@@ -7,6 +7,7 @@ import { PrivacyPage } from "./privacy-page";
 import { ImprintPage } from "./imprint-page";
 import { ReportingPage } from "./reporting-page";
 import { LearnPage } from "./learn-page";
+import { AboutPage } from "./about-page";
 import { getPricing } from "@datadeal/config";
 import { PrivacySettingsLink } from "../../lib/ads/privacy-settings";
 import { AdvertisingFaq, AdvertisingPrivacyHelp } from "./advertising-faq";
@@ -73,6 +74,10 @@ const search: Record<string, [title: string, description: string]> = {
     "What data DataDeal processes, why, for how long and which rights you have.",
   ],
   imprint: ["Imprint", "Legal provider information and contact for DataDeal."],
+  about: [
+    "About DataDeal",
+    "Who runs DataDeal, how it judges websites, and why a privacy site shows ads: what it costs and who pays for it.",
+  ],
   reporting: [
     "How reporting works",
     "Report a wrong privacy rating: what happens next, what it costs and what you get back.",
@@ -100,6 +105,7 @@ export default async function InfoPage({
   if (info === "privacy") return <PrivacyPage />;
   if (info === "imprint") return <ImprintPage />;
   if (info === "reporting") return <ReportingPage />;
+  if (info === "about") return <AboutPage />;
   if (!Object.hasOwn(pages, info)) notFound();
   if (info === "methodology") return <MethodologyPage />;
   if (info === "learn") return <LearnPage />;
@@ -254,17 +260,18 @@ export default async function InfoPage({
             <>
               <h2>Where ads appear</h2>
               <p>
-                Visitors without Pro can see Google AdSense ads on free reports.
-                In the EEA, the UK and Switzerland, Google’s certified consent
-                message (IAB TCF) asks first whether ads may use cookies or
-                personal data; without consent Google shows only limited,
-                non-personalized ads. Rewarded ads for points are not live yet.
+                Visitors without Pro can see Google AdSense ads on free reports
+                and between the sections of articles. In the EEA, the UK and
+                Switzerland, Google’s certified consent message (IAB TCF) asks
+                first whether ads may use cookies or personal data; without
+                consent Google shows only limited, non-personalized ads.
+                Rewarded ads for points are not live yet.
               </p>
               <h2>What remains free</h2>
               <p>
                 The score, verdict, summary, key findings, critical warnings,
-                and source links are free to read. Pro members see ad-free
-                reports when signed in.
+                and source links are free to read, and so is every article. Pro
+                members see reports and articles without ads when signed in.
               </p>
               <PrivacySettingsLink className={link}>
                 Review your privacy settings

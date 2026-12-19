@@ -2,6 +2,8 @@ import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { appOrigin } from "@datadeal/config";
 import { database } from "../lib/reports";
+import { articles } from "../lib/articles";
+import { authorPath, authors, type AuthorSlug } from "../lib/authors";
 
 /** Pages that stand on their own, most important first. */
 const pages = [
@@ -10,6 +12,8 @@ const pages = [
   "/insights",
   "/methodology",
   "/learn",
+  "/articles",
+  "/about",
   "/pricing",
   "/developers",
   "/advertising-disclosure",
@@ -19,13 +23,20 @@ const pages = [
   "/imprint",
 ];
 
-/** Every page search engines should know, with each report that has findings. */
+/** Every page search engines should know, each article, and each report that has findings. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const origin = appOrigin();
   const reports = (await database?.publishedReportDomains()) ?? [];
   return [
     ...pages.map((path) => ({ url: origin + (path === "/" ? "" : path) })),
+    ...articles.map(({ slug, published }) => ({
+      url: `${origin}/articles/${slug}`,
+      lastModified: published,
+    })),
+    ...Object.keys(authors).map((slug) => ({
+      url: origin + authorPath(slug as AuthorSlug),
+    })),
     ...reports.map(({ domain, scannedAt }) => ({
       url: `${origin}/report/${encodeURIComponent(domain)}`,
       // The driver may hand back the timestamp as text.

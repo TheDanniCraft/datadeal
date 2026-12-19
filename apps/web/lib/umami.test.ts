@@ -61,6 +61,10 @@ test("Umami requires an HTTPS origin and a valid website ID", () => {
 test("only known public page categories are eligible", () => {
   expect(publicPageCategory("/report/private-lookup.example")).toBe("/report");
   expect(publicPageCategory("/methodology")).toBe("/methodology");
+  expect(publicPageCategory("/about")).toBe("/about");
+  expect(publicPageCategory("/articles/news-sites-before-you-accept")).toBe(
+    "/articles/news-sites-before-you-accept",
+  );
   for (const path of [
     "/account",
     "/account/billing/return/secret",

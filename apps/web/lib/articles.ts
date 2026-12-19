@@ -1,0 +1,40 @@
+import type { AuthorSlug } from "./authors";
+
+/**
+ * Articles written for DataDeal, newest first. Each one's body is
+ * content/articles/<slug>.mdx. Figures in an article are as of its date;
+ * the live ones are on /insights.
+ */
+export const articles = [
+  {
+    slug: "news-sites-before-you-accept",
+    title: "What news sites do before you click “Accept”",
+    description:
+      "We scanned 22 news and magazine sites. Most start tracking before you answer the cookie banner, and after “Accept all” a typical one leaves 45 cookies.",
+    published: "2026-12-19",
+    author: "thedannicraft",
+    topic: "Study",
+  },
+] as const satisfies readonly {
+  slug: string;
+  title: string;
+  description: string;
+  published: string;
+  author: AuthorSlug;
+  topic: string;
+}[];
+
+export type Article = (typeof articles)[number];
+export type ArticleSlug = Article["slug"];
+
+export const findArticle = (slug: string) =>
+  articles.find((article) => article.slug === slug);
+
+/** "19 December 2026", the way the site writes dates. */
+export const articleDate = (date: string) =>
+  new Date(date + "T12:00:00Z").toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
