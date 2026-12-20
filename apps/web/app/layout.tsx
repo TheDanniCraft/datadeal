@@ -45,6 +45,7 @@ const footerColumns = [
       ["/developers", "API docs"],
       ["/account", "Account"],
       ["/about", "About"],
+      ["https://status.datadeal.app", "Status"],
     ],
   ],
   [
