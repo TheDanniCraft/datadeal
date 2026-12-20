@@ -19,6 +19,9 @@ import { brand } from "@datadeal/config";
 import { linkVariants } from "@heroui/styles";
 import { Separator } from "@heroui/react/separator";
 import { SiteNavigation } from "./site-navigation";
+import { ServiceStatus, ServiceStatusLink } from "./service-status";
+import { unknownServiceStatus } from "../lib/service-status";
+import { Suspense } from "react";
 import { ScanToastProvider } from "./report/[domain]/request-scan";
 import "./globals.css";
 
@@ -45,7 +48,6 @@ const footerColumns = [
       ["/developers", "API docs"],
       ["/account", "Account"],
       ["/about", "About"],
-      ["https://status.datadeal.app", "Status"],
     ],
   ],
   [
@@ -152,6 +154,11 @@ export default async function Layout({
                 {brand.name}
               </Link>
               <p className="max-w-64 text-sm text-muted">{brand.tagline}</p>
+              <Suspense
+                fallback={<ServiceStatusLink status={unknownServiceStatus} />}
+              >
+                <ServiceStatus />
+              </Suspense>
             </div>
             {footerColumns.map(([title, links]) => (
               <nav
