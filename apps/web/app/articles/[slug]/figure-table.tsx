@@ -4,18 +4,22 @@ import { Table } from "@heroui/react";
 
 /**
  * A small table of figures in an article: the first column names the row,
- * the others are numbers. The first number column is emphasised.
+ * the others are numbers. One number column is emphasised: the first,
+ * unless `emphasis` names another.
  */
 export function FigureTable({
   label,
   columns,
   rows,
   caption,
+  emphasis = 1,
 }: {
   label: string;
   columns: readonly string[];
   rows: readonly (readonly string[])[];
   caption?: string;
+  /** The index of the emphasised column. */
+  emphasis?: number;
 }) {
   return (
     <figure>
@@ -42,7 +46,7 @@ export function FigureTable({
                       className={
                         index === 0
                           ? undefined
-                          : index === 1
+                          : index === emphasis
                             ? "text-end font-semibold tabular-nums"
                             : "text-end text-muted tabular-nums"
                       }

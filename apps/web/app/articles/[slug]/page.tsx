@@ -16,11 +16,13 @@ import { textLink } from "../../../lib/link-style";
 import { adsenseSlots, sampleDisplayUnit } from "../../../lib/ads/adsense";
 import NewsSites from "../../../content/articles/news-sites-before-you-accept.mdx";
 import OnlineShops from "../../../content/articles/online-shops-few-cookies.mdx";
+import RejectAll from "../../../content/articles/what-reject-all-does.mdx";
 import { ArticleAd } from "./article-ad";
 import { FigureTable } from "./figure-table";
 
 /** Each article's body, written in content/articles. */
 const bodies: Record<ArticleSlug, MDXContent> = {
+  "what-reject-all-does": RejectAll,
   "online-shops-few-cookies": OnlineShops,
   "news-sites-before-you-accept": NewsSites,
 };
