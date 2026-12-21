@@ -1,0 +1,137 @@
+This is the first of a monthly overview: one look at every site with a public DataDeal report, with the same figures each time. On their own, the numbers below say how the web we scan looks right now. Next month, they become the baseline we compare against. This edition covers 129 sites, mostly big German names, with some international ones mixed in.
+
+The picture is not dramatic, but it is consistent. Most sites land in the middle of the scale, almost all of them start tracking before you have answered their banner, and the same handful of companies show up nearly everywhere.
+
+## The short version
+
+- Of the 115 sites we could rate, the typical one scores **51 out of 100**. Only 14 reach “Good” or better; 73 are rated “Concerning” or “Poor”.
+- **89%** of rated sites contacted tracking services or set tracking IDs **before** we answered their cookie banner.
+- **88%** of all 129 sites sent data to companies outside the EU or were served from outside it.
+- Google showed up on **87 of 129** sites. Microsoft, Meta and Amazon follow, far behind.
+
+<Ad />
+
+## How the scores spread
+
+DataDeal’s headline score rates the visit after “Accept all”, because that is what most people end up with. Here is how the 115 rated sites spread across the grades:
+
+<FigureTable
+  label="Sites by grade"
+  columns={["Grade", "Sites", "Score range"]}
+  rows={[
+    ["Excellent", "3", "90–100"],
+    ["Good", "11", "75–89"],
+    ["Mixed", "28", "60–74"],
+    ["Concerning", "49", "40–59"],
+    ["Poor", "24", "20–39"],
+    ["Critical", "0", "0–19"],
+  ]}
+  caption="115 rated sites out of 129 public reports. Scans from 28 November to 9 December 2026."
+/>
+
+The middle of the scale is crowded: more than four in ten rated sites sit between 40 and 59. Nobody fell into “Critical”, but nobody needs to for the overall picture to be poor. The median is 51, the average 53.
+
+Fourteen sites have no score yet. Several of them are mail providers and search engines, such as [posteo.de](/report/posteo.de), [mailbox.org](/report/mailbox.org) and [startpage.com](/report/startpage.com). They count towards the 129 sites, but not towards the tracking shares, which only count rated sites.
+
+## Before you choose
+
+The single most common finding is also the most important one: 102 of the 115 rated sites started tracking before we had touched their banner. That means contacting a tracking service or setting a tracking ID while the question “Do you agree?” was still on the screen.
+
+Before any choice, a typical site set 6 cookies and our browser talked to 4 outside domains. After “Accept all”, it was 29 cookies and 16 outside domains.
+
+<FigureTable
+  label="A typical visit, before and after accepting"
+  columns={["", "Before you choose", "After “Accept all”"]}
+  rows={[
+    ["Cookies", "6", "29"],
+    ["Outside domains contacted", "4", "16"],
+  ]}
+  caption="Medians, rounded. Before the choice: 117 sites where we measured that visit. After “Accept all”: the 58 sites where our browser could press the button."
+/>
+
+What rejecting changes, and what it doesn’t, has its own article: [What “Reject all” really does](/articles/what-reject-all-does).
+
+## Where the data goes
+
+114 of the 129 sites sent data to a company outside the EU, or were served from a network outside it. Most of that is the United States: for 90 of the 122 sites where we could tell, the address that served the homepage was attributed to the US. Germany followed with 22.
+
+That US figure needs a caveat. Large delivery networks are often listed under their home country, even when the server that answers you is close by. The stronger signal is the companies a site hands data to, and there the US is just as dominant.
+
+18 sites, or 14%, used techniques that can fingerprint your browser: reading enough small details about your device to recognise it again without a cookie. Five of them were online shops.
+
+<Ad />
+
+## Who is there
+
+These are the companies we saw most often, counting a company once per site:
+
+<FigureTable
+  label="The most common companies"
+  columns={["Company", "Sites"]}
+  rows={[
+    ["Google", "87 of 129"],
+    ["Microsoft", "46 of 129"],
+    ["Meta", "39 of 129"],
+    ["Amazon", "35 of 129"],
+    ["Criteo", "22 of 129"],
+    ["Adform", "20 of 129"],
+    ["ID5", "19 of 129"],
+    ["The Trade Desk", "18 of 129"],
+    ["Teads", "18 of 129"],
+    ["Cloudflare", "16 of 129"],
+  ]}
+  caption="Every outside connection is grouped by the company behind it. A company counts once per site, however many of its domains we saw."
+/>
+
+Google is in a league of its own. Two out of three sites use at least one of its services, mostly for advertising and analytics. Below it, the list quickly turns into the advertising industry: Criteo, Adform, ID5, The Trade Desk and Teads are companies most people have never heard of, but our browser met them on one site in every five to seven. 81 sites had at least one connection we classed as advertising.
+
+A typical site involved 6 outside companies. The busiest one involved 61.
+
+## The best and the worst
+
+[duckduckgo.com](/report/duckduckgo.com) and [plausible.io](/report/plausible.io) top the list with 91 each. Our browser saw neither of them set a cookie or contact an outside domain on the homepage. [shopify.com](/report/shopify.com) followed with 89, [python.org](/report/python.org) with 88, and [check24.net](/report/check24.net), [instagram.com](/report/instagram.com) and [thomann.de](/report/thomann.de) with 85 or 86. My own site, thedannicraft.de, also lands in the top group; I leave it out of this list for obvious reasons.
+
+Instagram near the top may look odd. DataDeal rates what a site shares with outside companies, and the only company our browser saw there was Meta itself. What Meta does with your data on its own platform is outside what a browser can see.
+
+At the bottom, three sites share the lowest score, 24. [docmorris.de](/report/docmorris.de), the online pharmacy, fingerprinted our browser, and our scan saw a value shaped like an email address reach an advertising company. [disneyplus.com](/report/disneyplus.com) and [ikea.com](/report/ikea.com) both shared browser IDs with advertising companies, some of it before we had agreed. IKEA alone involved 22 outside companies.
+
+## How categories compare
+
+<FigureTable
+  label="Categories at a glance"
+  columns={["Category", "Sites", "Median score", "Track before you choose"]}
+  rows={[
+    ["Social networks", "8", "69", "7 of 7"],
+    ["Search engines", "5", "69", "1 of 3"],
+    ["Streaming", "9", "62", "9 of 9"],
+    ["Software and tech", "24", "55", "20 of 22"],
+    ["Health", "7", "54", "6 of 7"],
+    ["Online shops", "23", "51", "21 of 21"],
+    ["Finance", "7", "49", "5 of 6"],
+    ["News and magazines", "26", "41", "20 of 25"],
+    ["Travel", "7", "41", "6 of 6"],
+    ["Portals and mail", "7", "40", "2 of 3"],
+  ]}
+  emphasis={2}
+  caption="Categories with at least 5 sites. Median scores and tracking counts cover rated sites only; for search engines and portals that is just 3 sites each. Group sizes can differ from earlier articles, which used their own snapshots."
+/>
+
+News sites sit near the bottom, mostly because of what happens after you accept: the ad auctions behind them bring in many more companies. A typical news site involved 17 or 18 outside companies, against 6 across all sites. Online shops land in the middle, but every rated shop tracked before the choice. Both have their own deep dives: [news sites](/articles/news-sites-before-you-accept) and [online shops](/articles/online-shops-few-cookies).
+
+Social networks score well for a similar reason to Instagram: most of them talked mainly to their own company, plus Google. Their scores have also moved the most since this snapshot, as new scans came in. Most of the groups here are small, so a single site can move a median by several points.
+
+## What we’ll watch next month
+
+The next edition will put these figures side by side with new scans. The numbers to beat are a median score of 51, tracking before the choice on 89% of rated sites, and fingerprinting on 14%. If sites fix their banners, the first of those should move. If they don’t, we will see that too.
+
+## What you can do
+
+- **Check the sites you use most.** Every site here has a free report, and you can request a scan for one that is missing.
+- **Reject where you can.** It doesn’t stop what happens before the choice, but it stops a large part of what comes after.
+- **Look at “Before you choose”.** Every report shows who your browser talked to before you had a say. On almost nine in ten sites, that list isn’t empty.
+
+## How we measured
+
+For each site, DataDeal opens the homepage, and where it can a few more pages, in a fresh browser on a server in the EU, without an account or history. It records what happens before any choice, after “Reject all” and after “Accept all”, groups every outside connection by the company behind it, and reads the privacy policy. “Outside the EU” counts a site when the rating saw data reach a company outside the EU, or when the address serving the site was attributed to a country outside Europe.
+
+The figures here are a snapshot of the scans behind the 129 public reports, taken between 28 November and 9 December 2026. Sites are rescanned over time, so an individual report may already show a newer score, and the live insights page, which counts every scanned site, can show slightly different totals. A few seconds on a few pages is a short look: some trackers load later, and what happens after you log in or buy something is outside these figures. Many groups are small; treat the comparisons as strong hints, not a census of the web. [The full methodology](/methodology) · [The live figures](/insights)

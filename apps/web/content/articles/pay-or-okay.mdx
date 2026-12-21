@@ -1,0 +1,99 @@
+Some cookie banners don’t offer a “Reject” button at all. Instead they offer two doors: agree to tracking and read for free, or take out a subscription and read without it. This model is usually called “pay or okay”, and it is debated in the EU. I didn’t want to argue about it here. I wanted to know what you actually get when you click “okay”.
+
+Of the 129 sites with a public DataDeal report, 19 use this kind of banner. Most of them are German-language news and magazine sites, from [spiegel.de](/report/spiegel.de) and [welt.de](/report/welt.de) to [heise.de](/report/heise.de) and [derstandard.at](/report/derstandard.at).
+
+## The short version
+
+- After “okay”, a typical pay-or-okay site left **44 cookies** in our browser and contacted **32 outside companies**, 25 of them in advertising. Sites with a free reject button stopped at 22 cookies and 6 companies, even after “Accept all”.
+- 14 of the 16 pay-or-okay sites we could measure reached 25 companies or more. Among the 42 other sites we could measure, only one did.
+- Before the click, the same sites are fairly quiet: about 6 cookies and 4 companies. Only one of the 19 stored an advertising ID before we chose.
+- The typical pay-or-okay site scores 35 out of 100, against 43 for all sites where we could measure “Accept all”.
+
+<Ad />
+
+## What “okay” buys you
+
+DataDeal’s headline score rates the visit after “Accept all”. On most sites that is a choice. On a pay-or-okay site it is the only free way in, so the score describes what every reader without a subscription gets.
+
+<FigureTable
+  label="After clicking “okay” or “Accept all”"
+  columns={["Figure", "Pay or okay", "Sites with a reject button", "All sites"]}
+  rows={[
+    ["Cookies (median)", "44", "22", "31"],
+    ["Outside companies contacted", "32", "6", "10"],
+    ["… of them in advertising", "25", "4", "6"],
+    ["Advertising IDs stored", "39", "9", "15"],
+    ["Privacy score", "35 / 100", "49 / 100", "43 / 100"],
+  ]}
+  caption="Medians after the accept visit, for the 16 pay-or-okay sites, 33 sites with a working reject button and 58 sites overall where we could measure that visit. Scans from 26 November to 19 December 2026."
+/>
+
+The cookie count is high, but the company count is the bigger gap. A pay-or-okay site doesn’t talk to a few more partners than an ordinary site. It talks to about five times as many. And “advertising IDs” means values that look like they identify your browser, stored by or for an ad company: on the typical pay-or-okay site we counted 39 of them after one short visit.
+
+There is a fair objection here. Most of these are big news sites, and news sites run on ads. But even among news sites, pay or okay stands out. Of the three other news sites where we could measure the accept visit, [theguardian.com](/report/theguardian.com) reached 19 companies and [golem.de](/report/golem.de) 15. Only [sueddeutsche.de](/report/sueddeutsche.de), with 42, was in the same range. Three sites is too few for a median, so take that as a hint, not a result.
+
+## Quiet until you agree
+
+The surprise was what happens before the click. Pay-or-okay sites don’t start louder than other sites. If anything, they start quieter.
+
+<FigureTable
+  label="Pay-or-okay sites before and after the click"
+  columns={["", "Before you choose", "After “okay”"]}
+  rows={[
+    ["Cookies", "6", "44"],
+    ["Outside companies", "4", "32"],
+    ["Advertising IDs", "0", "39"],
+  ]}
+  emphasis={2}
+  caption="Medians for the 16 pay-or-okay sites where we could measure both visits."
+/>
+
+Only one of the 19 sites, [nzz.ch](/report/nzz.ch), stored advertising IDs before we had answered the banner. Across all 129 sites, 24 did. Nine of the 19 pay-or-okay sites did contact at least one advertising company before the click, often a publisher’s own ad business or a video player, but the big auction waited.
+
+[spiegel.de](/report/spiegel.de) shows the pattern most clearly. Before we chose, our browser talked to 2 outside companies. After “Consent and continue”, it talked to 56, and held 58 cookies. [t-online.de](/report/t-online.de) went from 2 companies to 57.
+
+That makes sense for the model. A site that offers no free “no” doesn’t need to start early: almost everyone who wants to read will click “okay” anyway. The banner is the gate, and the gate opens wide.
+
+## Who is behind the okay
+
+These are the companies we saw most often after “okay”, counting a company once per site:
+
+<FigureTable
+  label="Companies after “okay” on pay-or-okay sites"
+  columns={["Company", "Sites"]}
+  rows={[
+    ["Microsoft", "16 of 16"],
+    ["Google", "15 of 16"],
+    ["Criteo", "15 of 16"],
+    ["Magnite", "14 of 16"],
+    ["Adform", "13 of 16"],
+    ["ID5", "13 of 16"],
+    ["Teads", "13 of 16"],
+    ["Amazon", "12 of 16"],
+    ["Index Exchange", "12 of 16"],
+    ["The Trade Desk", "12 of 16"],
+  ]}
+/>
+
+Microsoft at the top may look odd, but on these sites it mostly appears as an advertising company, through domains like adnxs.com, not as the maker of Windows. The rest of the list is the ad market described in [our look at news sites](/articles/news-sites-before-you-accept): exchanges that auction the ad space, buyers that bid on it, and ID providers like ID5 that help them recognise the same browser across sites.
+
+## The best and the worst
+
+The scores are close together, and low. [n-tv.de](/report/n-tv.de) scored 21, the lowest of all 115 rated sites. After “okay” it contacted 57 companies, 51 of them in advertising. [stern.de](/report/stern.de) scored 31, [nzz.ch](/report/nzz.ch) 34, and a long row of sites, including [bild.de](/report/bild.de), [chip.de](/report/chip.de), [spiegel.de](/report/spiegel.de) and [wetteronline.de](/report/wetteronline.de), landed on 35. Of the 20 sites in our whole set that scored 35 or less, 9 use pay or okay.
+
+The best measured score in the group was 43 for [derstandard.at](/report/derstandard.at), which reached only one outside company before the click. On three sites, [arte.tv](/report/arte.tv), [faz.net](/report/faz.net) and [wetter.com](/report/wetter.com), our browser couldn’t complete the accept visit, so their scores don’t reflect what happens after “okay” and we left them out of the accept figures.
+
+<Ad />
+
+## What you can do
+
+- **Know what the free version costs.** On these sites, reading for free means agreeing to a large ad auction, typically around 30 companies. That isn’t hidden, but the banner rarely puts a number on it. The reports do.
+- **Do the maths on the subscription.** When we scanned them, eight of the banners named a price for the ad-free option, from €1.49 to €3.99 a month. If you read one of these sites every day, that may be worth it. If you read ten sites now and then, it adds up quickly.
+- **Clear up afterwards.** If you click “okay”, deleting the site’s cookies when you leave, or using your browser’s tracking protection, limits how long those IDs follow you.
+- **Look before you read.** Every site in this article has a free report showing what it loads before and after you choose.
+
+## How we measured
+
+DataDeal opens each site’s homepage, and where it can a few other pages, in a fresh browser on a server in the EU, without an account or history. It records what happens before any choice and after pressing the banner’s accept button, and tries the reject button where there is one. It groups every outside connection by the company behind it and labels what each one is for. On a pay-or-okay banner the only alternative to accepting is a subscription, which we don’t buy, so we can’t say what the paid version loads.
+
+The figures come from the scans behind the 129 public reports, taken between 26 November and 19 December 2026; the pay-or-okay sites were scanned between 1 and 16 December. The figures are a snapshot of those scans; individual reports may already show a newer scan. Company counts are a lower bound, because a few outside domains on each site couldn’t be matched to a company. Each visit lasts a few seconds on a few public pages, so trackers that load later, or after you log in, aren’t counted. Nineteen sites is a small group, so treat the comparison as a strong hint rather than a census. [The full methodology](/methodology) · [All reports](/reports)

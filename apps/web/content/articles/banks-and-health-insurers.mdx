@@ -1,0 +1,98 @@
+Your bank knows what you earn. Your health insurer knows what you are treated for. So I was curious what their websites do before you have even logged in. We looked at the banks and health sites DataDeal has scanned so far: six banks, from [deutsche-bank.de](/report/deutsche-bank.de) and [commerzbank.de](/report/commerzbank.de) to [dkb.de](/report/dkb.de) and [n26.com](/report/n26.com), three statutory health insurers, [tk.de](/report/tk.de), [aok.de](/report/aok.de) and [barmer.de](/report/barmer.de), and four other health services, from the doctor booking site [doctolib.de](/report/doctolib.de) to the online pharmacy [docmorris.de](/report/docmorris.de).
+
+The two groups turned out to be quite different. Banks behave much like ordinary websites. Health sites split into some of the quietest sites we have seen and some of the busiest.
+
+## The short version
+
+- Every bank we could rate sent data to **Google and Meta** once we accepted, and 4 of the 5 started tracking before we had made a choice.
+- On two of the three health insurers, [tk.de](/report/tk.de) and [barmer.de](/report/barmer.de), our browser contacted **no outside server at all**.
+- The other health services range from [doctolib.de](/report/doctolib.de) with 75 out of 100, the best score in this group, to [docmorris.de](/report/docmorris.de) with 24, the worst.
+- Rejecting made a real difference where we could test it. On [aok.de](/report/aok.de), it was worth **31 points** in our scan of 1 December.
+
+<Ad />
+
+## Banks and health sites against everything else
+
+<FigureTable
+  label="Banks and health sites compared with all sites"
+  columns={["Figure", "Banks", "Health", "All sites"]}
+  rows={[
+    ["Median score", "45 / 100", "54 / 100", "51 / 100"],
+    ["Track before you choose", "4 of 5", "6 of 7", "89%"],
+    ["Contact advertising companies", "5 of 5", "4 of 7", "67%"],
+    ["Fingerprint your browser", "1 of 5", "1 of 7", "16%"],
+    ["Send data outside the EU", "5 of 5", "7 of 7", "91%"],
+    ["Reject button we could test", "3 of 5", "4 of 7", "37%"],
+    ["Cookies after “Accept all” (median)", "22", "26", "29"],
+  ]}
+  caption="5 rated banks, 7 rated health sites and 115 rated sites overall, out of 129 public reports. The cookie median counts only sites where we could press “Accept all”: all 5 banks and 4 of the 7 health sites."
+/>
+
+These are small groups, so read the table as a direction rather than a verdict. Banks scored a median of 45, six points below the typical site. Health sites scored 54, three points above it. In both groups, nearly every site tracked before the choice, much as on the web at large.
+
+## Banks: ordinary websites with your salary behind them
+
+On the public pages of a bank, you are mostly a potential customer, and that is how they treat you. All five rated banks contacted Google and Meta, the two biggest advertising platforms, once we accepted.
+
+[deutsche-bank.de](/report/deutsche-bank.de) went furthest. After “Accept all”, our browser talked to 15 outside domains. Among the companies behind them were ad exchanges and ad networks such as PubMatic, Equativ, Taboola and Criteo’s BidSwitch, the kind of trade you would expect on a news site. Before we had chosen anything, the page had already loaded Adobe’s analytics and Google Tag Manager and stored IDs from Adobe and from Mapp, the analytics company formerly known as Webtrekk. Its reject button worked well, though: after “Reject all”, our browser held 4 cookies instead of 25, and the score would be 59 instead of 45.
+
+[dkb.de](/report/dkb.de) was the only bank where we saw techniques that can fingerprint your browser. Before the choice, it stored a long-lived visitor ID from Ninetailed, a personalisation tool, and a cookie that appears to hold Bing ad click data. Both were still there after “Reject all”.
+
+At [commerzbank.de](/report/commerzbank.de), the monitoring service Dynatrace was running before we chose, and the site ended the visit with 15 cookies before any click. We couldn’t find a reject button to test. [n26.com](/report/n26.com) stored IDs from the analytics tools Statsig and Snowplow before the choice.
+
+[sparkasse.de](/report/sparkasse.de) was the one bank where we saw no tracking before the choice: one cookie and two outside domains, both part of the site itself or its consent tool. After “Accept all”, it added Amazon Ads, Meta, Adform and Teads. [ing.de](/report/ing.de) has no score: our scan couldn’t record a usable visit.
+
+## Health insurers: mostly quiet
+
+The statutory insurers were the surprise. On [tk.de](/report/tk.de), our browser reached no outside domain on the homepage and three other pages. We saw no cookie banner either. It scored 70.
+
+[barmer.de](/report/barmer.de) also contacted no outside domain, before the choice or after “Reject all”. But quiet isn’t the same as nothing. Both insurers run Tealium, a US tag manager, from their own web address, and on Barmer it stored a visitor ID before we chose, next to a cookie called “BARMER-ads”. Both were still there after rejecting. We couldn’t find an “Accept all” button to press, so Barmer’s score of 55 rates the visit before any choice.
+
+[aok.de](/report/aok.de) is the exception among the insurers. Before the choice, it reached only one outside domain, from the testing tool Kameleoon. After “Accept all”, it added Google Ads, Meta, Pinterest, Reddit and Microsoft Clarity. After “Reject all”, it held 3 cookies instead of 16 and would score 85 instead of 54. No other site in this group showed a bigger gap.
+
+<Ad />
+
+## Health services: the best and the worst
+
+[doctolib.de](/report/doctolib.de), where many people book their doctor’s appointments, scored 75. Our browser talked to three outside companies: the monitoring service Datadog, the feedback tool Screeb and the consent tool Didomi. We saw no advertising company. We couldn’t test either button, so this rates the visit before any choice.
+
+[jameda.de](/report/jameda.de), a doctor review and booking site, scored 50. After “Accept all”, it added Google Ads and the Meta pixel.
+
+At the bottom is [docmorris.de](/report/docmorris.de) with 24. It stored IDs from Braze, a customer messaging platform, before we chose, and it used techniques that can fingerprint your browser. After “Accept all”, it ended the visit with 38 cookies, and TikTok’s pixel received an ID, the page address and an email-related field. We never typed an email address, so this shows what the pixel is set up to receive, not an address of ours.
+
+[apotheken-umschau.de](/report/apotheken-umschau.de), the pharmacy magazine, is a publisher, and it looks like one. After “Accept all”, our browser reached 20 outside domains, and we counted 25 advertising companies behind its connections. The only alternative to accepting was a paid subscription.
+
+## Who gets the data
+
+These are the companies we saw most often, counting a company once per site:
+
+<FigureTable
+  label="Companies on bank and health sites"
+  columns={["Company", "Banks", "Health sites"]}
+  rows={[
+    ["Google", "5 of 5", "4 of 7"],
+    ["Meta", "5 of 5", "2 of 7"],
+    ["Microsoft", "2 of 5", "2 of 7"],
+    ["Adform", "2 of 5", "2 of 7"],
+    ["Usercentrics", "3 of 5", "0 of 7"],
+    ["Reddit", "1 of 5", "2 of 7"],
+    ["Datadog", "1 of 5", "2 of 7"],
+  ]}
+  caption="Rated sites only. Counts every company our browser contacted in any of the visits."
+/>
+
+All twelve rated sites are flagged for sending data outside the EU, against 91% of all sites. On most of them, that comes from Google, Meta and other US companies. On TK and Barmer, it rests on a single tool: Tealium, whose cookies sit on the insurer’s own address.
+
+## What you can do
+
+- **Reject when the button is there.** On deutsche-bank.de, aok.de and jameda.de, it removed most of the cookies.
+- **Clear cookies after rejecting.** IDs set before the choice, like those on dkb.de and barmer.de, stay in your browser when you reject.
+- **Check the services you use most.** Every site here has a free report, and the “Before you choose” part shows who your browser talked to before you had a say.
+
+## How we measured
+
+DataDeal opens each site’s homepage, and where it can a few other pages, in a fresh browser on a server in the EU, without an account or history. It records what happens before any choice, after “Reject all” and after “Accept all”, and groups every outside connection by the company behind it. The scans in this article ran on 1 and 2 December 2026.
+
+Sites are sorted into categories automatically. We took the 6 sites filed under finance that are banks, leaving out check24.net, a comparison site. Health covers the 7 sites filed under health; shop-apotheke.com is filed under shops and isn’t counted here. ING has no score, so the shares count 5 banks.
+
+We never logged in. What happens inside online banking or a patient account is outside these figures, and so is anything that loads after the few seconds we watch each page. On commerzbank.de, tk.de and docmorris.de, our scanner didn’t find a privacy policy, which costs points; that may be a miss on our side. Twelve rated sites is a very small group: treat the comparisons as hints, not rules. [The full methodology](/methodology) · [The live figures for finance](/insights?g=category:finance) · [The live figures for health](/insights?g=category:health)

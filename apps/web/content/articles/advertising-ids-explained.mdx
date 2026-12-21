@@ -1,0 +1,114 @@
+Most cookies are boring. One remembers your language, one keeps you logged in, one stores your answer to the cookie banner. The ones that matter for your privacy are a much smaller group: advertising IDs. They are the reason an ad for the shoes you looked at follows you to a weather site. This guide explains what such an ID is, how it differs from a harmless cookie, and who received one in the 128 sites we have scanned so far.
+
+## The short version
+
+- An advertising ID is a random code stored in your browser that lets an ad company recognise you again, on the same site and often on others.
+- On 70 of 128 sites, our browser ended up with at least one advertising ID. Google stored or received one on 57 of them, Meta on 32 and Microsoft on 29.
+- On 25 sites, an advertising ID was already there **before** we answered the cookie banner.
+- After “Accept all”, a typical site left **15 advertising IDs** from **6 companies** in our browser. On news sites, the typical figure was 14 companies.
+- Most of these IDs are meant to last: 88% of advertising ID cookies were set to live longer than a month, a third longer than a year.
+
+<Ad />
+
+## What an advertising ID is
+
+Imagine a cloakroom that hands you a numbered ticket. The number says nothing about you. But every time you show it, the attendant knows it is the same coat. An advertising ID works the same way. A script on the page creates a long random value, such as `fb.1.1733.48271…`, and stores it in a cookie or in your browser’s local storage. From then on, every time that script runs, it sends the value along.
+
+On its own, the number is harmless. It becomes powerful when the same company sees it on many sites. If one ad company’s code runs on a news site, a shop and a travel portal, and your browser shows it the same ID on all three, the company can link those visits into one profile: this browser read about running, then looked at trainers, then searched for flights. That profile is what targeted ads, retargeting and ad measurement are built on.
+
+Some well-known examples, as our scans classified them:
+
+- **`_fbp`** – Meta’s pixel ID, used to recognise browsers for Facebook and Instagram ads.
+- **`_gcl_au`** – Google Ads’ conversion-linker ID, which connects your visit to an ad you clicked.
+- **`IDE`** – Google’s DoubleClick advertising ID, set under Google’s own domain.
+- **`_uetvid`** and **`MUID`** – Microsoft Advertising’s visitor ID and Microsoft’s user ID.
+- **`_ttp`** – TikTok’s advertising ID.
+- **`uid`** and **`cto_bundle`** – IDs used by Criteo, a retargeting company.
+
+## What makes a cookie harmless
+
+A login cookie also contains a random code, so the value alone doesn’t tell you much. The difference is who reads it and what for. A login cookie is read by the site you are on, so it can show you your account. A shopping cart cookie keeps your basket. A consent cookie stores your “yes” or “no” so the banner doesn’t come back on every page. None of these is shared with a company that also sees you on other sites.
+
+That is why DataDeal doesn’t just count cookies. A site with 40 cookies that only keep it running can be more private than a site with 7 cookies, if one of those 7 is an ID sent to an ad network. In our classification, an item counts as an advertising ID only if it holds an identifier-like value and is attributed to an advertising purpose.
+
+## The “first-party” trick
+
+You may have heard that browsers are blocking third-party cookies, the ones set under an ad company’s own domain. That is true in several browsers, and it is part of why many advertising IDs now live under the site’s own name instead.
+
+Of the 1,306 advertising IDs we found stored in our browser, 692 (53%) were stored under the visited site’s own domain. `_fbp`, `_gcl_au` and `_uetvid` were stored that way on every site we found them on. The site sets the cookie, and the ad company’s script, running on the page, reads it and sends it on. For your browser, it looks like the site’s own cookie. For your privacy, it works much like the old kind.
+
+About a quarter of the stored IDs (335) were not cookies at all but entries in local or session storage. Local storage has no expiry date; it stays until something deletes it.
+
+## Who gets your ID
+
+These are the companies that most often stored or received an advertising ID in our scans. A company counts once per site, however many IDs it used there.
+
+<FigureTable
+  label="Companies storing or receiving an advertising ID"
+  columns={["Company", "Sites"]}
+  rows={[
+    ["Google", "57 of 128"],
+    ["Meta", "32 of 128"],
+    ["Microsoft", "29 of 128"],
+    ["Criteo", "21 of 128"],
+    ["Amazon", "19 of 128"],
+    ["The Trade Desk", "18 of 128"],
+    ["TikTok", "14 of 128"],
+    ["Yahoo", "14 of 128"],
+    ["ID5", "13 of 128"],
+  ]}
+  caption="128 sites with a public report and a stored-data inventory, all phases of the visit. Vendor names grouped into parent companies, for example Google Ads, DoubleClick and Ad Manager as Google, and Bing and Microsoft Advertising as Microsoft. Scans from 28 November to 9 December 2026."
+/>
+
+Google leads by a wide margin because it has several ad businesses at once: Google Ads for advertisers, DoubleClick and Ad Manager for sites that sell ad space. Meta and Microsoft mostly appear through their pixels, small scripts that shops and services add to measure their own ads. Further down the list are companies most people have never heard of. The Trade Desk, Criteo, ID5, Index Exchange or Yieldlab work in the background of online ad auctions, where your ID helps buyers decide what to bid for your attention.
+
+One more name came up on 18 sites: SharedID, a shared ID from the open-source Prebid ad software. It isn’t a company, so it is left out of the table, but it exists to be passed to many ad buyers at once.
+
+<Ad />
+
+## Before you choose
+
+An advertising ID should only appear once you have agreed to it. On 25 of the 128 sites, at least one was there before we had touched the banner. Google was involved on 13 of them, Meta on 7, Microsoft on 6 and TikTok on 5.
+
+[deepl.com](/report/deepl.com) is an example. Before we chose anything, our browser held advertising IDs for Reddit, Google, Naver, Microsoft, StackAdapt, LinkedIn and Meta. [ikea.com](/report/ikea.com) had stored IDs for Microsoft, LinkedIn, Google, Snap and Meta before the choice. After “Accept all”, it left only 7 cookies in total, which shows again that a small number of cookies says little.
+
+## After “Accept all”
+
+We could press “Accept all” on 57 of the sites. After that click, the typical site left 15 advertising IDs from 6 different companies in our browser. Eleven sites left none at all, while 18 sites involved 10 companies or more.
+
+News sites stood out. The 17 news sites in this group had a median of 14 companies with an advertising ID, compared with 2 on software sites and around 4 or 5 on shops. Many news sites fund themselves with ads sold in real-time auctions, and every bidder wants to recognise you.
+
+[wetteronline.de](/report/wetteronline.de) shows how this looks at the far end. Before the choice, it set a single cookie and no advertising ID. After “Accept all”, our browser held IDs from 34 companies, from Google, Amazon and Criteo to names like PulsePoint, Sovrn and Simpli.fi. The banner did what it promised: nothing happened before we agreed. But agreeing meant agreeing to all of them.
+
+## How long they stay
+
+Advertising IDs are built to last, because an ID that disappears after an hour can’t link your visits over weeks. Of the 971 advertising ID cookies we found, this is how long they were set to live:
+
+<FigureTable
+  label="How long advertising ID cookies are kept"
+  columns={["Expiry", "Cookies", "Share"]}
+  rows={[
+    ["Until the browser closes", "16", "2%"],
+    ["Up to a day", "49", "5%"],
+    ["Up to a month", "48", "5%"],
+    ["Up to a year", "547", "56%"],
+    ["Over a year", "311", "32%"],
+  ]}
+  emphasis={3}
+  caption="971 advertising ID cookies on 70 sites, as set by the site. A further 335 IDs were in local or session storage, which has no expiry date. Scans from 28 November to 9 December 2026."
+/>
+
+Google’s `IDE` cookie, for example, was set to last more than a year on all 41 sites where we found it. Unless you delete it, the same ID can follow your browser for that whole time.
+
+## What you can do
+
+- **Reject when you can.** Where a site offers a working reject button, it keeps most advertising IDs away. See our study of [what “Reject all” really does](/articles/what-reject-all-does).
+- **Delete cookies and site data now and then.** An ID that is gone can’t link your next visit to your last one. Deleting site data also clears local storage.
+- **Use a browser with tracking protection.** Firefox, Safari and Brave block or limit many third-party IDs by default. First-party IDs like `_fbp` are harder to block, but clearing them regularly helps.
+- **Check a site before you agree.** Every DataDeal report lists the companies that stored or received an ID, and whether that happened before you had a say.
+
+## How we measured
+
+DataDeal opens each site in a fresh browser on a server in the EU, without an account or history: once leaving the banner alone, once after “Reject all” and once after “Accept all”. It records every cookie and stored value, checks whether the value looks like an identifier, and classifies each item by company and purpose. For this guide, an advertising ID is a stored value or outside connection that carries an identifier and is classified as advertising.
+
+The figures come from the scans behind the public reports, taken between 28 November and 9 December 2026. 128 of the 129 sites had a stored-data inventory; we could press “Accept all” on 57. Each visit lasts a few seconds on the homepage and a few more pages, without logging in or buying anything, so some IDs load later and are missing here. Our classification can also miss an ID or assign it to the wrong purpose, and vendor names were grouped into parent companies by hand. [The full methodology](/methodology) · [All reports](/reports)

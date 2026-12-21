@@ -7,6 +7,42 @@ import type { AuthorSlug } from "./authors";
  */
 export const articles = [
   {
+    slug: "pay-or-okay",
+    title: "Pay or okay: what you get for clicking okay",
+    description:
+      "On sites that offer only “okay” or a subscription, a typical visit after okay ended with 44 cookies and 32 outside companies, against 22 and 6 where you can reject.",
+    published: "2026-12-20",
+    author: "thedannicraft",
+    topic: "Study",
+  },
+  {
+    slug: "state-of-tracking-december-2026",
+    title: "State of tracking, December 2026",
+    description:
+      "Our first monthly overview: how 129 websites score, how many track before you choose, which companies show up most, and how the categories compare.",
+    published: "2026-12-20",
+    author: "thedannicraft",
+    topic: "Report",
+  },
+  {
+    slug: "banks-and-health-insurers",
+    title: "What banks and health insurers do in your browser",
+    description:
+      "Every bank we could rate sent data to Google and Meta. Two of three health insurers contacted no outside server, and health services split in two.",
+    published: "2026-12-20",
+    author: "thedannicraft",
+    topic: "Study",
+  },
+  {
+    slug: "advertising-ids-explained",
+    title: "What an advertising ID is, and who gets yours",
+    description:
+      "A plain guide to advertising IDs like _fbp or _gcl_au: how they recognise your browser across sites, and which companies got one on the 128 sites we scanned.",
+    published: "2026-12-20",
+    author: "thedannicraft",
+    topic: "Guide",
+  },
+  {
     slug: "what-reject-all-does",
     title: "What “Reject all” really does",
     description:
