@@ -28,6 +28,7 @@ if (!existingServer && needsDatabase && !testDatabase) {
 
 export default defineConfig({
   testDir: "e2e",
+  globalSetup: existingServer ? undefined : "./e2e/warm-up.ts",
   outputDir: "test-results/playwright",
   testMatch: "**/*.e2e.ts",
   workers: authOutbox ? 1 : undefined,

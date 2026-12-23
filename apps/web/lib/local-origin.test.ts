@@ -24,6 +24,32 @@ it.each([
   ).toBeUndefined();
 });
 
+it("keeps the path and query when it redirects to the configured origin", () => {
+  vi.stubEnv("NODE_ENV", "development");
+  vi.stubEnv("APP_ORIGIN", "http://127.0.0.1:3100");
+  const headers = { host: "localhost:3100", accept: "text/html" };
+  const url = "http://localhost:3100/account?returnTo=/account/developer";
+  const rewrite = proxy(new NextRequest(url, { headers }))!;
+  expect(new URL(rewrite.headers.get("x-middleware-rewrite")!).pathname).toBe(
+    "/api/local-origin",
+  );
+  const response = GET(
+    new Request(url, {
+      headers: {
+        "x-local-path": rewrite.headers.get(
+          "x-middleware-request-x-local-path",
+        )!,
+        "x-local-query": rewrite.headers.get(
+          "x-middleware-request-x-local-query",
+        )!,
+      },
+    }),
+  );
+  expect(response.headers.get("location")).toBe(
+    "http://127.0.0.1:3100/account?returnTo=/account/developer",
+  );
+});
+
 it("disables both halves of the local redirect in production", () => {
   vi.stubEnv("NODE_ENV", "production");
   vi.stubEnv("APP_ORIGIN", "http://127.0.0.1:3100");

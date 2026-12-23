@@ -43,10 +43,6 @@ test("waits for the scan button to be interactive and queues the first request",
   } finally {
     releaseScripts!();
   }
-  const reject = page.getByRole("button", {
-    name: /reject all|reject optional/i,
-  });
-  await reject.click();
   await expect(button).toBeEnabled();
   const [response] = await Promise.all([
     page.waitForResponse(
@@ -104,9 +100,6 @@ test("compares methodology versions without replacing the archived rating", asyn
     "Requires two rated snapshots and a local Pro account",
   );
   await page.goto("/report/" + domain);
-  await page
-    .getByRole("button", { name: /reject all|reject optional/i })
-    .click();
   await signInForAdvancedReport(page);
   const history = page.locator("#history");
   await expect(
@@ -135,10 +128,6 @@ test("the archived DanniCraft summary cites the confirmed accept-all visit and i
   await page.goto(
     "/report/thedannicraft.de?scan=508c1c7d-5f04-42ef-b256-b2fb206580ac",
   );
-  const reject = page.getByRole("button", {
-    name: /reject all|reject optional/i,
-  });
-  await page.addLocatorHandler(reject, () => reject.click());
   const rating = page.getByRole("region", {
     name: "Privacy rating",
     exact: true,
@@ -239,10 +228,6 @@ test("the archived BILD headline cites accepted homepage totals separately from 
     "Requires the archived November 25 BILD scan",
   );
   await page.goto("/report/bild.de?scan=13bdb3c8-f0db-4a5c-8b2c-c703ac2b5b8c");
-  const reject = page.getByRole("button", {
-    name: /reject all|reject optional/i,
-  });
-  await page.addLocatorHandler(reject, () => reject.click());
   const rating = page.getByRole("region", {
     name: "Privacy rating",
     exact: true,
@@ -280,10 +265,6 @@ test("keeps calculation details collapsed on a published rated guest report", as
   const { report } = await response.json();
   expect(report).toMatchObject({ demo: false, score: expect.any(Number) });
   await page.goto(`/report/${ratedDomain}`);
-  const reject = page.getByRole("button", {
-    name: /reject all|reject optional/i,
-  });
-  await page.addLocatorHandler(reject, () => reject.click());
   await expect(
     page.getByRole("meter", { name: "DataDeal privacy score" }),
   ).toHaveAttribute("aria-valuenow", String(report.score));
@@ -347,9 +328,6 @@ test("shows the retry interval when scan requests are throttled", async ({
   });
   await page.goto("/report/" + domain);
   await page
-    .getByRole("button", { name: /reject all|reject optional/i })
-    .click();
-  await page
     .getByRole("button", {
       name: /run browser scan|request a (new )?scan|retry scan/i,
     })
@@ -372,9 +350,6 @@ test("publishes a partial scan without a score and exposes its evidence", async 
   });
 
   await page.goto(`/report/${domain}`);
-  await page
-    .getByRole("button", { name: /reject all|reject optional/i })
-    .click();
   await expect(page.getByRole("heading", { name: domain })).toBeVisible();
   await expectPublishedGuestSummary(page);
   await expect(

@@ -87,11 +87,21 @@ test("attributes an article-only recipient to its real URL and scenario", async 
         total: 1,
         inspected: 1,
         categories: ["unclassified"],
+        // Key names are published; values are only described.
+        keys: [
+          {
+            name: "unknown-private-key",
+            value: { length: "medium", shape: "base64", identifierLike: false },
+          },
+        ],
       });
       if (item.consentScenario !== "default") {
         expect(storage.beforeChoice?.cookies.total).toBe(0);
         expect(storage.beforeChoice?.web?.local.categories).toEqual([]);
-      } else expect(storage.beforeChoice).toBeUndefined();
+      } else
+        expect(storage.beforeChoice?.web?.session.categories).toEqual([
+          "unclassified",
+        ]);
       if (item.consentScenario === "accepted") {
         expect(storage.end.cookies.recognized).toEqual(
           expect.arrayContaining([
@@ -128,7 +138,7 @@ test("attributes an article-only recipient to its real URL and scenario", async 
         });
     }
     expect(JSON.stringify(report)).not.toMatch(
-      /unknown-private-key|private-web-value|private-ad-value|private-chat-thread|private-sdk-id|private-session|cw_conversation|permutive-id|permutive-session|1700000000000|654321/,
+      /private-web-value|private-ad-value|private-chat-thread|private-sdk-id|private-session|1700000000000|654321/,
     );
   } finally {
     await browser.close();

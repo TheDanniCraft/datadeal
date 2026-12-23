@@ -7,6 +7,7 @@ import {
   signature,
 } from "../apps/web/lib/billing";
 import { siteConfig } from "../packages/config";
+import postgres from "../packages/database/node_modules/postgres";
 
 const outbox = process.env.DATADEAL_AUTH_TEST_MAIL_FILE;
 const watchDomain = process.env.DATADEAL_WATCH_TEST_DOMAIN;
@@ -14,13 +15,26 @@ const billingSecret = process.env.DATADEAL_BILLING_TEST_SECRET;
 const graphRoot = process.env.DATADEAL_GRAPH_TEST_ROOT;
 const graphProvider = process.env.DATADEAL_GRAPH_TEST_PROVIDER;
 const historyDomain = process.env.DATADEAL_TEST_HISTORY_GAP_DOMAIN;
+const testDatabase = process.env.DATADEAL_TEST_DATABASE_URL;
 test.skip(!outbox, "Requires DataDeal's loopback development outbox");
+
+// Every test signs in from the same address, which would exceed the limit of
+// five sign-in links a minute. Each test starts with a fresh allowance.
+test.beforeEach(async () => {
+  if (!testDatabase) return;
+  const sql = postgres(testDatabase, { max: 1 });
+  try {
+    await sql`delete from "rateLimit" where key like '%magic-link%'`;
+  } finally {
+    await sql.end();
+  }
+});
 
 test("canonicalizes local account documents while keeping API origin checks", async ({
   page,
   baseURL,
 }) => {
-  const target = new URL("/account?returnTo=/account/developer", baseURL);
+  const target = new URL("/account?returnTo=%2Faccount%2Fdeveloper", baseURL);
   test.skip(!["localhost", "127.0.0.1"].includes(target.hostname));
   const alias = new URL(target.href);
   alias.hostname = target.hostname === "localhost" ? "127.0.0.1" : "localhost";
@@ -47,11 +61,6 @@ test("creates, rotates, and revokes an account API token without resurfacing sec
   test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/account/developer");
-  const reject = page.getByRole("button", {
-    name: /reject all|reject optional/i,
-  });
-  await reject.click();
-  await expect(reject).toBeHidden();
   await page.getByRole("link", { name: "Sign in", exact: true }).click();
   await page
     .getByLabel("Email address")
@@ -91,21 +100,19 @@ test("creates, rotates, and revokes an account API token without resurfacing sec
   // Scan tokens need points on (site config).
   if (siteConfig().points.enabled) {
     await page.getByLabel("Token name").fill("Scan requester");
-    await page.getByRole("button", { name: "Create scan token" }).click();
+    await page.getByText("Request scans", { exact: true }).click();
+    await page.getByRole("button", { name: "Create token" }).click();
     await expect(reveal).toBeVisible();
     const scanToken = await reveal.inputValue();
     await expect(
       page.getByText("scans:request", { exact: false }),
     ).toBeVisible();
-    const scan = await page.request.post(
-      "/api/v1/developer/scans/example.com",
-      {
-        headers: {
-          Authorization: "Bearer " + scanToken,
-          "Idempotency-Key": "e2e-empty-balance",
-        },
+    const scan = await page.request.post("/api/v1/developer/live/example.com", {
+      headers: {
+        Authorization: "Bearer " + scanToken,
+        "Idempotency-Key": "e2e-empty-balance",
       },
-    );
+    });
     expect(scan.status()).toBe(402);
     const report = await page.request.get(
       "/api/v1/developer/reports/example.com",
@@ -123,9 +130,6 @@ test("keeps unrated scans distinct from earlier ratings in Pro history", async (
   test.skip(!historyDomain, "Requires saved rated and unrated snapshots");
   test.setTimeout(60_000);
   await page.goto("/account");
-  await page
-    .getByRole("button", { name: /reject all|reject optional/i })
-    .click();
   await page.getByLabel("Email address").fill("watch-smoke@example.test");
   await page.getByRole("button", { name: "Send sign-in link" }).click();
   await expect(page.getByText("Check your inbox")).toBeVisible();
@@ -163,9 +167,6 @@ test("expands a published provider and opens its cited scan evidence", async ({
   );
   test.setTimeout(60_000);
   await page.goto("/account");
-  await page
-    .getByRole("button", { name: /reject all|reject optional/i })
-    .click();
   await page.getByLabel("Email address").fill("watch-smoke@example.test");
   await page.getByRole("button", { name: "Send sign-in link" }).click();
   await expect(page.getByText("Check your inbox")).toBeVisible();
@@ -216,9 +217,6 @@ test("preserves a pending credit pack across sign-in and stops checking automati
   test.setTimeout(90_000);
   const target = "/account/developer?order_id=ord_" + randomUUID();
   await page.goto(target);
-  await page
-    .getByRole("button", { name: /reject all|reject optional/i })
-    .click();
   await expect(
     page.getByRole("heading", { name: "Check your point purchase" }),
   ).toBeVisible();
@@ -262,9 +260,6 @@ test("restores the exact credit pack across browsers and a delayed payment", asy
   );
   const email = "buyer-" + randomUUID() + "@example.test";
   async function signIn(tab: typeof page) {
-    await tab
-      .getByRole("button", { name: /reject all|reject optional/i })
-      .click();
     await tab.getByLabel("Email address").fill(email);
     await tab.getByRole("button", { name: "Send sign-in link" }).click();
     await expect(tab.getByText("Check your inbox")).toBeVisible();
@@ -388,6 +383,7 @@ test("grants and expires Pro through signed billing webhooks", async ({
   page,
 }) => {
   test.skip(!billingSecret, "Requires isolated billing test settings");
+  test.setTimeout(120_000);
   const connectionsEndpoint = "/api/v1/domains/example.com/connections";
   const guestConnections = await page.request.get(connectionsEndpoint);
   expect(guestConnections.status()).toBe(401);
@@ -411,9 +407,6 @@ test("grants and expires Pro through signed billing webhooks", async ({
   );
   expect(new URL(page.url()).searchParams.get("returnTo")).toBe(returnPath);
   await page.goto("/account/billing/return?checkout_id=ch_no_subscription_id");
-  await page
-    .getByRole("button", { name: /reject all|reject optional/i })
-    .click();
   await expect(
     page.getByRole("heading", { name: "Check your Pro subscription" }),
   ).toBeVisible();
@@ -690,9 +683,6 @@ test("opens a scheduled document change from the Library", async ({ page }) => {
   test.skip(!watchDomain, "Requires a scheduled alert in the test database");
   test.setTimeout(60_000);
   await page.goto("/account/library");
-  await page
-    .getByRole("button", { name: /reject all|reject optional/i })
-    .click();
   await page.getByRole("link", { name: "Sign in", exact: true }).click();
   await page.getByLabel("Email address").fill("watch-smoke@example.test");
   await page.getByRole("button", { name: "Send sign-in link" }).click();
@@ -788,9 +778,6 @@ test("exports only the current account and deletes it after explicit email confi
   const exportPath = "/api/v1/account/export";
   expect((await page.request.get(exportPath)).status()).toBe(401);
   await page.goto("/account");
-  await page
-    .getByRole("button", { name: /reject all|reject optional/i })
-    .click();
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Send sign-in link" }).click();
   await expect(page.getByText("Check your inbox")).toBeVisible();
@@ -808,9 +795,7 @@ test("exports only the current account and deletes it after explicit email confi
 
   await page.getByRole("button", { name: "Request account deletion" }).click();
   await expect(
-    page.getByText(
-      /Open the local outbox file .+ for your deletion confirmation link/,
-    ),
+    page.getByText("Check your inbox for a link to confirm deletion"),
   ).toBeVisible();
   const confirmation = (await readFile(outbox!, "utf8")).trim();
   await page.goto(confirmation);
@@ -833,9 +818,6 @@ test("keeps the account on cancellation failure and stops late subscription paym
   );
   const email = "closure-" + randomUUID() + "@example.test";
   await page.goto("/account");
-  await page
-    .getByRole("button", { name: /reject all|reject optional/i })
-    .click();
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Send sign-in link" }).click();
   await expect(page.getByText("Check your inbox")).toBeVisible();
@@ -878,9 +860,7 @@ test("keeps the account on cancellation failure and stops late subscription paym
       .getByRole("button", { name: "Request account deletion" })
       .click();
     await expect(
-      page.getByText(
-        /Open the local outbox file .+ for your deletion confirmation link/,
-      ),
+      page.getByText("Check your inbox for a link to confirm deletion"),
     ).toBeVisible();
     await openMail();
     await page

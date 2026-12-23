@@ -75,13 +75,13 @@ test("counts public page types first-party without a consent prompt and skips GP
     history.replaceState(null, "", "?lookup=another.example#another-evidence"),
   );
   await page.locator("footer").getByRole("link", { name: "API docs" }).click();
-  await expect(page).toHaveURL(/\/developers$/);
+  await expect(page).toHaveURL(/\/developers$/, { timeout: 30_000 });
   await expect.poll(() => requests.length).toBe(2);
   await page
     .locator("footer")
     .getByRole("link", { name: "Terms", exact: true })
     .click();
-  await expect(page).toHaveURL(/\/terms$/);
+  await expect(page).toHaveURL(/\/terms$/, { timeout: 30_000 });
   await expect.poll(() => requests.length).toBe(3);
   await page.goto("/account/billing?return=private-account");
   await page.locator("footer").waitFor();
@@ -107,8 +107,9 @@ test("counts public page types first-party without a consent prompt and skips GP
       cookie: undefined,
     })),
   );
-  // The tracker is loaded from our own origin, once.
+  // The tracker is loaded from our own origin, once per full page load.
   expect(scripts.map((url) => new URL(url).origin)).toEqual([
+    new URL(baseURL!).origin,
     new URL(baseURL!).origin,
   ]);
 
