@@ -21,13 +21,15 @@ export function proxy(request: NextRequest) {
   if (!host || !aliases.includes(host) || host === destination.host) return;
 
   // Next makes proxy redirects relative to its bind address. A route handler
-  // preserves the absolute Location header when the browser used an alias.
+  // preserves the absolute Location header when the browser used an alias. It
+  // gets the address in headers: Next drops a query added by the rewrite.
   const route = request.nextUrl.clone();
   route.pathname = "/api/local-origin";
   route.search = "";
-  route.searchParams.set("path", request.nextUrl.pathname);
-  route.searchParams.set("query", request.nextUrl.search);
-  return NextResponse.rewrite(route);
+  const headers = new Headers(request.headers);
+  headers.set("x-local-path", request.nextUrl.pathname);
+  headers.set("x-local-query", request.nextUrl.search);
+  return NextResponse.rewrite(route, { request: { headers } });
 }
 
 export const config = {

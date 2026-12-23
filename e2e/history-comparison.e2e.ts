@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { expect, test } from "@playwright/test";
-import { scanReport } from "@datadeal/contracts";
+import { scanReport } from "../packages/contracts";
 import postgres from "../packages/database/node_modules/postgres";
 import { changedScoreDrivers } from "../apps/web/lib/history";
 import { compareVisitDestinations } from "../apps/web/lib/visit-history";
@@ -142,13 +142,6 @@ test("limits historical comparisons to Pro and opens evidence from the correspon
     }
     const pg = await guest.newPage();
     const pp = await pro.newPage();
-    for (const page of [pg, pp]) {
-      const reject = page.getByRole("button", {
-        name: "Reject All",
-        exact: true,
-      });
-      await page.addLocatorHandler(reject, () => reject.click());
-    }
     await pg.goto(path);
     await expect(
       pg.getByRole("region", { name: "Advanced report preview" }),

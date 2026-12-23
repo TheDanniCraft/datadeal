@@ -71,12 +71,17 @@ const disclosureStyles =
   "divide-y divide-separator [&_summary]:min-h-11 [&_summary]:py-3 [&_summary]:font-medium [&_summary]:text-foreground [&_details>p]:pb-3 [&_p]:leading-relaxed";
 
 const subscribe = () => () => {};
-function BrowserGuidance() {
-  const interactive = useSyncExternalStore(
+/** False in the server HTML, which readers with scripts blocked keep. */
+function useInteractive() {
+  return useSyncExternalStore(
     subscribe,
     () => true,
     () => false,
   );
+}
+
+function BrowserGuidance() {
+  const interactive = useInteractive();
   const guides = browserGuides.map(({ browser, instructions, sources }) => ({
     browser,
     label:
@@ -161,21 +166,32 @@ export function AdvertisingPrivacyHelp() {
   );
 }
 
+const advertisingQuestion = "Why does DataDeal use advertising?";
+const advertisingAnswer =
+  "Website scans, storage, and keeping the service running cost money. Ads and subscriptions fund the service so anyone can read the core report.";
+
 export function AdvertisingFaq() {
+  if (!useInteractive())
+    return (
+      <div className={disclosureStyles}>
+        <details className="[&>summary]:cursor-pointer">
+          <summary>{advertisingQuestion}</summary>
+          <p>{advertisingAnswer}</p>
+        </details>
+      </div>
+    );
   return (
     <Accordion>
       <Accordion.Item id="independence">
         <Accordion.Heading>
           <Accordion.Trigger>
-            Why does DataDeal use advertising?
+            {advertisingQuestion}
             <Accordion.Indicator />
           </Accordion.Trigger>
         </Accordion.Heading>
         <Accordion.Panel>
           <Accordion.Body className="leading-relaxed text-foreground">
-            Website scans, storage, and keeping the service running cost money.
-            Ads and subscriptions fund the service so anyone can read the core
-            report.
+            {advertisingAnswer}
           </Accordion.Body>
         </Accordion.Panel>
       </Accordion.Item>

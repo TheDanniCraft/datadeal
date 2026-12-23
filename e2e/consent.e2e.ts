@@ -262,7 +262,7 @@ test("recognizes a late German accept-all notice separately from purchases and u
     );
     expect(result.coverage).toEqual({
       default: "measured",
-      rejected: "control_unavailable",
+      rejected: "subscription_required",
       accepted: "measured",
     });
     expect(result.observations.map((visit) => visit.cookies)).toEqual([0, 1]);

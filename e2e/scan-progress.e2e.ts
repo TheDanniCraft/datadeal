@@ -28,10 +28,6 @@ for (const width of [390, 1440]) {
         values (${id}, ${randomUUID()}, now() + interval '5 minutes', array['homepage','sitemap'])`;
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       await page.goto("/report/" + domain);
-      const reject = page.getByRole("button", {
-        name: /reject all|reject optional/i,
-      });
-      await page.addLocatorHandler(reject, () => reject.click());
       const trigger = page.getByRole("button", { name: /Scan progress/ });
       await expect(trigger).toHaveAttribute("aria-expanded", "false");
       await expect(trigger).toContainText("Sitemap discovery");
@@ -57,7 +53,6 @@ for (const width of [390, 1440]) {
         ),
       ).toBeLessThanOrEqual(width);
       await trigger.scrollIntoViewIfNeeded();
-      if (await reject.isVisible()) await reject.click();
       await page.screenshot({ path: info.outputPath("collapsed.png") });
       await trigger.focus();
       await trigger.press("Enter");

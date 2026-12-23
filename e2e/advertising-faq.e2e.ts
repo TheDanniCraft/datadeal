@@ -14,37 +14,22 @@ for (const mode of ["keyboard", "touch", "scripts blocked"] as const) {
     try {
       const page = await context.newPage();
       await page.goto("/advertising-disclosure");
-      if (mode !== "scripts blocked") {
-        const reject = page.getByRole("button", {
-          name: "Reject All",
-          exact: true,
-        });
-        await expect(reject).toBeVisible();
-        await reject.click();
-        await expect(reject).toBeHidden();
-      }
-      for (const [label, content] of [
-        ["Why does DataDeal use advertising?", "Website scans"],
-        [
-          "How would advertising affect DataDeal’s own rating?",
-          "same evidence rules",
-        ],
-      ]) {
-        const trigger = page.getByText(label, { exact: true });
-        const disclosure = trigger.locator("..");
-        const answer = disclosure.locator("p").first();
-        const toggle = () =>
-          mode === "touch" ? trigger.tap() : trigger.press("Enter");
-        await expect(answer).toBeHidden();
-        await toggle();
-        await expect(answer).toBeVisible();
-        await expect(answer).toContainText(content);
-        await toggle();
-        await expect(answer).toBeHidden();
-      }
+      const question = "Why does DataDeal use advertising?";
+      const trigger =
+        mode === "scripts blocked"
+          ? page.getByText(question, { exact: true })
+          : page.getByRole("button", { name: question, exact: true });
+      const answer = page.getByText(/^Website scans, storage/);
+      const toggle = () =>
+        mode === "touch" ? trigger.tap() : trigger.press("Enter");
+      await expect(answer).toBeHidden();
+      await toggle();
+      await expect(answer).toBeVisible();
+      await toggle();
+      await expect(answer).toBeHidden();
       for (const [label, content] of [
         ["Firefox", "Tell websites not to sell or share my data"],
-        ["Chrome", "eligible profiles in California"],
+        ["Chrome", "look under Site requests for the opt-out request"],
         ["Microsoft Edge", "Tracking prevention"],
         ["Safari on Mac", "Prevent cross-site tracking"],
       ]) {

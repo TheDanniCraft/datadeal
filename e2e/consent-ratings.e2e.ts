@@ -23,9 +23,6 @@ test("a free reader can inspect the headline calculation without receiving the o
     headlineLabels[report.headlineScenario as keyof typeof headlineLabels];
   expect(label).toBe(headlineLabels.accepted);
   await page.goto("/report/" + ratedHost + "?scan=" + report.scanId);
-  const reject = page.getByRole("button", { name: "Reject All", exact: true });
-  await reject.waitFor({ state: "visible", timeout: 4000 }).catch(() => {});
-  if (await reject.isVisible()) await reject.click();
   const headline = page.getByRole("region", {
     name: "Privacy rating",
     exact: true,
@@ -116,9 +113,6 @@ test("a persisted single-report unlock opens the measured scenarios, their evide
   });
   expect(grant.status()).toBe(204);
   await page.reload({ waitUntil: "domcontentloaded" });
-  const reject = page.getByRole("button", { name: "Reject All", exact: true });
-  await reject.waitFor({ state: "visible", timeout: 4000 }).catch(() => {});
-  if (await reject.isVisible()) await reject.click();
   await expect(comparison).toBeVisible();
   const options = [];
   const measuredScenarios = [];

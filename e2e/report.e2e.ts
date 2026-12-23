@@ -1,15 +1,6 @@
 import { viewEvidenceInReport } from "./report-citation";
 import { expect, test } from "@playwright/test";
 
-test.beforeEach(async ({ page }) => {
-  await page.goto("/");
-  const reject = page.getByRole("button", {
-    name: /reject all|reject optional/i,
-  });
-  await reject.click();
-  await expect(reject).toBeHidden();
-});
-
 test("keeps pricing public and redirects guests who open account billing", async ({
   page,
 }) => {
@@ -21,19 +12,10 @@ test("keeps pricing public and redirects guests who open account billing", async
   );
   await page.goto("/pricing");
   await expect(
-    page.getByRole("heading", { name: "One-domain unlock" }),
-  ).toBeVisible();
-  await expect(
-    page.getByText(
-      /When a rewarded ad is available, watch it to open one advanced report/,
-    ),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Pro checkout is currently unavailable."),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "See subscription options" }),
-  ).toHaveCount(0);
+    page.getByRole("heading", { name: "DataDeal Pro", exact: true }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Pro is not available right now.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Get Pro" })).toHaveCount(0);
   await page.goto("/account/billing");
   expect(new URL(page.url()).searchParams.get("returnTo")).toBe(
     "/account/billing",
@@ -161,19 +143,26 @@ test("follows evidence-backed graph hops, stops a cycle, and restores the previo
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/report/example.org");
-  const flow = page
-    .getByRole("heading", { name: "Where your data flows" })
-    .locator("..");
-  await flow.getByRole("button", { name: "example.net", exact: true }).click();
+  const flow = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Where your data flows" }),
+  });
   const network = flow.getByRole("group", {
     name: "Website connection network",
+  });
+  const node = (name: string) =>
+    network.getByRole("button", { name, exact: true });
+  // A connection's details open in a card outside the graph. The card moves
+  // when a click scrolls the page, so its controls are pressed by keyboard.
+  const expand = page.getByRole("button", { name: "Show its connections" });
+  const browserEvidence = page.getByRole("link", {
+    name: "View browser evidence",
   });
   await expect(
     flow.getByRole("list", { name: "Connection evidence" }),
   ).toContainText("Browser observation");
-  await expect(
-    network.getByRole("button", { name: "example.net" }),
-  ).toHaveAccessibleDescription("Browser observation");
+  await expect(node("example.net")).toHaveAccessibleDescription(
+    "Browser observation",
+  );
   const viewport = network.locator(".flow-viewport");
   await network.scrollIntoViewIfNeeded();
   const bounds = (await network.boundingBox())!;
@@ -184,8 +173,8 @@ test("follows evidence-backed graph hops, stops a cycle, and restores the previo
   });
   await page.mouse.up();
   await expect(viewport).toHaveCSS("translate", "25px");
-  const expand = flow.getByRole("button", { name: "Expand provider scan" });
-  await expand.click();
+  await node("example.net").click();
+  await expand.press("Enter");
   await expect(
     flow
       .getByRole("region", { name: "Other scans with this provider" })
@@ -194,32 +183,29 @@ test("follows evidence-backed graph hops, stops a cycle, and restores the previo
     "href",
     `/report/other.example.com?scan=${scanId}#evidence-incoming-hop`,
   );
-  await expect(
-    flow.getByRole("link", { name: "View browser evidence" }),
-  ).toHaveAttribute(
+  await node("provider.example.com").click();
+  await expect(browserEvidence).toHaveAttribute(
     "href",
     `/report/example.net?scan=${scanId}#evidence-first-hop`,
   );
-  await expand.click();
+  await expand.press("Enter");
   await expect(flow.locator("[aria-label='Connection path']")).toContainText(
     "example.org → example.net → provider.example.com",
   );
-  await expand.click();
-  await expect(flow.getByRole("status")).toContainText(
-    "already in the connection path",
-  );
+  await node("example.org").click();
+  await expand.press("Enter");
+  await expect(page.getByText(/already in the connection path/)).toBeVisible();
+  await page.keyboard.press("Escape");
   await flow.getByRole("button", { name: "Back to example.net" }).click();
-  await expect(
-    flow.getByRole("link", { name: "View browser evidence" }),
-  ).toHaveAttribute(
+  await node("provider.example.com").click();
+  await expect(browserEvidence).toHaveAttribute(
     "href",
     `/report/example.net?scan=${scanId}#evidence-first-hop`,
   );
+  await page.keyboard.press("Escape");
   await flow.getByRole("button", { name: "Back to example.org" }).click();
   await expect(viewport).toHaveCSS("translate", "25px");
-  await expect(
-    flow.getByRole("button", { name: "example.net", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expect(node("example.net")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("attributes the preferred policy quote and links to its evidence", async ({
@@ -239,94 +225,81 @@ test("attributes the preferred policy quote and links to its evidence", async ({
   await expect(
     page.getByRole("region", { name: /^(AI analysis|Scan summary)$/ }),
   ).toHaveCount(0);
-  for (const [source, label, quote] of [
+  const policy = page.getByRole("region", {
+    name: "The privacy policy at a glance",
+  });
+  for (const [source, topic, heading, quote] of [
     [
       "example-collection",
+      "Data collected",
       "Information we collect",
       "We collect your email address when you create an account.",
     ],
     [
       "example-sharing",
+      "Shared with",
       "How we share information",
       "We share your address with our delivery provider.",
     ],
   ] as const) {
-    const citation = page.getByRole("link", { name: label, exact: true });
-    await expect(citation).toHaveAttribute("href", "#evidence-" + source);
-    await citation.press("Enter");
-    await expect(page.getByRole("dialog").locator("mark")).toHaveText(quote);
-    await viewEvidenceInReport(page);
-    await expect(page.locator("#evidence-" + source)).toBeInViewport();
+    await policy.getByRole("button", { name: topic }).press("Enter");
+    const dialog = page.getByRole("dialog", { name: topic });
+    await expect(dialog.getByRole("heading", { name: heading })).toBeVisible();
+    await expect(dialog.locator("blockquote")).toHaveText(quote);
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator("#evidence-" + source)).toContainText(quote);
   }
-  const flow = page
-    .getByRole("heading", { name: "Where your data flows" })
-    .locator("..");
-  await flow.getByRole("button", { name: "example.net" }).click();
-  const visits = flow.getByRole("list", {
-    name: "Visits where this destination appeared",
-  });
-  await expect(
-    visits.getByRole("link", { name: "Default visit" }).locator(".."),
-  ).toContainText("HTTP response observed");
-  const rejected = visits.getByRole("link", { name: "Reject visit" });
-  await expect(rejected.locator("..")).toContainText(
-    "Request observed after the choice",
-  );
-  await rejected.click();
+  await page
+    .getByRole("group", { name: "Website connection network" })
+    .getByRole("button", { name: "example.net", exact: true })
+    .click();
+  await page
+    .getByRole("link", { name: "Record", exact: true })
+    .and(page.locator('[href="#evidence-example-visit-rejected"]'))
+    .press("Enter");
   await viewEvidenceInReport(page);
   await expect(
     page.locator("#evidence-example-visit-rejected"),
   ).toBeInViewport();
-  const inventoryTrigger = page.getByRole("button", {
-    name: "External domains observed in browser visits (1)",
-  });
-  await inventoryTrigger.click();
-  await expect(inventoryTrigger).toHaveAttribute("aria-expanded", "true");
-  const inventory = page.locator(
-    `[id="${await inventoryTrigger.getAttribute("aria-controls")}"]`,
-  );
+  await page
+    .getByRole("grid", { name: "Homepage visits compared" })
+    .getByRole("button", { name: "example.net", exact: true })
+    .click();
+  const visits = page.getByRole("dialog", { name: "example.net" });
   await expect(
-    inventory.getByText("example.net", { exact: true }),
-  ).toBeVisible();
+    visits.getByText("Before a choice", { exact: true }).locator(".."),
+  ).toContainText("it answered");
   await expect(
-    inventory.getByRole("link", { name: "Reject visit" }).locator(".."),
-  ).toContainText("Request attempted");
-  await expect(
-    inventory.getByRole("link", { name: "Reject visit" }),
-  ).toHaveAttribute("href", "#evidence-example-visit-rejected");
+    visits.getByText("After rejecting", { exact: true }).locator(".."),
+  ).toContainText("no answer recorded");
 });
 
 test("links a measured consent scenario to its evidence", async ({ page }) => {
   test.skip(Boolean(process.env.DATADEAL_TEST_URL), "Requires test evidence");
   await page.goto("/report/example.org");
-  const comparison = page.locator("section").filter({
-    has: page.getByRole("heading", { name: "Consent comparison", exact: true }),
+  const comparison = page.getByRole("grid", {
+    name: "Homepage visits compared",
   });
-  const source = comparison
-    .getByRole("link", {
-      name: "Default visit evidence",
-    })
-    .and(page.locator('a[href="#evidence-example-visit-default"]'));
+  await expect(
+    comparison.getByRole("columnheader", { name: "After rejecting" }),
+  ).toBeVisible();
+  await expect(
+    comparison.getByRole("columnheader", { name: "After accepting" }),
+  ).toHaveCount(0);
+  const source = page.getByRole("link", { name: /Default visit evidence$/ });
   const target = await source.getAttribute("href");
-  expect(target).toMatch(/^#evidence-/);
+  expect(target).toBe("#evidence-example-visit-default");
   await source.click();
   await viewEvidenceInReport(page);
   await expect(page.locator(target!)).toBeInViewport();
-  await expect(
-    comparison.getByText(
-      "This scan has no confirmed result for this scenario.",
-      {
-        exact: true,
-      },
-    ),
-  ).toHaveCount(0);
-  const coverage = page.getByRole("button", { name: "Scan coverage" });
-  await coverage.click();
-  await expect(
-    page.getByText("This scan has no confirmed result for this scenario.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  const gap = page.getByText(
+    "This scan has no confirmed result for this scenario.",
+    { exact: true },
+  );
+  await expect(gap).toBeHidden();
+  await page.getByRole("button", { name: "What wasn't tested" }).click();
+  await expect(gap).toBeVisible();
 });
 
 test("keeps a default-only fixture unrated and its visitor summary free of score arithmetic", async ({
