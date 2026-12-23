@@ -1,6 +1,7 @@
 "use client";
 
 import { ChainOfThought } from "@heroui-pro/react/chain-of-thought";
+import { Reasoning } from "@heroui-pro/react/reasoning";
 import type { ScanStage, ScanState } from "@datadeal/contracts";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -44,37 +45,65 @@ export function ScanProgress({
   const latest = stages.at(-1);
   const currentLabel = latest ? phases[latest] : stageLabel[state];
   return (
-    <ChainOfThought
+    <Reasoning
+      status="streaming"
+      autoExpand={false}
       isExpanded={expanded}
       onExpandedChange={setExpanded}
       className="my-3 min-w-0"
     >
-      <ChainOfThought.Trigger className="max-w-full whitespace-nowrap text-foreground">
+      <Reasoning.Trigger
+        headingLevel={2}
+        className="max-w-full whitespace-nowrap text-foreground"
+      >
         <span className="sr-only">Scan progress. </span>
         <span role="status" className="min-w-0 truncate">
           {currentLabel}
         </span>
-      </ChainOfThought.Trigger>
-      <ChainOfThought.Content>
+        <Reasoning.Indicator />
+      </Reasoning.Trigger>
+      <Reasoning.Content>
         {expanded && (
-          <ChainOfThought.Steps>
-            <ChainOfThought.Step label="Request received">
-              Done
+          // Each step already shows its status as text.
+          <ChainOfThought statusLabel={() => null}>
+            <ChainOfThought.Step status="complete">
+              <ChainOfThought.StepTitle>
+                Request received
+              </ChainOfThought.StepTitle>
+              <ChainOfThought.StepDescription>
+                Done
+              </ChainOfThought.StepDescription>
             </ChainOfThought.Step>
             {stages.length ? (
-              stages.map((phase, index) => (
-                <ChainOfThought.Step key={phase} label={phases[phase]}>
-                  {index === stages.length - 1 ? "In progress" : "Done"}
-                </ChainOfThought.Step>
-              ))
+              stages.map((phase, index) => {
+                const active = index === stages.length - 1;
+                return (
+                  <ChainOfThought.Step
+                    key={phase}
+                    status={active ? "active" : "complete"}
+                  >
+                    <ChainOfThought.StepTitle>
+                      {phases[phase]}
+                    </ChainOfThought.StepTitle>
+                    <ChainOfThought.StepDescription>
+                      {active ? "In progress" : "Done"}
+                    </ChainOfThought.StepDescription>
+                  </ChainOfThought.Step>
+                );
+              })
             ) : (
-              <ChainOfThought.Step label="Current status">
-                {stageLabel[state]}
+              <ChainOfThought.Step status="active">
+                <ChainOfThought.StepTitle>
+                  Current status
+                </ChainOfThought.StepTitle>
+                <ChainOfThought.StepDescription>
+                  {stageLabel[state]}
+                </ChainOfThought.StepDescription>
               </ChainOfThought.Step>
             )}
-          </ChainOfThought.Steps>
+          </ChainOfThought>
         )}
-      </ChainOfThought.Content>
-    </ChainOfThought>
+      </Reasoning.Content>
+    </Reasoning>
   );
 }

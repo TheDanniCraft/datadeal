@@ -37,25 +37,10 @@ const config: NextConfig = {
   ],
   poweredByHeader: false,
   devIndicators: false,
-  webpack(config, { webpack, isServer, dev }) {
+  webpack(config, { isServer, dev }) {
     config.resolve.alias[mdxJsx] = resolve(__dirname, "lib/mdx-jsx");
     if (!isServer && !dev)
       config.plugins.push(require("./scripts/client-notices.cjs"));
-    // HeroUI Pro beta.11's TextShimmer uses custom merge groups. In
-    // tailwind-variants 4 these live in the package's config entry.
-    config.plugins.push(
-      new webpack.NormalModuleReplacementPlugin(
-        /^tailwind-variants$/,
-        (resource: { context: string; request: string }) => {
-          if (
-            /[\\/]@heroui-pro[\\/]react[\\/]dist[\\/]components[\\/]text-shimmer$/.test(
-              resource.context,
-            )
-          )
-            resource.request = "tailwind-variants/config";
-        },
-      ),
-    );
     return config;
   },
   agentRules: false,

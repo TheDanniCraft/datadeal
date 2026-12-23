@@ -25,11 +25,6 @@
     "packages/*"
   ],
   "overrides": {
-    "heroui-pro@1.0.0-beta.14": {
-      "figlet": "1.11.3",
-      "semver": "7.8.6",
-      "tar": "7.5.24"
-    },
     "parse5": "8.1.1"
   },
   "trustedDependencies": [
