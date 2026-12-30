@@ -130,7 +130,7 @@ export const siteProfiles: Record<SiteProfile, SiteConfig> = {
       rewardedAds: {
         enabled: false,
         unit: "/23419919389/datadeal_rewarded",
-        callbackAdUnit: null,
+        callbackAdUnit: "/23419919389/datadeal_rewarded",
       },
     },
     // Fill in the AdSense ad unit ids (Ads > By ad unit > Display ads).
