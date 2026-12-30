@@ -6,7 +6,15 @@ import { publisherScript } from "./publisher-tag";
 
 type RewardedSlot = { addService(service: unknown): void };
 type Events = {
-  rewardedSlotReady: { slot: RewardedSlot; makeRewardedVisible(): boolean };
+  rewardedSlotReady: {
+    slot: RewardedSlot;
+    /**
+     * `customData` comes back as `custom_data` in Google's callback to our
+     * server. Google documents this for apps only; for web it was found in the
+     * tag and confirmed with a test ad on 30 December 2026.
+     */
+    makeRewardedVisible(options?: { customData?: string }): boolean;
+  };
   rewardedSlotGranted: { slot: RewardedSlot };
   rewardedSlotClosed: { slot: RewardedSlot };
   slotRenderEnded: { slot: RewardedSlot; isEmpty: boolean };
@@ -34,6 +42,8 @@ type GoogleTag = {
 };
 
 export type RewardedAdHandlers = {
+  /** The reserved offer this ad pays for; Google's callback names it. */
+  offerId: string;
   /** The ad is on screen. */
   onOpen(): void;
   /** The ad was watched to the end and closed: grant the reward. */
@@ -113,7 +123,9 @@ export function useRewardedAd(
       if (!active || event.slot !== slot) return;
       window.clearTimeout(timeout);
       if (displayed) return;
-      displayed = event.makeRewardedVisible();
+      displayed = event.makeRewardedVisible({
+        customData: latest.current.offerId,
+      });
       if (!displayed) stop("failed", true);
       else latest.current.onOpen();
     };

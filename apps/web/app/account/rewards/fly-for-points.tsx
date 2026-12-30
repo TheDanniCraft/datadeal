@@ -39,6 +39,7 @@ export function FlyForPoints({
   const [rewardId, setRewardId] = useState<string | null>(null);
 
   useRewardedAd(adUnit, requested, {
+    offerId: intent,
     onOpen: () => {},
     onGranted: () => void complete(intent),
     onStop: () => setRequested(false),

@@ -1,16 +1,19 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GET, POST } from "./route";
 
-const { database, lookup, auth, points } = vi.hoisted(() => ({
+const { database, lookup, auth, points, browser } = vi.hoisted(() => ({
   lookup: vi.fn(),
   database: {
     requestScan: vi.fn(),
     requestPointRefresh: vi.fn(),
+    hasGuestScan: vi.fn(),
+    redeemGuestScan: vi.fn(),
     hasPro: vi.fn(),
     scanningAvailable: vi.fn(),
   },
   auth: { api: { getSession: vi.fn() } },
   points: { enabled: false },
+  browser: { hash: "" },
 }));
 
 vi.mock("../../../../../lib/reports", () => ({ database, lookup }));
@@ -19,12 +22,17 @@ vi.mock("../../../../../lib/points-flag", () => ({
   pointsEnabled: () => points.enabled,
 }));
 
+vi.mock("../../../../../lib/point-offer", () => ({
+  guestBrowserHash: async () => browser.hash,
+}));
+
 // The production origin, also passed to the development profile.
 const origin = "https://datadeal.app";
 
 beforeEach(() => {
   vi.resetAllMocks();
   points.enabled = false;
+  browser.hash = "";
   database.scanningAvailable.mockResolvedValue(true);
   vi.stubEnv("APP_ORIGIN", origin);
 });
@@ -479,5 +487,27 @@ it("charges nothing while no worker can scan", async () => {
   const response = await requestScan();
   expect(response.status).toBe(503);
   expect(await response.json()).toMatchObject({ code: "paused" });
+  expect(database.requestPointRefresh).not.toHaveBeenCalled();
+});
+
+it("queues the scan a guest's watched ad paid for, and only that one", async () => {
+  points.enabled = true;
+  browser.hash = "a".repeat(64);
+  database.hasGuestScan.mockResolvedValue(true);
+  database.redeemGuestScan.mockResolvedValue({ code: "accepted", id: "scan" });
+  const accepted = await requestScan();
+  expect(accepted.status).toBe(202);
+  expect(await accepted.json()).toEqual({ id: "scan", points: 0 });
+  expect(database.redeemGuestScan).toHaveBeenCalledWith(
+    "example.com",
+    browser.hash,
+    null,
+    null,
+  );
+  database.redeemGuestScan.mockResolvedValue({ code: "no_ticket" });
+  expect((await requestScan()).status).toBe(401);
+  database.hasGuestScan.mockResolvedValue(false);
+  expect((await requestScan()).status).toBe(401);
+  expect(database.requestScan).not.toHaveBeenCalled();
   expect(database.requestPointRefresh).not.toHaveBeenCalled();
 });

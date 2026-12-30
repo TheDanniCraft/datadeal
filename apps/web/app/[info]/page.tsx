@@ -264,7 +264,7 @@ export default async function InfoPage({
                 and between the sections of articles. In the EEA, the UK and
                 Switzerland, Google’s certified consent message (IAB TCF) asks
                 first whether ads may use cookies or personal data; without
-                consent Google shows only limited, non-personalized ads.
+                consent Google shows only limited, non-personalized ads.{" "}
                 {rewardedAds
                   ? "A rewarded ad plays only after you choose it, and the reward is shown first."
                   : "Rewarded ads for points are not live yet."}

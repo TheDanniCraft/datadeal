@@ -23,13 +23,15 @@ const answer = (status: number) =>
  */
 export async function GET(request: Request) {
   if (!liveRewardsConfigured()) return answer(404);
-  const params = await verifiedRewardCallback(request.url);
+  const result = await verifiedRewardCallback(request.url);
+  const params = "params" in result ? result.params : null;
   if (!liveRewardsEnabled()) {
     // Set-up phase: show what Google really sends, without granting anything.
     console.info(
       JSON.stringify({
         event: "reward_callback_check",
         verified: Boolean(params),
+        rejected: "rejected" in result ? result.rejected : null,
         parameters: [...new Set(new URL(request.url).searchParams.keys())]
           .slice(0, 20)
           .map((name) => name.slice(0, 40)),

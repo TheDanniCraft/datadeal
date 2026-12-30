@@ -73,6 +73,7 @@ function AdOffer({
     [adUnit, host, scanId],
   );
   useRewardedAd(adUnit, requested, {
+    offerId: intent,
     onOpen: () => {},
     onGranted: () => void saveReward(intent || crypto.randomUUID()),
     onStop: (_message, noInventory) => {
@@ -218,7 +219,7 @@ function AdOffer({
                     </div>
                     <Button
                       variant="secondary"
-                      className="min-h-11"
+                      className="min-h-11 w-full"
                       onPress={() => void start("unlock")}
                     >
                       <ReportIcon name="play" /> Watch as guest

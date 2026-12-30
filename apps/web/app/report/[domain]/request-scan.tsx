@@ -5,8 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { buttonVariants, linkVariants } from "@heroui/styles";
+import { useTcfConsent } from "../../../lib/ads/use-tcf-consent";
 import { useClientReady } from "../../use-client-ready";
+import { GuestScan } from "./guest-scan";
 import { ReportIcon } from "./report-icon";
+import { announceRefusedScan } from "./scan-refused";
 
 export function RequestScan({
   domain,
@@ -25,7 +28,7 @@ export function RequestScan({
   compact?: boolean;
   /**
    * What a scan costs this visitor; absent while points are off. Pro members
-   * spend an included scan first; a rewarded ad earns points.
+   * spend an included scan first; guests watch a rewarded ad or sign in.
    */
   cost?: {
     signedIn: boolean;
@@ -34,8 +37,10 @@ export function RequestScan({
     included: number;
     /** Points refunded to this visitor for the latest, failed scan. */
     refunded: number;
-    /** Rewarded ads can earn points here (only locally until Ad Manager). */
-    adsAvailable: boolean;
+    /** The rewarded ad a guest can watch for a scan, if there is one. */
+    adUnit: string | null;
+    /** A guest's ad already paid for a scan of this site. */
+    adWatched: boolean;
     /** No worker can scan right now, so nothing is charged or queued. */
     paused: boolean;
   };
@@ -43,6 +48,7 @@ export function RequestScan({
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const ready = useClientReady();
+  const consent = useTcfConsent();
   if (active) return null;
   if (!available)
     return prominent ? (
@@ -50,20 +56,9 @@ export function RequestScan({
         The scan service is currently unavailable.
       </p>
     ) : null;
-  if (cost && !cost.signedIn)
-    return (
-      <Link
-        href={`/account?returnTo=${encodeURIComponent("/report/" + domain)}`}
-        className={buttonVariants({
-          variant: compact ? "ghost" : "primary",
-          size: compact ? "sm" : "md",
-          className: compact ? "gap-1.5 [&_svg]:size-4" : undefined,
-        })}
-      >
-        <ReportIcon name="rescan" /> Sign in to {label.toLowerCase()}
-      </Link>
-    );
-  const included = cost ? cost.included > 0 : false;
+  const accountHref = `/account?returnTo=${encodeURIComponent("/report/" + domain)}`;
+  const adWatched = Boolean(cost && !cost.signedIn && cost.adWatched);
+  const included = cost ? cost.included > 0 || adWatched : false;
   const short = cost && !included && cost.balance < cost.price;
   async function request() {
     setBusy(true);
@@ -79,20 +74,18 @@ export function RequestScan({
           description:
             points > 0
               ? `${points} points spent. You get them back if the scan fails.`
-              : cost && cost.included > 0
-                ? "Used one of your included Pro scans."
-                : undefined,
+              : adWatched || !cost?.signedIn
+                ? undefined
+                : cost.included > 0
+                  ? "Used one of your included Pro scans."
+                  : undefined,
         });
         router.refresh();
       } else {
-        const { code } = await response.json().catch(() => ({}));
-        const seconds = Number(response.headers.get("Retry-After"));
-        const minutes = Math.ceil(seconds / 60);
-        const hours = Math.ceil(seconds / 3600);
-        const wait =
-          minutes >= 60
-            ? `${hours} ${hours === 1 ? "hour" : "hours"}`
-            : `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+        const { code } = await response
+          .clone()
+          .json()
+          .catch(() => ({}));
         if (code === "insufficient_points") {
           toast.warning("Not enough points", {
             description: `A scan costs ${cost?.price ?? 150} points. Earn them by watching an ad, or buy a pack.`,
@@ -103,39 +96,13 @@ export function RequestScan({
           });
           return;
         }
-        if (code === "paused") {
-          toast.warning("Scanning is paused", {
-            description: "Nothing was charged. Try again later.",
-          });
-          router.refresh();
-          return;
-        }
         if (code === "sign_in") {
-          router.push(
-            `/account?returnTo=${encodeURIComponent("/report/" + domain)}`,
-          );
+          router.push(accountHref);
           return;
         }
-        const reason =
-          code === "scan_in_progress"
-            ? "A scan of this site is already running."
-            : code === "domain_cooldown"
-              ? "A scan was requested for this site recently."
-              : code === "daily_limit"
-                ? "You’ve reached your daily scan limit."
-                : code === "hourly_limit"
-                  ? "The hourly scan limit has been reached."
-                  : code === "queue_full"
-                    ? "The scan queue is full."
-                    : code === "origin"
-                      ? "This page’s address could not be verified. Reopen the report and try again."
-                      : "The scan service is currently unavailable.";
-        toast.warning(reason, {
-          description:
-            Number.isSafeInteger(seconds) && seconds > 0
-              ? `Try again in about ${wait}.`
-              : undefined,
-        });
+        await announceRefusedScan(response);
+        // A guest's watched ad stays valid: show that on the button.
+        if (code === "paused" || !cost?.signedIn) router.refresh();
       }
     } catch {
       toast.danger("Could not reach the scan service");
@@ -168,6 +135,29 @@ export function RequestScan({
       </div>
     );
 
+  if (cost && !cost.signedIn && !adWatched)
+    return cost.adUnit && consent === "allowed" ? (
+      <GuestScan
+        domain={domain}
+        label={label}
+        compact={compact}
+        adUnit={cost.adUnit}
+        accountHref={accountHref}
+        onEarned={request}
+      />
+    ) : (
+      <Link
+        href={accountHref}
+        className={buttonVariants({
+          variant: compact ? "ghost" : "primary",
+          size: compact ? "sm" : "md",
+          className: compact ? "gap-1.5 [&_svg]:size-4" : undefined,
+        })}
+      >
+        <ReportIcon name="rescan" /> Sign in to {label.toLowerCase()}
+      </Link>
+    );
+
   if (compact)
     return (
       <Button
@@ -176,7 +166,7 @@ export function RequestScan({
         size="sm"
         aria-label={
           cost
-            ? `${label}, ${included ? "included in Pro" : `${cost.price} points`}`
+            ? `${label}, ${adWatched ? "paid with your ad" : included ? "included in Pro" : `${cost.price} points`}`
             : label
         }
         isDisabled={!ready || busy}
@@ -186,7 +176,12 @@ export function RequestScan({
         <span className="max-sm:sr-only">{label}</span>
         {cost && (
           <span className="font-normal text-muted max-sm:hidden">
-            · {included ? "included" : `${cost.price} points`}
+            ·{" "}
+            {adWatched
+              ? "ad watched"
+              : included
+                ? "included"
+                : `${cost.price} points`}
           </span>
         )}
       </Button>
@@ -219,11 +214,13 @@ export function RequestScan({
               Your {points(cost.refunded)} points were refunded.{" "}
             </span>
           )}
-          {included
-            ? `Included in Pro · ${cost.included} left this month`
-            : short
-              ? `A scan costs ${points(cost.price)} points, you have ${points(cost.balance)}.`
-              : `${points(cost.price)} points · you have ${points(cost.balance)}`}
+          {adWatched
+            ? "Your ad paid for this scan."
+            : included
+              ? `Included in Pro · ${cost.included} left this month`
+              : short
+                ? `A scan costs ${points(cost.price)} points, you have ${points(cost.balance)}.`
+                : `${points(cost.price)} points · you have ${points(cost.balance)}`}
           {!included && !short && (
             <>
               {" · "}

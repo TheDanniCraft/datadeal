@@ -252,13 +252,17 @@ Consent comes from Google's own certified CMP (**Privacy & messaging** in AdSens
 
 Live rewarded ads are built but switched off (`points.rewardedAds` in the site config). A visitor reserves an offer, watches the ad, and Google calls `/api/v1/rewards/google`. Only a callback with a valid Google signature for our own ad unit settles the offer, once per offer and once per Google transaction. The browser then collects the settled reward; its own ad events never grant anything outside local development.
 
-Two things are not documented for web ads, only for apps: the format and signature of the callback, and how the page attaches the offer id so that it comes back as `custom_data`. The endpoint assumes the [documented app format](https://developers.google.com/admob/android/ssv) and rejects everything else. The page does not send the offer id yet. To go live:
+One ad pays a guest for an unlocked report or for one scan. The scan is checked against the queue and its limits before the ad starts. The finished ad leaves a scan ticket for that site in the same browser for 24 hours; a failed scan gives it back. Signed-in readers pay for scans with points.
+
+Google documents the callback for apps only. A test with our own house ad on 30 December 2026 showed that web ads send the same parameters, that a house ad triggers the callback too, and that `makeRewardedVisible({ customData })` returns the offer id as `custom_data`. Google signs the percent-decoded query, which matters because a web ad unit is a path with slashes. This web option is undocumented: if it stops working, rewards stay unsettled and nothing is granted.
+
+To go live:
 
 1. In Ad Manager, create the rewarded web ad unit (**Inventory → Ad units → Reward**) with a one-word reward type, and enter `https://datadeal.app/api/v1/rewards/google` as the verification URL. [Rewarded web setup](https://support.google.com/admanager/answer/9116812?hl=en) · [Ad unit settings](https://support.google.com/admanager/answer/10477477?hl=en)
-2. Set `unit` in the production profile and deploy. Callbacks are now checked and logged as `reward_callback_check`, but grant nothing.
-3. Trigger a real callback. If it is not `verified`, adapt `lib/ads/reward-callback.ts` to what Google sends. Copy the logged `adUnit` to `callbackAdUnit`.
-4. Find out how a web page sets `custom_data`, and send the offer id in `lib/ads/rewarded-ad.ts`. Without it no reward can be settled.
-5. Update the privacy policy for Google Ad Manager, then set `enabled` and test an unlock and a flight end to end.
+2. Set `unit` in the production profile and deploy. Callbacks are now checked and logged as `reward_callback_check`, with the reason if one is rejected, but grant nothing.
+3. Play a house ad (a line item that targets only this ad unit). When the callback is `verified`, copy the logged `adUnit` to `callbackAdUnit`, then archive the house ad.
+4. Check that Google's consent message appears. Without consent no visitor sees the ad button.
+5. Set `enabled`, deploy, and test an unlock, a flight and a guest scan end to end. The privacy, pricing and advertising pages switch their texts with it.
 
 To verify the gate locally, set `DATADEAL_TEST_DATABASE_URL` to a development database with a published report from a real scan. Set `DATADEAL_AD_TEST_DOMAIN` to its domain and leave `DATADEAL_TEST_URL` unset. Run `bun --no-env-file x playwright test e2e/consent.e2e.ts -g "publisher"`. The isolated test server uses a placeholder inventory path.
 

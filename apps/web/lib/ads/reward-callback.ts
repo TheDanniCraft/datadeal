@@ -4,10 +4,10 @@ import { z } from "zod";
 /**
  * Google's server-side verification callback for rewarded ads.
  *
- * Google documents this format for app ads only (AdMob): the query ends with
- * `&signature=…&key_id=…`, and the signature is ECDSA/SHA-256 over everything
- * before it. Whether web ads use the same format is unconfirmed, so anything
- * that differs is rejected and grants nothing.
+ * The query ends with `&signature=…&key_id=…`, and the signature is
+ * ECDSA/SHA-256 over everything before it. Google signs the percent-decoded
+ * text (its own verifier reads `URI.getQuery()`), which matters for web ads:
+ * their ad unit is a path with slashes.
  * https://developers.google.com/admob/android/ssv
  */
 const keyServer = "https://gstatic.com/admob/reward/verifier-keys.json";
@@ -52,15 +52,27 @@ async function publicKey(keyId: string) {
 
 const signedTail = /^(.+)&signature=([A-Za-z0-9_-]+={0,2})&key_id=(\d{1,20})$/;
 
-/** The signed parameters, or null unless Google's signature covers them. */
-export async function verifiedRewardCallback(url: string) {
+export type RewardCallback =
+  | { params: Map<string, string> }
+  | { rejected: "format" | "unknown_key" | "signature" | "ambiguous" };
+
+/** The signed parameters, or why the callback can't be trusted. */
+export async function verifiedRewardCallback(
+  url: string,
+): Promise<RewardCallback> {
   const start = url.indexOf("?");
   const query = start < 0 ? "" : url.slice(start + 1);
   const match = query.length <= 4096 ? signedTail.exec(query) : null;
-  if (!match) return null;
-  const [, signed, signature, keyId] = match;
+  if (!match) return { rejected: "format" };
+  const [, encoded, signature, keyId] = match;
+  let signed: string;
+  try {
+    signed = decodeURIComponent(encoded);
+  } catch {
+    return { rejected: "format" };
+  }
   const key = await publicKey(keyId);
-  if (!key) return null;
+  if (!key) return { rejected: "unknown_key" };
   try {
     if (
       !verify(
@@ -70,12 +82,19 @@ export async function verifiedRewardCallback(url: string) {
         Buffer.from(signature, "base64url"),
       )
     )
-      return null;
+      return { rejected: "signature" };
   } catch {
-    return null;
+    return { rejected: "signature" };
   }
-  const params = new URLSearchParams(signed);
-  // A repeated parameter would make the signed content ambiguous.
-  if (new Set(params.keys()).size !== [...params.keys()].length) return null;
-  return params;
+  // Read the values from the signed text itself: the encoded query could be
+  // rewritten (`&` as `%26`) without breaking the signature.
+  const params = new Map<string, string>();
+  for (const pair of signed.split("&")) {
+    const at = pair.indexOf("=");
+    const name = at < 0 ? pair : pair.slice(0, at);
+    // A repeated parameter would make the signed content ambiguous.
+    if (params.has(name)) return { rejected: "ambiguous" };
+    params.set(name, at < 0 ? "" : pair.slice(at + 1));
+  }
+  return { params };
 }

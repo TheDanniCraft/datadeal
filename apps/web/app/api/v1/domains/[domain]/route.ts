@@ -7,6 +7,8 @@ import { publishedReportPayload } from "../../../../../lib/published-report";
 
 import { scanClientKey } from "../../../../../lib/scan-limit";
 import { pointsEnabled } from "../../../../../lib/points-flag";
+import { guestBrowserHash } from "../../../../../lib/point-offer";
+import { scanRefusal } from "../../../../../lib/scan-refusal";
 
 type Context = { params: Promise<{ domain: string }> };
 
@@ -47,8 +49,13 @@ export async function POST(request: Request, { params }: Context) {
   const session = await auth?.api.getSession({ headers: request.headers });
   const userId = session?.user.id;
   // A scan costs the requester: Pro's included monthly scans first, then
-  // points. Guests sign in, so there is someone to charge.
-  if (pointsEnabled() && !userId)
+  // points. Guests pay with a rewarded ad, or sign in.
+  const guest = pointsEnabled() && !userId ? await guestBrowserHash() : null;
+  if (
+    pointsEnabled() &&
+    !userId &&
+    !(guest && (await database.hasGuestScan(parsed.data, guest)))
+  )
     return Response.json(
       { code: "sign_in", error: "Sign in to request a scan" },
       { status: 401 },
@@ -94,16 +101,18 @@ export async function POST(request: Request, { params }: Context) {
           daily,
           pro,
         )
-      : await database.requestScan(parsed.data, client, daily, userId);
+      : guest
+        ? await database.redeemGuestScan(parsed.data, guest, client, daily)
+        : await database.requestScan(parsed.data, client, daily, userId);
   if (result.code === "insufficient_points")
     return Response.json(
       { code: result.code, error: "Not enough points" },
       { status: 402 },
     );
-  if (result.code === "scan_in_progress")
+  if (result.code === "no_ticket")
     return Response.json(
-      { code: result.code, error: "A scan of this site is already running" },
-      { status: 409 },
+      { code: "sign_in", error: "Sign in to request a scan" },
+      { status: 401 },
     );
   if (result.code === "conflict")
     return Response.json(
@@ -115,40 +124,11 @@ export async function POST(request: Request, { params }: Context) {
       { id: result.id, points: "points" in result ? result.points : 0 },
       { status: 202 },
     );
-  if (result.code === "domain_cooldown") {
-    return Response.json(
-      { code: result.code, error: "This domain was scanned recently" },
-      { status: 429, headers: { "Retry-After": String(result.retryAfter) } },
-    );
-  }
-  if (result.code === "daily_limit" || result.code === "hourly_limit") {
-    const seconds = result.code === "daily_limit" ? 86_400 : 3_600;
-    return Response.json(
-      {
-        code: result.code,
-        error: "Scan request limit reached",
-      },
-      {
-        status: 429,
-        headers: {
-          "Retry-After": String(
-            seconds - (Math.floor(Date.now() / 1000) % seconds),
-          ),
-        },
-      },
-    );
-  }
-  if (result.code === "queue_full") {
-    return Response.json(
-      { code: "queue_full", error: "Scan queue is full" },
-      {
-        status: 429,
-        headers: { "Retry-After": "60" },
-      },
-    );
-  }
-  return Response.json(
-    { code: "unavailable", error: "Scan queue unavailable" },
-    { status: 503 },
+  return (
+    scanRefusal(result) ??
+    Response.json(
+      { code: "unavailable", error: "Scan queue unavailable" },
+      { status: 503 },
+    )
   );
 }

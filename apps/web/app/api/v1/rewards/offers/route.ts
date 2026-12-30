@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { domain } from "@datadeal/contracts";
+import { domain, siteDomain } from "@datadeal/contracts";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { scanClientKey } from "../../../../../lib/scan-limit";
+import { scanRefusal } from "../../../../../lib/scan-refusal";
 import { database } from "../../../../../lib/reports";
 import {
   handlePointAction,
@@ -30,6 +31,8 @@ const body = z.discriminatedUnion("action", [
   }),
   // A flight earned on the points page, tied to no report.
   z.object({ action: z.literal("reserveFlight") }),
+  // A guest's ad that pays for one scan.
+  z.object({ action: z.literal("reserveScan"), host: siteDomain }),
   z.object({
     action: z.literal("spend"),
     host: domain,
@@ -59,7 +62,9 @@ export async function POST(request: Request) {
   if (!input.success) return new Response(null, { status: 400 });
   const params = input.data;
   const reserving =
-    params.action === "reserve" || params.action === "reserveFlight";
+    params.action === "reserve" ||
+    params.action === "reserveFlight" ||
+    params.action === "reserveScan";
   if (
     params.action !== "spend" &&
     !(reserving
@@ -91,6 +96,34 @@ export async function POST(request: Request) {
     const id = await database.createFlightOffer(actor);
     if (!id) return new Response(null, { status: 401 });
     const response = NextResponse.json({ id }, { headers: privateHeaders });
+    rememberBrowser(response, raw);
+    return response;
+  }
+  if (params.action === "reserveScan") {
+    const { actor, raw } = await pointActor();
+    // Accounts pay with points, which they can also earn from ads.
+    if (actor.userId || !actor.browserHash)
+      return new Response(null, { status: 409 });
+    if (!(await database.scanningAvailable()))
+      return NextResponse.json(
+        { code: "paused" },
+        { status: 503, headers: privateHeaders },
+      );
+    const client = scanClientKey(request);
+    if (process.env.NODE_ENV === "production" && !client)
+      return new Response(null, { status: 503 });
+    const result = await database.reserveGuestScan(
+      params.host,
+      actor.browserHash,
+      client,
+      scanClientKey(request, "day"),
+    );
+    if (result.code !== "reserved")
+      return scanRefusal(result) ?? new Response(null, { status: 503 });
+    const response = NextResponse.json(
+      { id: result.id },
+      { headers: privateHeaders },
+    );
     rememberBrowser(response, raw);
     return response;
   }

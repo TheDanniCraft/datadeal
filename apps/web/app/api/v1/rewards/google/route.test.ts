@@ -32,7 +32,7 @@ function configure(enabled: boolean, callbackAdUnit: string | null = "987") {
   });
 }
 function call(query: string, key = google.privateKey, keyId = 7) {
-  const signature = sign("sha256", Buffer.from(query), key);
+  const signature = sign("sha256", Buffer.from(decodeURIComponent(query)), key);
   return GET(
     new Request(
       `https://datadeal.app/api/v1/rewards/google?${query}&signature=${signature.toString("base64url")}&key_id=${keyId}`,
@@ -104,6 +104,33 @@ it("settles a signed callback for our ad unit with the visitor's own holder", as
   expect(hash(scan)).toBe(
     rewardHolder(scan, createRewardHolder(offer))!.holderHash,
   );
+});
+
+it("verifies the decoded text of a web ad unit path and reads values from it", async () => {
+  configure(true, unit);
+  const path = encodeURIComponent(unit);
+  expect((await call(query(offer, path))).status).toBe(200);
+  expect(settle).toHaveBeenCalledTimes(1);
+  // Hiding a separator keeps the signature valid but can't change the values.
+  const signed = query(offer, unit);
+  const signature = sign("sha256", Buffer.from(signed), google.privateKey);
+  const search = signed.replace("&custom_data", "%26custom_data");
+  const response = await GET(
+    new Request(
+      `https://datadeal.app/x?${search}&signature=${signature.toString("base64url")}&key_id=7`,
+    ),
+  );
+  expect(response.status).toBe(200);
+  expect(settle.mock.calls[1].slice(0, 2)).toEqual([offer, "abc"]);
+  expect(
+    (
+      await GET(
+        new Request(
+          "https://datadeal.app/x?ad_unit=%E0%A4%A&signature=AA&key_id=7",
+        ),
+      )
+    ).status,
+  ).toBe(403);
 });
 
 it("rejects foreign, altered, ambiguous and unsigned callbacks", async () => {

@@ -48,6 +48,10 @@ export function pointsRequest(request: Request) {
   if (!origin || origin !== new URL(configured).origin) return 403;
   return 0;
 }
+/** The browser an offer was reserved in, or null when it never reserved one. */
+export async function guestBrowserHash() {
+  return offerBrowserHash((await cookies()).get(offerBrowserCookie)?.value);
+}
 export async function pointActor() {
   const jar = await cookies();
   const session = await auth?.api.getSession({ headers: await headers() });

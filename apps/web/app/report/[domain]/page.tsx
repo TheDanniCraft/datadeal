@@ -74,6 +74,7 @@ import {
   rewardHolder,
   pointsEnabled,
 } from "../../../lib/local-reward";
+import { guestBrowserHash } from "../../../lib/point-offer";
 
 export const dynamic = "force-dynamic";
 
@@ -419,6 +420,12 @@ export default async function ReportPage({
   );
   const unlockAdUnit =
     testAd && localRewardEnabled() ? sampleRewardedUnit : rewardedAdUnit();
+  const guestScanAdUnit = rewardedAdUnit();
+  const guestBrowser =
+    points && !session && database ? await guestBrowserHash() : null;
+  const guestScanEarned = Boolean(
+    guestBrowser && (await database?.hasGuestScan(host, guestBrowser)),
+  );
   // Google's sample GPT unit in local development; AdSense units otherwise.
   const sampleAdUnit = testAd ? sampleDisplayUnit : undefined;
   const adSlots =
@@ -580,7 +587,8 @@ export default async function ReportPage({
                 balance: pointBalance,
                 included: proBoostsLeft,
                 refunded: scanRefund,
-                adsAvailable: Boolean(rewardedAdUnit()),
+                adUnit: session ? null : guestScanAdUnit,
+                adWatched: guestScanEarned,
                 paused: scanningPaused,
               }
             : undefined

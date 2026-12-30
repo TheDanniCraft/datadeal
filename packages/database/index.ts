@@ -81,6 +81,7 @@ import {
   proMonthlyBoosts,
   queueBoostCost,
 } from "@datadeal/contracts/paper-plane";
+import { guestScanStorage, refundGuestScan } from "./guest-scans";
 import { paperPlaneStorage } from "./paper-plane";
 import { postgresScanArtifacts } from "./scan-artifacts";
 import { scanRewardStorage } from "./scan-rewards";
@@ -271,18 +272,17 @@ export function connect(url: string, { reusePool = false } = {}) {
       }),
   );
   const proCheckouts = proCheckoutStorage(sql);
-  // API scans run without a web client and share one daily bucket per account.
-  const enqueueApiScan = async (
+  /** A paid scan request that reports a reached limit instead of throwing. */
+  const enqueuePaidScan = async (
     tx: TransactionSql,
     host: string,
-    userId: string,
+    client: string | null,
+    daily: string | null,
   ) => {
-    const daily =
-      "daily:account:" + createHash("sha256").update(userId).digest("hex");
     try {
       const result = await tx.savepoint((sp) =>
         enqueueScan(sp, host, "manual", undefined, {
-          client: null,
+          client,
           daily,
           reuseExisting: false,
         }),
@@ -298,6 +298,14 @@ export function connect(url: string, { reusePool = false } = {}) {
       throw error;
     }
   };
+  // API scans run without a web client and share one daily bucket per account.
+  const enqueueApiScan = (tx: TransactionSql, host: string, userId: string) =>
+    enqueuePaidScan(
+      tx,
+      host,
+      null,
+      "daily:account:" + createHash("sha256").update(userId).digest("hex"),
+    );
 
   return {
     async requestPointRefresh(...args: Parameters<typeof refreshWithPoints>) {
@@ -383,6 +391,7 @@ export function connect(url: string, { reusePool = false } = {}) {
     },
     ...scanRewardStorage(sql),
     ...paperPlaneStorage(sql),
+    ...guestScanStorage(sql, enqueuePaidScan),
     ...volunteerStorage(sql),
     ...moderationStorage(sql),
     ...moderationLookupStorage(sql),
@@ -873,7 +882,8 @@ export function connect(url: string, { reusePool = false } = {}) {
         abandoned_reward_offers as (
           delete from report_reward_offers where id in (
             select id from report_reward_offers
-            where state = 'pending' and created_at < now() - interval '1 day'
+            where (state = 'pending' and created_at < now() - interval '1 day')
+              or (offer = 'scan' and coalesce(completed_at, created_at) < now() - interval '2 days')
             order by created_at limit 500 for update skip locked
           )
         ),
@@ -1187,6 +1197,7 @@ export function connect(url: string, { reusePool = false } = {}) {
           await refundFailedApiScan(tx, row.id);
           await refundApiPointScan(tx, row.id);
           await refundPointRefresh(tx, row.id);
+          await refundGuestScan(tx, row.id);
           return null;
         }
         await tx`update scan_jobs set lease_until = now() + interval '60 seconds',
@@ -1722,6 +1733,7 @@ export function connect(url: string, { reusePool = false } = {}) {
           await refundFailedApiScan(tx, id);
           await refundApiPointScan(tx, id);
           await refundPointRefresh(tx, id);
+          await refundGuestScan(tx, id);
         }
         if (report && !report.demo) {
           await postgresScanArtifacts(tx).put(report);

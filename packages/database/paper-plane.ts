@@ -14,7 +14,7 @@ import {
 import type { Sql, TransactionSql } from "postgres";
 import { applyReportPoints } from "./report-points";
 
-type Choice = "flight" | "points" | "choice" | "unlock";
+type Choice = "flight" | "points" | "choice" | "unlock" | "scan";
 type State =
   | "pending"
   | "choose"
@@ -23,7 +23,8 @@ type State =
   | "banked"
   | "missed"
   | "points"
-  | "unlocked";
+  | "unlocked"
+  | "scanned";
 type Actor = { userId: string | null; browserHash: string };
 type Offer = {
   id: string;
@@ -90,7 +91,7 @@ async function complete(
     // Nothing is granted until the visitor picks: keeping the report
     // ("open") grants it; points or a flight leave it locked.
     row.state = "choose";
-  } else row.state = "ready";
+  } else row.state = "ready"; // A flight to launch, or a scan to request.
   await tx`update report_reward_offers set state=${row.state},payout=${row.payout},completed_at=now() where id=${row.id}`;
   return true;
 }
@@ -179,7 +180,7 @@ export function paperPlaneStorage(sql: Sql) {
     async createReportOffer(
       host: string,
       scanId: string,
-      offer: Choice,
+      offer: Exclude<Choice, "scan">,
       actor: Actor,
     ) {
       if ((offer === "points" || offer === "flight") && !actor.userId)
@@ -209,7 +210,7 @@ export function paperPlaneStorage(sql: Sql) {
       return sql.begin(async (tx) => {
         const [row] = await tx<
           (Offer & { expired: boolean })[]
-        >`select o.*,s.domain,o.created_at<now()-interval '1 hour' as expired from report_reward_offers o left join scans s on s.id=o.scan_id where o.id=${id} for update of o`;
+        >`select o.*,coalesce(o.host,s.domain) as domain,o.created_at<now()-interval '1 hour' as expired from report_reward_offers o left join scans s on s.id=o.scan_id where o.id=${id} for update of o`;
         if (!row) return "missing" as const;
         if (row.state !== "pending") return "duplicate" as const;
         if (row.expired) return "expired" as const;
@@ -254,7 +255,7 @@ export function paperPlaneStorage(sql: Sql) {
       return sql.begin(async (tx) => {
         const [row] = await tx<
           Offer[]
-        >`select o.*,s.domain from report_reward_offers o left join scans s on s.id=o.scan_id where o.id=${id} for update of o`;
+        >`select o.*,coalesce(o.host,s.domain) as domain from report_reward_offers o left join scans s on s.id=o.scan_id where o.id=${id} for update of o`;
         if (!row) return { code: "missing" as const };
         if (
           (row.user_id

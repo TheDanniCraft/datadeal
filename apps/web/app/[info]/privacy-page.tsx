@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PrivacySettingsLink } from "../../lib/ads/privacy-settings";
 import { buttonVariants } from "@heroui/styles/components/button";
 import { operator } from "@datadeal/config";
+import { rewardedAdUnit } from "../../lib/local-reward";
 import { umamiConfig } from "../../lib/umami";
 import { OnThisPage, PageHeader } from "../page-header";
 import { link, textLink } from "../../lib/link-style";
@@ -18,6 +19,7 @@ const sections = [
 
 export function PrivacyPage() {
   const measured = Boolean(umamiConfig());
+  const rewardedAds = Boolean(rewardedAdUnit());
   return (
     <article className="space-y-10 py-10 md:space-y-12 md:py-16">
       <PageHeader title="Privacy at DataDeal">
@@ -68,11 +70,23 @@ export function PrivacyPage() {
                 Not Track on, your browser isn’t counted.
               </p>
             )}
+            {rewardedAds && (
+              <p>
+                Rewarded ads come from Google Ad Manager. Google loads one only
+                after you choose to watch it and only if you agreed to ads in
+                the consent message. We give Google a random reference for the
+                reward you chose. When you finish the ad, Google’s server sends
+                us that reference with the ad unit, the time and a transaction
+                number, so we can credit the reward. We don’t send Google your
+                email address or account ID.
+              </p>
+            )}
             <p>
-              Rewarded ads for points are not live yet. A guest unlock uses a
-              cookie to give this browser access to one domain for 24 hours. If
-              you request a sign-in link from this browser during that time,
-              opening the link saves eligible unlocked scans to your account.
+              {!rewardedAds && "Rewarded ads for points are not live yet. "}A
+              guest unlock uses a cookie to give this browser access to one
+              domain for 24 hours. If you request a sign-in link from this
+              browser during that time, opening the link saves eligible unlocked
+              scans to your account.
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
               <PrivacySettingsLink
@@ -155,11 +169,13 @@ export function PrivacyPage() {
             </p>
             <p>
               When you watch a rewarded ad or fly the paper plane, we record the
-              offer, the report it belongs to, whether the ad finished and the
-              points paid. To stop the same browser from repeating an offer, we
-              set a random identifier cookie for 30 days and store only a keyed
-              hash of it. A guest unlock sets a cookie that opens that report in
-              this browser for 24 hours.
+              offer, the report or website it belongs to, whether the ad
+              finished and the points paid. A guest’s ad can pay for one scan of
+              a website; we delete that record within about two days. To stop
+              the same browser from repeating an offer, we set a random
+              identifier cookie for 30 days and store only a keyed hash of it. A
+              guest unlock sets a cookie that opens that report in this browser
+              for 24 hours.
             </p>
           </section>
           <section aria-labelledby="extension">
