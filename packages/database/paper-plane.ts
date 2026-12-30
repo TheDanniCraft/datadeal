@@ -61,6 +61,39 @@ async function grant(
   await tx`insert into scan_reward_grants(scan_id,holder_hash,expires_at,account_claim_available)
     values(${scanId},${holderHash},now()+interval '24 hours',${userId === null}) on conflict do nothing`;
 }
+/** Books the reward promised for a completed ad on a locked, pending offer. */
+async function complete(
+  tx: TransactionSql,
+  row: Offer,
+  receipt: { provider: "local_sample" | "google_ad_manager"; id: string },
+  userId: string | null,
+  grantHash?: string,
+) {
+  const hash = createHash("sha256").update(receipt.id).digest("hex");
+  const [fresh] =
+    await tx`insert into scan_reward_receipts(provider,receipt_hash) values(${receipt.provider},${hash}) on conflict do nothing returning 1`;
+  if (!fresh) return false;
+  if (row.offer === "points") {
+    await applyReportPoints(tx, {
+      userId: row.user_id!,
+      delta: guaranteedPoints,
+      operation: "ad_points",
+      referenceId: row.id,
+    });
+    row.state = "points";
+    row.payout = guaranteedPoints;
+  } else if (row.offer === "unlock") {
+    if (!grantHash) throw Error("Missing browser grant");
+    await grant(tx, row.scan_id!, grantHash, userId);
+    row.state = "unlocked";
+  } else if (row.offer === "choice") {
+    // Nothing is granted until the visitor picks: keeping the report
+    // ("open") grants it; points or a flight leave it locked.
+    row.state = "choose";
+  } else row.state = "ready";
+  await tx`update report_reward_offers set state=${row.state},payout=${row.payout},completed_at=now() where id=${row.id}`;
+  return true;
+}
 function clock(row: Offer, now: number) {
   if (!row.launched_at) return { activeMs: 0, checkpoint: false };
   const start = new Date(row.launched_at).getTime();
@@ -164,6 +197,49 @@ export function paperPlaneStorage(sql: Sql) {
       await sql`insert into report_reward_offers(id,user_id,browser_hash,offer) values(${id},${actor.userId},${actor.browserHash},'flight')`;
       return id;
     },
+    /**
+     * Settles an offer from Google's signature-checked callback. Each offer and
+     * each Google transaction pays out at most once.
+     */
+    async settleVerifiedOffer(
+      id: string,
+      transactionId: string,
+      grantHash: (scanId: string) => string,
+    ) {
+      return sql.begin(async (tx) => {
+        const [row] = await tx<
+          (Offer & { expired: boolean })[]
+        >`select o.*,s.domain,o.created_at<now()-interval '1 hour' as expired from report_reward_offers o left join scans s on s.id=o.scan_id where o.id=${id} for update of o`;
+        if (!row) return "missing" as const;
+        if (row.state !== "pending") return "duplicate" as const;
+        if (row.expired) return "expired" as const;
+        if (
+          row.scan_id &&
+          !(await lockRewardableScan(tx, row.scan_id, row.domain!))
+        )
+          return "missing" as const;
+        const booked = await complete(
+          tx,
+          row,
+          { provider: "google_ad_manager", id: transactionId },
+          row.user_id,
+          row.scan_id ? grantHash(row.scan_id) : undefined,
+        );
+        return booked ? ("settled" as const) : ("duplicate" as const);
+      });
+    },
+    /** At most 30 reserved ads per hour for one visitor address. */
+    async rewardOfferAllowed(client: string) {
+      const [allowed] = await sql`
+        insert into scan_request_limits(bucket, hour, hits)
+        values(${"reward:" + client}, date_trunc('hour', now(), 'UTC'), 1)
+        on conflict (bucket) do update
+        set hour = excluded.hour,
+            hits = case when scan_request_limits.hour = excluded.hour then scan_request_limits.hits + 1 else 1 end
+        where scan_request_limits.hour < excluded.hour or scan_request_limits.hits < 30
+        returning 1`;
+      return Boolean(allowed);
+    },
     async reportOfferAction(
       id: string,
       actor: Actor,
@@ -200,34 +276,16 @@ export function paperPlaneStorage(sql: Sql) {
         )
           return { code: "missing" as const };
         if (command === "complete" && row.state === "pending") {
-          const hash = createHash("sha256").update(id).digest("hex");
-          const [receipt] =
-            await tx`insert into scan_reward_receipts(provider,receipt_hash) values('local_sample',${hash}) on conflict do nothing returning 1`;
-          if (!receipt) return { code: "conflict" as const };
-          if (row.offer === "points") {
-            await applyReportPoints(tx, {
-              userId: row.user_id!,
-              delta: guaranteedPoints,
-              operation: "ad_points",
-              referenceId: id,
-            });
-            row.state = "points";
-            row.payout = guaranteedPoints;
-          } else if (row.offer === "unlock") {
-            if (!input.grantHash) throw Error("Missing browser grant");
-            await grant(
+          if (
+            !(await complete(
               tx,
-              row.scan_id!,
-              input.grantHash,
+              row,
+              { provider: "local_sample", id },
               row.user_id ?? actor.userId,
-            );
-            row.state = "unlocked";
-          } else if (row.offer === "choice") {
-            // Nothing is granted until the visitor picks: keeping the report
-            // ("open") grants it; points or a flight leave it locked.
-            row.state = "choose";
-          } else row.state = "ready";
-          await tx`update report_reward_offers set state=${row.state},payout=${row.payout},completed_at=now() where id=${id}`;
+              input.grantHash,
+            ))
+          )
+            return { code: "conflict" as const };
         }
         if (command === "open" && row.state !== "unlocked") {
           if (row.state !== "choose" || !input.grantHash)

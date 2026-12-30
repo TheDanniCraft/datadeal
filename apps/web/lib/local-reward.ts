@@ -1,25 +1,29 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { localPointsEnabled, localRewardEnabled } from "./points-flag";
+import { adRewardsReadable, localRewardEnabled } from "./points-flag";
 
 export {
+  adRewardsReadable,
+  liveRewardsConfigured,
+  liveRewardsEnabled,
   localPointsEnabled,
   localRewardEnabled,
   pointsEnabled,
+  rewardedAdUnit,
 } from "./points-flag";
 
-export function localRewardCookie(scanId: string) {
+export function rewardCookie(scanId: string) {
   return "dd-test-reward-" + scanId;
 }
 
-export function createLocalRewardHolder(completionId: string) {
+export function createRewardHolder(completionId: string) {
   return createHmac("sha256", process.env.BETTER_AUTH_SECRET!)
     .update("local-sample-completion:" + completionId)
     .digest("base64url");
 }
 
-export function localRewardHolder(scanId: string, value?: string) {
-  if (!localRewardEnabled() || !value || !/^[A-Za-z0-9_-]{43}$/.test(value))
+export function rewardHolder(scanId: string, value?: string) {
+  if (!adRewardsReadable() || !value || !/^[A-Za-z0-9_-]{43}$/.test(value))
     return null;
   return {
     kind: "guest" as const,
@@ -35,12 +39,9 @@ export function guestReportHolders(
   const holders = [];
   for (const { name, value } of cookies) {
     const scanId = name.slice("dd-test-reward-".length);
-    if (
-      name !== localRewardCookie(scanId) ||
-      !z.uuid().safeParse(scanId).success
-    )
+    if (name !== rewardCookie(scanId) || !z.uuid().safeParse(scanId).success)
       continue;
-    const holder = localRewardHolder(scanId, value);
+    const holder = rewardHolder(scanId, value);
     if (holder) holders.push({ scanId, holderHash: holder.holderHash });
   }
   return holders;
@@ -68,7 +69,7 @@ export function hasLocalReward(scanId: string, value?: string) {
 
 export const offerBrowserCookie = "dd-reward-browser";
 export function offerBrowserHash(value?: string) {
-  if (!localPointsEnabled() || !value || !/^[A-Za-z0-9_-]{43}$/.test(value))
+  if (!adRewardsReadable() || !value || !/^[A-Za-z0-9_-]{43}$/.test(value))
     return "";
   return createHmac("sha256", process.env.BETTER_AUTH_SECRET!)
     .update("reward-browser:" + value)

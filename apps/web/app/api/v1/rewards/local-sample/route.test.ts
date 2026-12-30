@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
 import {
-  createLocalRewardHolder,
-  localRewardHolder,
+  createRewardHolder,
+  rewardHolder,
 } from "../../../../../lib/local-reward";
 import { POST } from "./route";
 import {
@@ -27,8 +27,8 @@ it("requires enabled sample inventory for new completions and preserves an exist
   vi.stubEnv("BETTER_AUTH_SECRET", "s".repeat(40));
   const completionId = randomUUID(),
     scanId = randomUUID();
-  const value = createLocalRewardHolder(completionId);
-  const holder = localRewardHolder(scanId, value);
+  const value = createRewardHolder(completionId);
+  const holder = rewardHolder(scanId, value);
   expect(holder).toBeTruthy();
   const origin = "http://localhost:3000";
   const submit = () =>
@@ -44,7 +44,7 @@ it("requires enabled sample inventory for new completions and preserves an exist
   });
   expect((await submit()).status).toBe(404);
   expect(lookup).not.toHaveBeenCalled();
-  expect(localRewardHolder(scanId, value)).toEqual(holder);
+  expect(rewardHolder(scanId, value)).toEqual(holder);
   resetSiteConfig();
   await submit();
   expect(lookup).toHaveBeenCalledExactlyOnceWith(completionId);
@@ -52,5 +52,9 @@ it("requires enabled sample inventory for new completions and preserves an exist
   vi.stubEnv("NODE_ENV", "production");
   expect((await submit()).status).toBe(404);
   expect(lookup).not.toHaveBeenCalled();
-  expect(localRewardHolder(scanId, value)).toBeNull();
+  // Without a live ad unit, production doesn't read reward cookies at all.
+  changeSiteConfig("production", (config) => {
+    config.points.rewardedAds.unit = null;
+  });
+  expect(rewardHolder(scanId, value)).toBeNull();
 });

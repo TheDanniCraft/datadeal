@@ -18,7 +18,7 @@ import { proPlansPath } from "../../lib/checkout-return";
 import { PricingPlans } from "./pricing-plans";
 import { PointsPricing } from "./points-pricing";
 import { PageHeader } from "../page-header";
-import { localPointsEnabled, pointsEnabled } from "../../lib/local-reward";
+import { pointsEnabled, rewardedAdUnit } from "../../lib/local-reward";
 import { developerApiPreview } from "../../lib/developer-token";
 import {
   defaultReportPointCost,
@@ -112,8 +112,8 @@ export default async function InfoPage({
   const [title, summary] = pages[info as keyof typeof pages];
   const checkout = info === "pricing" && auth && database && billingConfig();
   const points = pointsEnabled();
-  // Earning points and rewarded unlocks need the sample ad unit (local only).
-  const sampleAds = localPointsEnabled();
+  // Earning points and rewarded unlocks need a rewarded ad unit.
+  const rewardedAds = Boolean(rewardedAdUnit());
   const pricing = getPricing();
   const formatPrice = (cents: number) =>
     new Intl.NumberFormat("en-IE", {
@@ -148,14 +148,14 @@ export default async function InfoPage({
               <div className="grid gap-1">
                 <h2 className="text-lg font-semibold">Unlock one report</h2>
                 <p className="text-sm text-muted">
-                  {sampleAds
+                  {rewardedAds
                     ? "Watch a short ad to open the advanced report for one domain for 24 hours. Sign in to keep it in your account."
                     : points
                       ? `Spend ${defaultReportPointCost} points to open the advanced report for one scan and keep it in your account.`
                       : "Free reports show the rating, verdict and key findings. Pro opens every advanced report."}
                 </p>
               </div>
-              {sampleAds ? (
+              {rewardedAds ? (
                 <Link
                   className={`${link} text-sm`}
                   href="/advertising-disclosure"
@@ -191,7 +191,7 @@ export default async function InfoPage({
             </section>
           </div>
           {points && (
-            <PointsPricing earn={sampleAds} formatPrice={formatPrice} />
+            <PointsPricing earn={rewardedAds} formatPrice={formatPrice} />
           )}
         </div>
       )}
@@ -265,7 +265,9 @@ export default async function InfoPage({
                 Switzerland, Google’s certified consent message (IAB TCF) asks
                 first whether ads may use cookies or personal data; without
                 consent Google shows only limited, non-personalized ads.
-                Rewarded ads for points are not live yet.
+                {rewardedAds
+                  ? "A rewarded ad plays only after you choose it, and the reward is shown first."
+                  : "Rewarded ads for points are not live yet."}
               </p>
               <h2>What remains free</h2>
               <p>

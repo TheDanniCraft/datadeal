@@ -3,6 +3,8 @@
 import { Button, Spinner, buttonVariants, toast } from "@heroui/react";
 import { useState } from "react";
 import { flightCap } from "@datadeal/contracts/paper-plane";
+import { settleReward } from "../../../lib/ads/settle-reward";
+import { FlightOdds } from "../../rewards/flight-odds";
 import { useTcfConsent } from "../../../lib/ads/use-tcf-consent";
 import { PrivacySettingsLink } from "../../../lib/ads/privacy-settings";
 import { useRewardedAd } from "../../../lib/ads/rewarded-ad";
@@ -14,7 +16,13 @@ import { AccountCard, AccountRow, AccountSection } from "../account-ui";
  * Earn points without a report: every fully watched ad gives one
  * paper-plane flight.
  */
-export function FlyForPoints({ freeFlights }: { freeFlights: string[] }) {
+export function FlyForPoints({
+  adUnit,
+  freeFlights,
+}: {
+  adUnit: string;
+  freeFlights: string[];
+}) {
   const consent = useTcfConsent();
   // Flights already earned (e.g. chosen after an ad on a report) fly free.
   const [played, setPlayed] = useState(0);
@@ -30,7 +38,7 @@ export function FlyForPoints({ freeFlights }: { freeFlights: string[] }) {
   const [intent, setIntent] = useState("");
   const [rewardId, setRewardId] = useState<string | null>(null);
 
-  useRewardedAd(requested, {
+  useRewardedAd(adUnit, requested, {
     onOpen: () => {},
     onGranted: () => void complete(intent),
     onStop: () => setRequested(false),
@@ -40,15 +48,12 @@ export function FlyForPoints({ freeFlights }: { freeFlights: string[] }) {
     setRequested(false);
     setSaving(true);
     try {
-      const response = await fetch("/api/v1/rewards/local-sample", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ completionId: id }),
-      });
-      if (!response.ok) throw Error();
-      setRewardId((await response.json()).id);
+      const reward = await settleReward(adUnit, { id });
+      if (reward !== "unlocked") setRewardId(reward.id);
     } catch {
-      toast.danger("Flight not saved. Try again.");
+      toast.danger("Flight not confirmed yet.", {
+        description: "Reload in a minute: a confirmed flight waits here.",
+      });
     } finally {
       setSaving(false);
     }
@@ -83,7 +88,7 @@ export function FlyForPoints({ freeFlights }: { freeFlights: string[] }) {
             Watch a short ad, then fly the paper plane. Collect before it flies
             away for{" "}
             <span className="whitespace-nowrap">1–{flightCap} points</span>, or
-            miss and get nothing.
+            miss and get nothing. <FlightOdds />
           </>
         }
       >

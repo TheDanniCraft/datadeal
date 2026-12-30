@@ -3,10 +3,10 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { domain, scanReport } from "@datadeal/contracts";
 import {
-  localRewardCookie,
+  rewardCookie,
   localPointsEnabled,
-  createLocalRewardHolder,
-  localRewardHolder,
+  createRewardHolder,
+  rewardHolder,
 } from "../../../../../lib/local-reward";
 import { database } from "../../../../../lib/reports";
 import { auth } from "../../../../../lib/auth";
@@ -55,9 +55,9 @@ export async function POST(request: Request) {
     !hasAdvancedSnapshotDetails(offered.data)
   )
     return new Response(null, { status: 404 });
-  const cookie = localRewardCookie(scanId);
+  const cookie = rewardCookie(scanId);
   const existing = (await cookies()).get(cookie)?.value;
-  const prior = localRewardHolder(scanId, existing);
+  const prior = rewardHolder(scanId, existing);
   const session = await auth?.api.getSession({ headers: request.headers });
   const account = session && { kind: "user" as const, userId: session.user.id };
   const savedToAccount =
@@ -72,8 +72,8 @@ export async function POST(request: Request) {
       headers: { "Cache-Control": "private, no-store" },
     });
 
-  const value = createLocalRewardHolder(completionId);
-  const holder = localRewardHolder(scanId, value);
+  const value = createRewardHolder(completionId);
+  const holder = rewardHolder(scanId, value);
   if (!holder) return new Response(null, { status: 503 });
   const settled = await database.grantScanReward({
     provider: "local_sample",

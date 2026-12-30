@@ -75,6 +75,7 @@ function announce(reason: Stop) {
  * ended. A reward is only granted after Google confirms the full view.
  */
 export function useRewardedAd(
+  adUnit: string,
   requested: boolean,
   handlers: RewardedAdHandlers,
 ) {
@@ -136,7 +137,7 @@ export function useRewardedAd(
       if (!active) return;
       publisher = tag.pubads();
       slot = tag.defineOutOfPageSlot(
-        "/22639388115/rewarded_web_example",
+        adUnit,
         tag.enums.OutOfPageFormat.REWARDED,
       );
       if (!slot) {
@@ -169,5 +170,5 @@ export function useRewardedAd(
       publisher?.removeEventListener("slotRenderEnded", onRender);
       if (slot) tag.destroySlots([slot]);
     };
-  }, [requested]);
+  }, [adUnit, requested]);
 }

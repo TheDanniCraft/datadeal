@@ -2,19 +2,23 @@ import { z } from "zod";
 import { domain } from "@datadeal/contracts";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { scanClientKey } from "../../../../../lib/scan-limit";
 import { database } from "../../../../../lib/reports";
 import {
   handlePointAction,
-  localPointsRequest,
   pointsRequest,
   pointActor,
   privateHeaders,
   rememberBrowser,
 } from "../../../../../lib/point-offer";
 import {
-  localRewardCookie,
+  rewardCookie,
   guestReportHolders,
   hasLocalReward,
+  liveRewardsConfigured,
+  liveRewardsEnabled,
+  localPointsEnabled,
+  rewardedAdUnit,
 } from "../../../../../lib/local-reward";
 
 const body = z.discriminatedUnion("action", [
@@ -35,6 +39,7 @@ const body = z.discriminatedUnion("action", [
   z.object({
     action: z.enum([
       "status",
+      "claim",
       "open",
       "chooseFlight",
       "launch",
@@ -46,16 +51,27 @@ const body = z.discriminatedUnion("action", [
   }),
 ]);
 export async function POST(request: Request) {
-  // Spending points works wherever points are on; every ad-driven offer
-  // (reserve, flights, completion) still needs the local sample ad unit.
+  // Spending points works wherever points are on. New ad offers need an ad
+  // unit; rewards already earned stay usable while it is switched off.
   const guard = pointsRequest(request);
   if (guard || !database) return new Response(null, { status: guard || 503 });
   const input = body.safeParse(await request.json().catch(() => null));
   if (!input.success) return new Response(null, { status: 400 });
   const params = input.data;
-  if (params.action !== "spend") {
-    const local = localPointsRequest(request);
-    if (local) return new Response(null, { status: local });
+  const reserving =
+    params.action === "reserve" || params.action === "reserveFlight";
+  if (
+    params.action !== "spend" &&
+    !(reserving
+      ? rewardedAdUnit()
+      : localPointsEnabled() || liveRewardsConfigured())
+  )
+    return new Response(null, { status: 404 });
+  if (reserving && liveRewardsEnabled()) {
+    const client = scanClientKey(request);
+    if (!client) return new Response(null, { status: 503 });
+    if (!(await database.rewardOfferAllowed(client)))
+      return new Response(null, { status: 429 });
   }
   if (params.action === "reserve") {
     const { actor, raw } = await pointActor();
@@ -83,10 +99,7 @@ export async function POST(request: Request) {
     if (!actor.userId) return new Response(null, { status: 401 });
     const jar = await cookies();
     if (
-      hasLocalReward(
-        params.scanId,
-        jar.get(localRewardCookie(params.scanId))?.value,
-      )
+      hasLocalReward(params.scanId, jar.get(rewardCookie(params.scanId))?.value)
     )
       return NextResponse.json({ code: "owned" }, { headers: privateHeaders });
     const guests = guestReportHolders(jar.getAll());

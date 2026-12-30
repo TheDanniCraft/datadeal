@@ -2,7 +2,7 @@ import { Chip } from "@heroui/react/chip";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { auth } from "../../../lib/auth";
-import { localPointsEnabled, pointsEnabled } from "../../../lib/local-reward";
+import { pointsEnabled, rewardedAdUnit } from "../../../lib/local-reward";
 import { database } from "../../../lib/reports";
 import {
   AccountBalance,
@@ -29,8 +29,8 @@ import {
 } from "../../../lib/point-packs";
 export default async function RewardsWallet() {
   if (!pointsEnabled() || !database) notFound();
-  // Earning points needs a rewarded ad unit; only the local sample one exists.
-  const earn = localPointsEnabled();
+  // Earning points needs a rewarded ad unit.
+  const adUnit = rewardedAdUnit();
   const session = await auth?.api.getSession({ headers: await headers() });
   if (!session) redirect("/account?returnTo=/account/rewards");
   const wallet = await database.reportPointWallet(session.user.id);
@@ -39,7 +39,7 @@ export default async function RewardsWallet() {
     <AccountScreen
       title="Points"
       description={
-        earn
+        adUnit
           ? "Points open advanced reports without an ad, keep sites updated and pay for Developer API requests. Earn them by flying the paper plane, or buy a pack."
           : "Points open advanced reports, skip the scan queue, keep watched sites updated and pay for Developer API requests. Buy a pack to get them."
       }
@@ -64,9 +64,10 @@ export default async function RewardsWallet() {
           )}
         </AccountBalance>
       </AccountCard>
-      {earn ? (
+      {adUnit ? (
         <>
           <FlyForPoints
+            adUnit={adUnit}
             freeFlights={wallet.tickets.map((ticket) => ticket.id)}
           />
           <RewardFromQuery signedIn />

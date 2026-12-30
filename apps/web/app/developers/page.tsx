@@ -12,7 +12,7 @@ import { link } from "../../lib/link-style";
 import { Chip } from "@heroui/react/chip";
 import { Separator } from "@heroui/react/separator";
 import { developerApiPreview } from "../../lib/developer-token";
-import { localPointsEnabled } from "../../lib/local-reward";
+import { rewardedAdUnit } from "../../lib/local-reward";
 import { pageMetadata } from "../../lib/page-metadata";
 
 export const metadata = pageMetadata({
@@ -93,7 +93,7 @@ export default function DevelopersPage() {
               Requests are paid with points, the same points that open reports
               on the site.
               {open &&
-                (localPointsEnabled()
+                (rewardedAdUnit()
                   ? " Buy a pack or earn them by flying the paper plane."
                   : " Buy a pack on your Points page.")}{" "}
               Every response says what it cost in the{" "}

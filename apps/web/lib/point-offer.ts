@@ -4,9 +4,9 @@ import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "./auth";
 import {
-  createLocalRewardHolder,
-  localRewardHolder,
-  localRewardCookie,
+  createRewardHolder,
+  rewardHolder,
+  rewardCookie,
   offerBrowserCookie,
   offerBrowserHash,
   localPointsEnabled,
@@ -76,6 +76,7 @@ export async function handlePointAction(
   command:
     | "status"
     | "complete"
+    | "claim"
     | "open"
     | "chooseFlight"
     | "launch"
@@ -85,18 +86,24 @@ export async function handlePointAction(
 ) {
   if (!database) return NextResponse.json({}, { status: 503 });
   const { actor } = await pointActor();
-  const value = createLocalRewardHolder(id);
+  const value = createRewardHolder(id);
   // Only completion/open can mint a grant. Its holder must be bound to its own scan.
   const status =
     command === "open"
       ? await database.reportOfferAction(id, actor, "status")
       : null;
   const scanId = input.scanId ?? status?.reward?.scanId;
-  const holder = scanId ? localRewardHolder(scanId, value) : null;
-  const result = await database.reportOfferAction(id, actor, command, {
-    ...input,
-    grantHash: holder?.holderHash,
-  });
+  const holder = scanId ? rewardHolder(scanId, value) : null;
+  // A claim only collects what Google's callback already settled.
+  const result = await database.reportOfferAction(
+    id,
+    actor,
+    command === "claim" ? "status" : command,
+    {
+      ...input,
+      grantHash: holder?.holderHash,
+    },
+  );
   if (result.code !== "ok")
     return NextResponse.json(
       { code: result.code },
@@ -112,15 +119,16 @@ export async function handlePointAction(
     );
   const reward = result.reward;
   const response =
-    command === "complete" && reward.state === "unlocked"
+    (command === "complete" || command === "claim") &&
+    reward.state === "unlocked"
       ? new NextResponse(null, { status: 204, headers: privateHeaders })
       : NextResponse.json(reward, { headers: privateHeaders });
   if (
     reward.state === "unlocked" &&
     reward.scanId &&
-    (command === "open" || command === "complete")
+    (command === "open" || command === "complete" || command === "claim")
   )
-    response.cookies.set(localRewardCookie(reward.scanId), value, {
+    response.cookies.set(rewardCookie(reward.scanId), value, {
       path: "/",
       sameSite: "strict",
       httpOnly: true,

@@ -248,7 +248,17 @@ Live display ads use Google AdSense. The production profile sets `adsense.enable
 
 Consent comes from Google's own certified CMP (**Privacy & messaging** in AdSense), which the AdSense tag delivers and which exposes IAB TCF (`__tcfapi`) and `window.googlefc`. Publish the European regulations message (EEA, UK, Switzerland) and, if wanted, the US state regulations message in AdSense. The footer's **Privacy settings** calls `googlefc.showRevocationMessage()` so visitors can change their choice; it is hidden when the AdSense tag is not loaded. The local rewarded and display samples read TCF purpose 1 consent through `useTcfConsent()` and treat a missing CMP as allowed in development. [AdSense Privacy & messaging](https://support.google.com/adsense/answer/10961068) · [Revocation link](https://developers.google.com/funding-choices/fc-api-docs)
 
-Production rewarded unlocks are disabled. In Google Ad Manager, configure the rewarded web ad unit under **Inventory → Ad units → Reward**. Google supports a completion callback to the publisher's verification URL. Before enabling grants, verify how the network authenticates the callback and links it to one reserved offer, guest or account, and domain. Test concurrent offers and replay the same completion to confirm it grants access exactly once. The public web guide does not specify the verification and correlation fields. The browser grant event is used only for the local Google sample. [Rewarded web setup](https://support.google.com/admanager/answer/9116812?hl=en) · [Ad unit settings](https://support.google.com/admanager/answer/10477477?hl=en)
+#### Live rewarded ads
+
+Live rewarded ads are built but switched off (`points.rewardedAds` in the site config). A visitor reserves an offer, watches the ad, and Google calls `/api/v1/rewards/google`. Only a callback with a valid Google signature for our own ad unit settles the offer, once per offer and once per Google transaction. The browser then collects the settled reward; its own ad events never grant anything outside local development.
+
+Two things are not documented for web ads, only for apps: the format and signature of the callback, and how the page attaches the offer id so that it comes back as `custom_data`. The endpoint assumes the [documented app format](https://developers.google.com/admob/android/ssv) and rejects everything else. The page does not send the offer id yet. To go live:
+
+1. In Ad Manager, create the rewarded web ad unit (**Inventory → Ad units → Reward**) with a one-word reward type, and enter `https://datadeal.app/api/v1/rewards/google` as the verification URL. [Rewarded web setup](https://support.google.com/admanager/answer/9116812?hl=en) · [Ad unit settings](https://support.google.com/admanager/answer/10477477?hl=en)
+2. Set `unit` in the production profile and deploy. Callbacks are now checked and logged as `reward_callback_check`, but grant nothing.
+3. Trigger a real callback. If it is not `verified`, adapt `lib/ads/reward-callback.ts` to what Google sends. Copy the logged `adUnit` to `callbackAdUnit`.
+4. Find out how a web page sets `custom_data`, and send the offer id in `lib/ads/rewarded-ad.ts`. Without it no reward can be settled.
+5. Update the privacy policy for Google Ad Manager, then set `enabled` and test an unlock and a flight end to end.
 
 To verify the gate locally, set `DATADEAL_TEST_DATABASE_URL` to a development database with a published report from a real scan. Set `DATADEAL_AD_TEST_DOMAIN` to its domain and leave `DATADEAL_TEST_URL` unset. Run `bun --no-env-file x playwright test e2e/consent.e2e.ts -g "publisher"`. The isolated test server uses a placeholder inventory path.
 

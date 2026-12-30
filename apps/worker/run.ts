@@ -147,11 +147,12 @@ export async function runWorker(
         nextCleanupAt = Date.now() + 60_000;
         try {
           if (
-            site.profile !== "production" &&
-            site.points.localSampleAds &&
-            ["localhost", "127.0.0.1", "[::1]"].includes(
-              new URL(databaseUrl).hostname,
-            )
+            site.points.rewardedAds.unit ||
+            (site.profile !== "production" &&
+              site.points.localSampleAds &&
+              ["localhost", "127.0.0.1", "[::1]"].includes(
+                new URL(databaseUrl).hostname,
+              ))
           )
             await db.settleOfflineFlights();
           const counts = await db.pruneExpiredPrivateData();

@@ -25,7 +25,7 @@ import { EvidenceSection } from "./evidence-section";
 import { PolicyTopics } from "./policy-topics";
 import { ScanProgress } from "./scan-progress";
 import { ProviderDisclosure } from "../../data-flow/provider-lookup";
-import { RewardedAdTest } from "./rewarded-ad-test";
+import { ReportUnlock } from "./report-unlock";
 import { BoostScan } from "./boost-scan";
 import { WatchButton } from "./keep-updated";
 import type { WatchSchedule } from "@datadeal/contracts/watch-schedule";
@@ -2146,7 +2146,7 @@ export function ReportContent({
   adPreview,
   adSlots,
   sampleAdUnit,
-  rewardTest,
+  unlockOffer,
   minimizeData,
   changes,
   comparison,
@@ -2245,12 +2245,12 @@ export function ReportContent({
   adSlots?: AdSenseSlots;
   /** Google's sample GPT unit (local development only). */
   sampleAdUnit?: string;
-  rewardTest?: {
+  unlockOffer?: {
     host: string;
     scanId: string;
     game?: boolean;
-    /** Offer the sample rewarded ad (local development only). */
-    ads?: boolean;
+    /** The rewarded ad unit to offer, if there is one. */
+    adUnit?: string | null;
     signedIn?: boolean;
     pointBalance?: number;
   };
@@ -3519,8 +3519,8 @@ export function ReportContent({
                           />
                         }
                         reward={
-                          rewardTest ? (
-                            <RewardedAdTest {...rewardTest} />
+                          unlockOffer ? (
+                            <ReportUnlock {...unlockOffer} />
                           ) : undefined
                         }
                       />

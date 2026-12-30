@@ -176,6 +176,57 @@ it.skipIf(!url)(
         (await db.reportOfferAction(loss, actor, "bank")).reward,
       ).toMatchObject({ state: "missed", payout: 0 });
       expect((await db.reportPointWallet(userId)).balance).toBe(100);
+
+      // Google's callback settles an offer once, and each transaction once.
+      const hash = randomBytes(32).toString("hex");
+      const unlock = (await db.createReportOffer(
+        host,
+        scanId,
+        "unlock",
+        guest,
+      ))!;
+      const receipt = randomUUID();
+      expect(
+        (
+          await Promise.all(
+            [1, 2, 3].map(() =>
+              db.settleVerifiedOffer(unlock, receipt, () => hash),
+            ),
+          )
+        ).sort(),
+      ).toEqual(["duplicate", "duplicate", "settled"]);
+      expect(
+        await db.hasScanReward(scanId, { kind: "guest", holderHash: hash }),
+      ).toBe(true);
+      const flight = (await db.createFlightOffer(actor))!;
+      expect(await db.settleVerifiedOffer(flight, receipt, () => hash)).toBe(
+        "duplicate",
+      );
+      expect(
+        (await db.reportOfferAction(flight, actor, "status")).reward?.state,
+      ).toBe("pending");
+      expect(
+        await db.settleVerifiedOffer(flight, randomUUID(), () => hash),
+      ).toBe("settled");
+      expect(
+        (await db.reportOfferAction(flight, actor, "status")).reward?.state,
+      ).toBe("ready");
+      const late = (await db.createFlightOffer(actor))!;
+      await sql`update report_reward_offers set created_at=now()-interval '2 days' where id=${late}`;
+      expect(await db.settleVerifiedOffer(late, randomUUID(), () => hash)).toBe(
+        "expired",
+      );
+      await db.pruneExpiredPrivateData();
+      expect(await db.reservedReportOffer(late)).toBe(false);
+      expect(await db.reservedReportOffer(flight)).toBe(true);
+      expect(
+        await db.settleVerifiedOffer(randomUUID(), randomUUID(), () => hash),
+      ).toBe("missing");
+      const visitor = randomUUID();
+      const tries = await Promise.all(
+        Array.from({ length: 32 }, () => db.rewardOfferAllowed(visitor)),
+      );
+      expect(tries.filter(Boolean)).toHaveLength(30);
     } finally {
       await Promise.all([db.close(), sql.end()]);
     }

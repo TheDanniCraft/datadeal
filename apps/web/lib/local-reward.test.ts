@@ -3,9 +3,9 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { ScanReport } from "@datadeal/contracts";
 import { hasAdvancedSnapshotDetails } from "./browser-summary";
 import {
-  createLocalRewardHolder,
+  createRewardHolder,
   hasLocalReward,
-  localRewardHolder,
+  rewardHolder,
   signLocalReward,
 } from "./local-reward";
 
@@ -84,16 +84,16 @@ it("isolates persisted sample holders by scan and local database", () => {
   vi.stubEnv("BETTER_AUTH_SECRET", "s".repeat(32));
   vi.stubEnv("DATABASE_URL", "postgresql://127.0.0.1/datadeal");
   const completionId = randomUUID();
-  const value = createLocalRewardHolder(completionId);
-  expect(createLocalRewardHolder(completionId)).toEqual(value);
-  expect(createLocalRewardHolder(randomUUID())).not.toEqual(value);
-  const first = localRewardHolder("scan-one", value);
+  const value = createRewardHolder(completionId);
+  expect(createRewardHolder(completionId)).toEqual(value);
+  expect(createRewardHolder(randomUUID())).not.toEqual(value);
+  const first = rewardHolder("scan-one", value);
   expect(first).toMatchObject({
     kind: "guest",
     holderHash: expect.stringMatching(/^[a-f0-9]{64}$/),
   });
-  expect(localRewardHolder("scan-one", value)).toEqual(first);
-  expect(localRewardHolder("scan-two", value)).not.toEqual(first);
+  expect(rewardHolder("scan-one", value)).toEqual(first);
+  expect(rewardHolder("scan-two", value)).not.toEqual(first);
   vi.stubEnv("DATABASE_URL", "postgresql://remote.example.com/datadeal");
-  expect(localRewardHolder("scan-one", value)).toBeNull();
+  expect(rewardHolder("scan-one", value)).toBeNull();
 });

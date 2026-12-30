@@ -16,18 +16,22 @@ import { ItemCard } from "@heroui-pro/react/item-card";
 import { useCallback, useState } from "react";
 import { RewardModal } from "../../rewards/reward-modal";
 import { useRewardedAd } from "../../../lib/ads/rewarded-ad";
+import { settleReward } from "../../../lib/ads/settle-reward";
+import { FlightOdds } from "../../rewards/flight-odds";
 import {
   defaultReportPointCost,
   flightCap,
 } from "@datadeal/contracts/paper-plane";
 import { linkVariants } from "@heroui/styles";
-function TestOffer({
+function AdOffer({
+  adUnit,
   host,
   scanId,
   game,
   signedIn,
   label = "Watch an ad to unlock",
 }: {
+  adUnit: string;
   host: string;
   scanId: string;
   game: boolean;
@@ -50,15 +54,13 @@ function TestOffer({
       setSaving(true);
       setRequested(false);
       try {
-        const response = await fetch("/api/v1/rewards/local-sample", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ host, scanId, completionId }),
+        const reward = await settleReward(adUnit, {
+          id: completionId,
+          host,
+          scanId,
         });
-        if (!response.ok) throw new Error("Local reward could not be saved");
-        if (response.status === 204) window.location.reload();
+        if (reward === "unlocked") window.location.reload();
         else {
-          const reward = await response.json();
           setSaving(false);
           setRewardId(reward.id);
         }
@@ -68,9 +70,9 @@ function TestOffer({
         toast.danger("Reward not saved. Try again.");
       }
     },
-    [host, scanId],
+    [adUnit, host, scanId],
   );
-  useRewardedAd(requested, {
+  useRewardedAd(adUnit, requested, {
     onOpen: () => {},
     onGranted: () => void saveReward(intent || crypto.randomUUID()),
     onStop: (_message, noInventory) => {
@@ -188,6 +190,9 @@ function TestOffer({
                       </li>
                     ))}
                   </ul>
+                  <p className="text-sm leading-relaxed text-muted">
+                    <FlightOdds />
+                  </p>
                   <Button
                     className="min-h-11"
                     onPress={() => void start(game ? "choice" : "unlock")}
@@ -248,11 +253,11 @@ function TestOffer({
     </>
   );
 }
-export function RewardedAdTest({
+export function ReportUnlock({
   host,
   scanId,
   game = false,
-  ads = false,
+  adUnit = null,
   signedIn = false,
   pointBalance = 0,
 }: {
@@ -260,18 +265,17 @@ export function RewardedAdTest({
   scanId: string;
   /** Points are on: spend them, or fly the paper plane after an ad. */
   game?: boolean;
-  /** The sample rewarded ad is available (local development only). */
-  ads?: boolean;
+  /** The rewarded ad unit to offer, if there is one. */
+  adUnit?: string | null;
   signedIn?: boolean;
   pointBalance?: number;
 }) {
   const consent = useTcfConsent();
   const [spendMessage, setSpendMessage] = useState("");
   const [spending, setSpending] = useState(false);
-  const adsEligible = ads;
   const points = game && signedIn;
   const canSpend = points && pointBalance >= defaultReportPointCost;
-  if (!adsEligible && !points) return null;
+  if (!adUnit && !points) return null;
   const adsReady = consent === "allowed";
 
   const spend = async () => {
@@ -306,8 +310,8 @@ export function RewardedAdTest({
   };
 
   const description = canSpend
-    ? `You have ${pointBalance.toLocaleString("en")} points. Unlock this scan for ${defaultReportPointCost} and keep it in your account${ads ? ", no ad needed" : ""}.`
-    : !ads
+    ? `You have ${pointBalance.toLocaleString("en")} points. Unlock this scan for ${defaultReportPointCost} and keep it in your account${adUnit ? ", no ad needed" : ""}.`
+    : !adUnit
       ? `Unlock this scan for ${defaultReportPointCost} points and keep it in your account.`
       : consent === "denied"
         ? "Allow ads in Privacy settings to watch a short ad for 24-hour access."
@@ -326,9 +330,9 @@ export function RewardedAdTest({
             <p className="mt-1 mb-0 text-xs text-muted">
               You have {pointBalance.toLocaleString("en")} of the{" "}
               {defaultReportPointCost} points that unlock a scan
-              {ads ? " without an ad" : ""}.{" "}
+              {adUnit ? " without an ad" : ""}.{" "}
               <a className={linkVariants().base()} href="/account/rewards">
-                {ads ? "My points" : "Get points"}
+                {adUnit ? "My points" : "Get points"}
               </a>
             </p>
           )}
@@ -347,9 +351,10 @@ export function RewardedAdTest({
               Unlock for {defaultReportPointCost} points
             </Button>
           )}
-          {adsEligible &&
+          {adUnit &&
             (adsReady ? (
-              <TestOffer
+              <AdOffer
+                adUnit={adUnit}
                 game={game}
                 signedIn={signedIn}
                 host={host}

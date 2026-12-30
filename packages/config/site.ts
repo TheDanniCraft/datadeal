@@ -30,6 +30,18 @@ export type SiteConfig = {
     enabled: boolean;
     /** Google's sample rewarded ad unit (local development only). */
     localSampleAds: boolean;
+    /**
+     * The live rewarded ad unit in Google Ad Manager. With only `unit` set,
+     * Google's callback is checked and logged but grants nothing. Set
+     * `enabled` after the go-live checks in the README ("Live rewarded ads").
+     */
+    rewardedAds: {
+      enabled: boolean;
+      /** Ad unit path, `/<network code>/<unit>`. */
+      unit: string | null;
+      /** The `ad_unit` value Google sends in the callback for this unit. */
+      callbackAdUnit: string | null;
+    };
   };
   adsense: {
     /** Loads the AdSense tag and Google's consent message for non-Pro visitors. */
@@ -112,7 +124,15 @@ export const siteProfiles: Record<SiteProfile, SiteConfig> = {
     profile: "production",
     appOrigin: "https://datadeal.app",
     trustedClientIpHeader: "CF-Connecting-IP",
-    points: { enabled: true, localSampleAds: false },
+    points: {
+      enabled: true,
+      localSampleAds: false,
+      rewardedAds: {
+        enabled: false,
+        unit: "/23419919389/datadeal_rewarded",
+        callbackAdUnit: null,
+      },
+    },
     // Fill in the AdSense ad unit ids (Ads > By ad unit > Display ads).
     adsense: { enabled: true, slots: { banner: null, rail: null } },
     creem: {
@@ -139,7 +159,11 @@ export const siteProfiles: Record<SiteProfile, SiteConfig> = {
     profile: "development",
     appOrigin: "http://localhost:3000",
     trustedClientIpHeader: null,
-    points: { enabled: true, localSampleAds: true },
+    points: {
+      enabled: true,
+      localSampleAds: true,
+      rewardedAds: { enabled: false, unit: null, callbackAdUnit: null },
+    },
     adsense: { enabled: false, slots: { banner: null, rail: null } },
     creem: {
       mode: "test",

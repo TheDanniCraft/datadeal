@@ -40,7 +40,11 @@ import {
   visitorSummary,
 } from "../../../lib/visitor-summary";
 import { publicPolicyHighlights } from "../../../lib/policy-highlights";
-import { adsenseSlots, sampleDisplayUnit } from "../../../lib/ads/adsense";
+import {
+  adsenseSlots,
+  sampleDisplayUnit,
+  sampleRewardedUnit,
+} from "../../../lib/ads/adsense";
 import { acceptedExposureSummary } from "../../../lib/accepted-exposure";
 import {
   publicReportEvidence,
@@ -62,10 +66,12 @@ import {
 import {
   hasLocalReward,
   guestReportHolders,
-  localRewardCookie,
+  rewardCookie,
+  liveRewardsConfigured,
   localRewardEnabled,
-  localPointsEnabled,
-  localRewardHolder,
+  adRewardsReadable,
+  rewardedAdUnit,
+  rewardHolder,
   pointsEnabled,
 } from "../../../lib/local-reward";
 
@@ -154,15 +160,14 @@ export default async function ReportPage({
     session && database && points
       ? (await database.reportPointWallet(session.user.id)).balance
       : 0;
-  const rewardCookies = report && localRewardEnabled() ? await cookies() : null;
+  const rewardCookies = report && adRewardsReadable() ? await cookies() : null;
   const localRewardValue = report
-    ? rewardCookies?.get(localRewardCookie(report.id))?.value
+    ? rewardCookies?.get(rewardCookie(report.id))?.value
     : undefined;
-  const rewardHolder = report && localRewardHolder(report.id, localRewardValue);
+  const guestHolder = report && rewardHolder(report.id, localRewardValue);
   const localReward = Boolean(
     report &&
-    ((rewardHolder &&
-      (await database?.hasScanReward(report.id, rewardHolder))) ||
+    ((guestHolder && (await database?.hasScanReward(report.id, guestHolder))) ||
       hasLocalReward(report.id, localRewardValue)),
   );
   const accountReward =
@@ -236,10 +241,7 @@ export default async function ReportPage({
     !scanReward ||
     unlockedScans.has(row.id) ||
     row.id === report?.id ||
-    hasLocalReward(
-      row.id,
-      rewardCookies?.get(localRewardCookie(row.id))?.value,
-    ) ||
+    hasLocalReward(row.id, rewardCookies?.get(rewardCookie(row.id))?.value) ||
     Boolean(
       monitoring && row.requestedAt.getTime() >= monitoring.since.getTime(),
     );
@@ -415,6 +417,8 @@ export default async function ReportPage({
     process.env.NODE_ENV === "development" &&
     (query["ad-test"] === "1" || siteConfig().points.localSampleAds),
   );
+  const unlockAdUnit =
+    testAd && localRewardEnabled() ? sampleRewardedUnit : rewardedAdUnit();
   // Google's sample GPT unit in local development; AdSense units otherwise.
   const sampleAdUnit = testAd ? sampleDisplayUnit : undefined;
   const adSlots =
@@ -510,7 +514,7 @@ export default async function ReportPage({
       : undefined;
   return (
     <article className="privacy-report mx-auto w-full max-w-[50rem] py-6 sm:py-9">
-      {localPointsEnabled() && (
+      {(rewardedAdUnit() || liveRewardsConfigured()) && (
         <Suspense fallback={null}>
           <RewardFromQuery signedIn={Boolean(session)} />
         </Suspense>
@@ -576,7 +580,7 @@ export default async function ReportPage({
                 balance: pointBalance,
                 included: proBoostsLeft,
                 refunded: scanRefund,
-                adsAvailable: localPointsEnabled(),
+                adsAvailable: Boolean(rewardedAdUnit()),
                 paused: scanningPaused,
               }
             : undefined
@@ -625,18 +629,18 @@ export default async function ReportPage({
         previousRewardedScan={previousRewardedScan}
         adSlots={adSlots}
         sampleAdUnit={sampleAdUnit}
-        rewardTest={
+        unlockOffer={
           report &&
           !report.demo &&
           !pro &&
           snapshotDetails &&
           scan === undefined &&
-          ((testAd && localRewardEnabled()) || (points && session))
+          (unlockAdUnit || (points && session))
             ? {
                 host,
                 scanId: report.id,
                 game: points,
-                ads: testAd && localRewardEnabled(),
+                adUnit: unlockAdUnit,
                 signedIn: Boolean(session),
                 pointBalance,
               }

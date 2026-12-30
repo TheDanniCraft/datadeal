@@ -31,5 +31,8 @@ export function adsenseSlots(): AdSenseSlots | undefined {
   return slots.banner || slots.rail ? slots : undefined;
 }
 
+/** Google's sample rewarded ad unit, only used in local development. */
+export const sampleRewardedUnit = "/22639388115/rewarded_web_example";
+
 /** Google's sample GPT display unit, only used in local development. */
 export const sampleDisplayUnit = "/6355419/Travel/Europe/France/Paris";

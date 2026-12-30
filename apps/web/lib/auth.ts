@@ -8,7 +8,7 @@ import { cancelSubscription } from "./cancel-subscription";
 import { magicLink } from "better-auth/plugins";
 import { Pool } from "pg";
 import { z } from "zod";
-import { guestReportHolders, localRewardEnabled } from "./local-reward";
+import { guestReportHolders, adRewardsReadable } from "./local-reward";
 import { appOrigin, siteConfig } from "@datadeal/config";
 import {
   mailer,
@@ -76,7 +76,7 @@ function configureAuth() {
         create: {
           async after(session, ctx) {
             if (
-              !localRewardEnabled() ||
+              !adRewardsReadable() ||
               !database ||
               ctx?.path !== "/magic-link/verify"
             )
@@ -141,7 +141,7 @@ function configureAuth() {
         expiresIn: 600,
         storeToken: "hashed",
         async sendMagicLink({ email, url, token }, ctx) {
-          if (localRewardEnabled() && ctx) {
+          if (adRewardsReadable() && ctx) {
             const jar = parseCookies(ctx.headers?.get("cookie") ?? "");
             const holders = guestReportHolders(
               Array.from(jar, ([name, value]) => ({ name, value })),

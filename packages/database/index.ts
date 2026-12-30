@@ -870,6 +870,13 @@ export function connect(url: string, { reusePool = false } = {}) {
             order by hour limit 500 for update skip locked
           ) returning bucket
         ),
+        abandoned_reward_offers as (
+          delete from report_reward_offers where id in (
+            select id from report_reward_offers
+            where state = 'pending' and created_at < now() - interval '1 day'
+            order by created_at limit 500 for update skip locked
+          )
+        ),
         expired_scan_rewards as (
           delete from scan_reward_grants where id in (
             select id from scan_reward_grants where expires_at <= now()
