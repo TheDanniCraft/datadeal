@@ -1,0 +1,107 @@
+Germany has a reputation for taking privacy seriously. So a German website should treat you better than one from London or New York, right?
+
+We compared them. On one side, **73 websites with an address ending in .de**. On the other, **37 well-known English-language websites**, from the NHS to BuzzFeed. We visited all of them from Germany, each time with a fresh browser.
+
+The answer is a yes that lasts until your first click.
+
+<BeforeYouAnswer />
+
+<ShortVersion>
+
+- **Before you answer the banner**, the English-language sites contact more outside addresses: typically 8, against 3 on the .de sites.
+- **After “Accept all”** both groups end up in the same place: about 20 and 17.
+- **“Pay or accept”** is a speciality of the .de sites. 14 of them wanted a subscription instead of a no. Among the English-language ones we found none.
+- The scores are close: a median of **46** for .de and **43** for the others, out of 100.
+
+</ShortVersion>
+
+<Ad />
+
+## The part before you click
+
+A cookie banner asks for permission. What a site does while the question is still on your screen therefore says a lot.
+
+On the typical .de site, the browser had contacted 3 outside addresses by then. Often one of them is the banner itself, because most sites rent it from another company. Seven sites managed with none at all.
+
+On the typical English-language site it was 8, and not a single one managed with none. 12 of 30 contacted ten or more. Among the .de sites it was 9 of 71.
+
+<FigureTable
+  label="Outside addresses contacted before the banner was answered"
+  columns={["", "Sites ending in .de", "English-language sites"]}
+  rows={[
+    ["Typical site (median)", "3", "8"],
+    ["Ten or more", "9 of 71", "12 of 30"],
+    ["None at all", "7 of 71", "0 of 30"],
+  ]}
+  caption="Homepages, visited from Germany with a fresh browser. Sites where this visit could be measured."
+/>
+
+An outside address isn’t automatically a tracker. It can be a font, a video or the site’s own picture server under a different name. But every one of them learns your IP address, and that you are there.
+
+There are exceptions on both sides. NBC News contacted 43 addresses before we had answered anything. Tchibo, a German coffee and household shop, came to 36.
+
+<Highlight>
+  The difference is in the seconds before you click. After “Accept all”, it is
+  almost gone.
+</Highlight>
+
+## One click makes them equal
+
+We then accepted everything, in a new browser with no history. The typical .de site went from 3 addresses to 17, the typical English-language site from 8 to 20. Cookies multiplied in both groups too: from 6 to 29, and from 6 to 23.
+
+That is less surprising than it sounds. The same advertising companies work everywhere. Google, Microsoft, TikTok and Criteo don’t care which language a page is in.
+
+“Reject all” does what it should in both groups, more or less. The number of addresses stays about where it was before the question: 4 and 8. Why it doesn’t fall to zero is [a story of its own](/articles/what-reject-all-does).
+
+<Ad />
+
+## The German speciality: pay or accept
+
+Here the picture turns around. On 14 of the 73 .de sites there was no way to simply say no. You could accept tracking or [take out a subscription](/articles/pay-or-okay). They are mostly news and magazine sites: Spiegel, Bild, Welt, Stern, Focus, Heise, t-online.
+
+On the English-language sites we didn’t meet that once. That doesn’t mean it doesn’t exist there. Our list has only a handful of news sites, and visitors from other countries may see something else.
+
+So German sites wait more politely for your answer. But some of them then charge for one of the two.
+
+## The best and the worst
+
+Good and bad sites are in both groups, and close together.
+
+<FigureTable
+  label="Highest and lowest scores in both groups"
+  columns={["", "Sites ending in .de", "English-language sites"]}
+  rows={[
+    ["Highest", "Hornbach 91", "Steam 91"],
+    ["Second", "Thomann 85", "Medium 78"],
+    ["Third", "BSI 84", "Barclays 69"],
+    ["Third from last", "Alternate 29", "Mailchimp 26"],
+    ["Second from last", "DocMorris 24", "BuzzFeed 24"],
+    ["Lowest", "n-tv 21", "Sky 19"],
+  ]}
+  caption="DataDeal score out of 100. Higher is better."
+/>
+
+A DIY store at the top, a pharmacy near the bottom. What a site sells or which language it speaks tells you little about how it treats you.
+
+<Advice>
+
+## What you can take from this
+
+- **Don’t trust an address ending.** `.de` says nothing about what happens after you accept.
+- **Say no anyway.** In both groups, rejecting kept the number of outside addresses far below what accepting brought.
+- **Block what loads before the question.** A banner can’t help you there, but an ad blocker such as uBlock Origin can.
+- **Look a site up first.** [Our reports](/reports) show who is there before and after your answer.
+
+</Advice>
+
+<Method>
+
+## How we compared
+
+The figures come from DataDeal’s published reports as of 31 December 2026. The first group is every rated site with an address ending in .de, without the author’s own. That includes German versions of international sites, such as Airbnb. The second group is 37 popular English-language sites that we picked by hand and scanned on 31 December. Neither is a random sample of the web.
+
+All visits came from Germany, so this shows what the sites do to visitors from here. American visitors may get no banner at all, and more tracking.
+
+The figures are medians for the homepage. The numbers after “Reject all” and “Accept all” only use sites where we could measure both, 24 for .de and 25 for the others, and halves are rounded up. Several well-known sites, among them Reuters and Etsy, turned our browser away and are missing. Nine of the sites here, for example Allianz and Tesco, were measured in a regular Chrome window because they block our scanner.
+
+</Method>

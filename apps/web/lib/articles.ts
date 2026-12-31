@@ -7,6 +7,17 @@ import type { AuthorSlug } from "./authors";
  */
 export const articles = [
   {
+    slug: "german-and-english-websites",
+    title: "Are German websites better for your privacy?",
+    searchTitle: "German vs. English websites: who tracks you more?",
+    description:
+      "We compared 73 .de sites with 37 well-known English-language ones. The difference is real, but it only lasts until you click “Accept all”.",
+    published: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Explainer",
+    minutes: 5,
+  },
+  {
     slug: "delete-your-advertising-id",
     title: "Your phone has an advertising number. Delete it",
     searchTitle: "Delete your advertising ID: Android, iPhone, Windows",

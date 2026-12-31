@@ -18,6 +18,7 @@ import { adsenseSlots, sampleDisplayUnit } from "../../../lib/ads/adsense";
 import NewsSites from "../../../content/articles/news-sites-before-you-accept.mdx";
 import OnlineShops from "../../../content/articles/online-shops-few-cookies.mdx";
 import RejectAll from "../../../content/articles/what-reject-all-does.mdx";
+import GermanAndEnglish from "../../../content/articles/german-and-english-websites.mdx";
 import DeleteAdId from "../../../content/articles/delete-your-advertising-id.mdx";
 import WhatIsDoubleClick from "../../../content/articles/what-is-doubleclick.mdx";
 import BePrivate from "../../../content/articles/be-private-online.mdx";
@@ -91,6 +92,7 @@ import { WorkCaptcha } from "./work-captcha";
 import { CookieQuiz } from "./cookie-quiz";
 import { AdNumber, PressTheButton, YourDay } from "./data-demos";
 import { Guess } from "./guess";
+import { BeforeYouAnswer } from "./before-you-answer";
 import { BannerGame } from "./banner-game";
 import { BrowserAnswers } from "./browser-answers";
 import { FakeCaptcha } from "./fake-captcha";
@@ -110,6 +112,7 @@ const demos = {
   AdNumber,
   AliasGame,
   BannerGame,
+  BeforeYouAnswer,
   BannerTierList,
   BannerWorkshop,
   BrowserAnswers,
@@ -153,6 +156,7 @@ const demos = {
 
 /** Each article's body, written in content/articles. */
 const bodies: Record<ArticleSlug, MDXContent> = {
+  "german-and-english-websites": GermanAndEnglish,
   "delete-your-advertising-id": DeleteAdId,
   "what-is-doubleclick": WhatIsDoubleClick,
   "be-private-online": BePrivate,

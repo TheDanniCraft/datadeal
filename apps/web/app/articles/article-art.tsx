@@ -293,6 +293,51 @@ const art: Record<ArticleSlug, { tone: string; picture: ReactNode }> = {
       </>
     ),
   },
+  "german-and-english-websites": {
+    tone: "text-warning",
+    picture: (
+      <>
+        <Panel x={26} y={34} w={126} h={128} />
+        <Panel x={168} y={34} w={126} h={128} />
+        <Text x={89} y={76} size={26} middle>
+          .de
+        </Text>
+        <Text x={231} y={76} size={26} middle>
+          .com
+        </Text>
+        <circle cx={49} cy={104} r={6} className="fill-current" />
+        <circle cx={69} cy={104} r={6} className="fill-current" />
+        <circle cx={89} cy={104} r={6} className="fill-current" />
+        <circle cx={109} cy={104} r={6} className="fill-foreground/15" />
+        <circle cx={129} cy={104} r={6} className="fill-foreground/15" />
+        <circle cx={49} cy={124} r={6} className="fill-foreground/15" />
+        <circle cx={69} cy={124} r={6} className="fill-foreground/15" />
+        <circle cx={89} cy={124} r={6} className="fill-foreground/15" />
+        <circle cx={109} cy={124} r={6} className="fill-foreground/15" />
+        <circle cx={129} cy={124} r={6} className="fill-foreground/15" />
+        <circle cx={49} cy={144} r={6} className="fill-foreground/15" />
+        <circle cx={69} cy={144} r={6} className="fill-foreground/15" />
+        <circle cx={89} cy={144} r={6} className="fill-foreground/15" />
+        <circle cx={109} cy={144} r={6} className="fill-foreground/15" />
+        <circle cx={129} cy={144} r={6} className="fill-foreground/15" />
+        <circle cx={191} cy={104} r={6} className="fill-current" />
+        <circle cx={211} cy={104} r={6} className="fill-current" />
+        <circle cx={231} cy={104} r={6} className="fill-current" />
+        <circle cx={251} cy={104} r={6} className="fill-current" />
+        <circle cx={271} cy={104} r={6} className="fill-current" />
+        <circle cx={191} cy={124} r={6} className="fill-current" />
+        <circle cx={211} cy={124} r={6} className="fill-current" />
+        <circle cx={231} cy={124} r={6} className="fill-current" />
+        <circle cx={251} cy={124} r={6} className="fill-foreground/15" />
+        <circle cx={271} cy={124} r={6} className="fill-foreground/15" />
+        <circle cx={191} cy={144} r={6} className="fill-foreground/15" />
+        <circle cx={211} cy={144} r={6} className="fill-foreground/15" />
+        <circle cx={231} cy={144} r={6} className="fill-foreground/15" />
+        <circle cx={251} cy={144} r={6} className="fill-foreground/15" />
+        <circle cx={271} cy={144} r={6} className="fill-foreground/15" />
+      </>
+    ),
+  },
   "delete-your-advertising-id": {
     tone: "text-danger",
     picture: (
