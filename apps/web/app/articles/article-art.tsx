@@ -293,6 +293,56 @@ const art: Record<ArticleSlug, { tone: string; picture: ReactNode }> = {
       </>
     ),
   },
+  "cookie-names-explained": {
+    tone: "text-accent",
+    picture: (
+      <>
+        <Panel x={36} y={36} w={248} h={126} />
+        <rect
+          x={56}
+          y={52}
+          width={92}
+          height={26}
+          rx={8}
+          className="fill-current"
+        />
+        <Text x={102} y={70} size={14} middle className="fill-background">
+          _ga
+        </Text>
+        <Text x={166} y={70} size={13}>
+          Google
+        </Text>
+        <rect
+          x={56}
+          y={86}
+          width={92}
+          height={26}
+          rx={8}
+          className="fill-current"
+        />
+        <Text x={102} y={104} size={14} middle className="fill-background">
+          _fbp
+        </Text>
+        <Text x={166} y={104} size={13}>
+          Facebook
+        </Text>
+        <rect
+          x={56}
+          y={120}
+          width={92}
+          height={26}
+          rx={8}
+          className="fill-foreground/10"
+        />
+        <Text x={102} y={138} size={14} middle className="fill-foreground">
+          __cf_bm
+        </Text>
+        <Text x={166} y={138} size={13}>
+          Bot check
+        </Text>
+      </>
+    ),
+  },
   "german-and-english-websites": {
     tone: "text-warning",
     picture: (

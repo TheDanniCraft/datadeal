@@ -7,6 +7,17 @@ import type { AuthorSlug } from "./authors";
  */
 export const articles = [
   {
+    slug: "cookie-names-explained",
+    title: "_ga, _fbp, __cf_bm: what your cookies are called, and why",
+    searchTitle: "Cookie names explained: _ga, _fbp, _gcl_au, __cf_bm",
+    description:
+      "The names in your cookie list look like nonsense, but they tell you who is watching. A small dictionary, and a cookie that knows when you came.",
+    published: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Explainer",
+    minutes: 5,
+  },
+  {
     slug: "german-and-english-websites",
     title: "Are German websites better for your privacy?",
     searchTitle: "German vs. English websites: who tracks you more?",

@@ -1,0 +1,108 @@
+You open the list of cookies in your browser because you want to know who is watching you. And the browser says: `_ga`, `_fbp`, `_gcl_au`, `__cf_bm`, `OptanonAlertBoxClosed`.
+
+Thanks. Very helpful.
+
+The names look like somebody fell asleep on the keyboard. But most of them follow a logic, and the same ones turn up again and again. Once you know about ten, you can read the list of almost any website.
+
+<CookieDecoder />
+
+<ShortVersion>
+
+- **`_ga`** is Google Analytics. It was on **69 of the 209 websites** we looked at, more than any other cookie.
+- **`_gcl_au`** is Google Ads, **`_fbp`** is Facebook and Instagram, **`_ttp`** is TikTok.
+- **`__cf_bm`** and **`OptanonConsent`** are not after you. One checks for bots, the other remembers your answer to the banner.
+- A cookie can carry the name of the site you are on and still work for **somebody else**.
+
+</ShortVersion>
+
+<Ad />
+
+## The ones you will meet
+
+These are the names we found most often.
+
+<FigureTable
+  label="The most common cookie names"
+  columns={["Name", "Belongs to", "Sites"]}
+  rows={[
+    ["_ga", "Google Analytics", "69"],
+    ["_gcl_au", "Google Ads", "60"],
+    ["__cf_bm", "Cloudflare, against bots", "59"],
+    ["IDE", "Google’s ads on other sites", "55"],
+    ["_fbp", "Facebook and Instagram", "47"],
+    ["OptanonConsent", "OneTrust, a cookie banner", "40"],
+    ["MUID", "Microsoft", "38"],
+    ["_uetsid, _uetvid", "Microsoft’s ads", "36"],
+    ["_ttp", "TikTok", "23"],
+  ]}
+  caption="Homepages of 209 websites, over all our visits, including the one where we accepted everything."
+/>
+
+## How to read a name
+
+There is no official rule for cookie names. But there are habits.
+
+**Initials.** `ga` is Google Analytics, `fbp` is the Facebook pixel, `tt` is TikTok, `cf` is Cloudflare. Whoever builds a script that runs on millions of websites puts their initials on their cookies, so that nobody else overwrites them by accident.
+
+**An underscore at the front.** `_ga`, `_fbp` and `_ttp` all have one. It often means that the cookie was made by a script from another company. That is a habit, not a law, so don’t rely on it.
+
+**`__Host-` and `__Secure-`.** Those two do mean something. Browsers only accept a cookie with such a name if it [meets certain safety rules](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie). You often see them on logins. That is a good sign.
+
+**A real word.** `consentDate`, `cart`, `language`: usually the site’s own, and usually harmless.
+
+## The wrong name on the door
+
+Next to the name, your browser shows which domain a cookie belongs to. You would think that settles it. If it says `shoes.example`, it belongs to the shoe shop.
+
+Unfortunately not. We found `_ga` on 69 sites, and every single time it was stored under the domain of the site itself. The same goes for `_fbp` and `_gcl_au`. The script of the other company runs on the page, and so it may put its cookies there.
+
+<Highlight>
+  The name on the cookie tells you more than the domain next to it.
+</Highlight>
+
+It makes one difference that matters. Google writes that a `_ga` cookie is [unique to one property](https://policies.google.com/technologies/cookies?hl=en-US), which usually means one website or one company’s sites. So it can’t be used to follow you across unrelated ones. `IDE` can do that, because it belongs to [doubleclick.net](/articles/what-is-doubleclick), and that is the same address everywhere.
+
+<Ad />
+
+## One of them knows when you came
+
+Most cookies contain a number that means nothing to you. Meta’s is an exception. `_fbp` looks like this:
+
+`fb.1.1766948520000.1834027719`
+
+Meta [explains the parts itself](https://developers.facebook.com/docs/marketing-api/conversions-api/parameters/fbp-and-fbc). The long number in the middle is a time, counted in milliseconds since 1970. It says when the cookie was stored. This one was made on 28 December 2025, two minutes past seven in the evening, universal time.
+
+So if you find an `_fbp` in your browser, put it in the box above, with its value. You will see when Meta’s pixel first noticed you on that site, unless the cookie has been deleted since.
+
+## The harmless ones
+
+A long list doesn’t mean a bad website. Some of the strangest names do useful work:
+
+- **`__cf_bm`** is from Cloudflare and helps to tell people from bots. It [expires after 30 minutes](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/) without activity.
+- **`_GRECAPTCHA`** belongs to Google’s captcha, which uses it for [its risk analysis](https://developers.google.com/recaptcha/docs/faq). On all 15 sites where we met it, it was there before we had chosen anything.
+- **`OptanonConsent`** remembers what you told the cookie banner.
+- **`OptanonAlertBoxClosed`** remembers that you closed it. We found it on 38 sites, and never before we had clicked.
+- **`PHPSESSID`** and **`JSESSIONID`** hold your visit together. Without a cookie like that, your shopping cart would be empty after every click.
+
+Delete those, and nobody knows less about you. You only have to answer the banner again, and perhaps sign in.
+
+<Advice>
+
+## What to do with the list
+
+- **Open it.** In Chrome, Edge and Firefox, press F12 and look under “Application” or “Storage”. [Here is how](/articles/check-a-website-yourself), step by step.
+- **Look before you answer the banner.** If `_ga`, `_fbp` or `_gcl_au` are already there, the site didn’t wait for you.
+- **Delete by site, not everything.** That way you get rid of `_fbp` and stay logged in elsewhere.
+- **Or let us look.** [Our reports](/reports) list the cookies of a website and say who they belong to.
+
+</Advice>
+
+<Method>
+
+## Where this comes from
+
+The figures come from DataDeal’s published reports as of 31 December 2026, for the 209 websites where we could list the cookies. A site counts once per name, no matter in how many visits we saw it. Many of the sites are German, and they are no random sample.
+
+What a cookie is for is taken from the companies’ own descriptions: [Google](https://policies.google.com/technologies/cookies?hl=en-US), [Meta](https://developers.facebook.com/docs/marketing-api/conversions-api/parameters/fbp-and-fbc), [TikTok](https://ads.tiktok.com/help/article/using-cookies-with-tiktok-pixel), [Microsoft Clarity](https://learn.microsoft.com/en-us/clarity/setup-and-installation/cookie-list), [Cloudflare](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/) and [Matomo](https://matomo.org/faq/general/faq_146/). For OneTrust and for Microsoft’s `_uetsid` and `_uetvid` we found no official page we could read, so those are our own classification. Anybody can give a cookie any name, so a name is a strong hint, not proof.
+
+</Method>
