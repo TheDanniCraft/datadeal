@@ -67,7 +67,8 @@ export function subscriptionCompletion(
             ).catch(() => undefined);
           return message.result;
         }
-        const errors = "errors" in message ? message.errors.join(" ") : "";
+        const errors =
+          "errors" in message ? message.errors.join(" ") : message.result;
         console.warn(
           JSON.stringify({
             event: "subscription_result_error",
@@ -76,7 +77,12 @@ export function subscriptionCompletion(
           }),
         );
         throw new AnalysisProviderError(
-          /rate|limit|usage/i.test(errors) ? 429 : 500,
+          // A used-up plan pauses the worker instead of failing every scan.
+          /(?:usage|session|weekly|hour|your) limit/i.test(errors)
+            ? 402
+            : /rate|limit|usage/i.test(errors)
+              ? 429
+              : 500,
         );
       }
       throw new AnalysisProviderError(500);
