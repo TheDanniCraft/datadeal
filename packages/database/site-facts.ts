@@ -52,7 +52,19 @@ type Scenario = "default" | "rejected" | "accepted";
  * Bump when the way facts or tags are derived changes: every site is then
  * rebuilt on the next refresh, not only those with a new scan.
  */
-export const siteFactsVersion = 10;
+export const siteFactsVersion = 11;
+
+/** A cookie a site's visits left behind: its name and terms, never its value. */
+export type SiteCookie = {
+  name: string;
+  /** The other site it belongs to; missing for the site's own. */
+  site?: string;
+  /** How long it was set to stay; missing when the scan didn't record it. */
+  lifetime?:
+    "session" | "within_day" | "within_month" | "within_year" | "over_year";
+  /** It was there before the visitor chose anything. */
+  before: boolean;
+};
 
 /** The figures and tags of one site, from its latest published scan. */
 export type SiteFacts = {
@@ -69,6 +81,8 @@ export type SiteFacts = {
   countryEvidenceId?: string;
   hostingCountry: string | null;
   cookies: Partial<Record<Scenario, number>>;
+  /** Each cookie by name; null when the scan kept no inventory. */
+  cookieNames: SiteCookie[] | null;
   outside: Partial<Record<Scenario, number>>;
   tracksBeforeChoice: boolean;
   outsideEu: boolean;
@@ -159,6 +173,17 @@ export function siteFacts(
     cookies[scenario] = observation.cookies;
     outside[scenario] = observation.externalDomains.length;
   }
+  const cookieNames =
+    report.storageInventory?.storage
+      .filter((item) => item.mechanism === "cookie")
+      .map((item): SiteCookie => ({
+        name: item.name,
+        ...(item.scope === "outside_site" && item.site && { site: item.site }),
+        ...(item.lifetime === "session"
+          ? { lifetime: "session" as const }
+          : item.expiry && { lifetime: item.expiry }),
+        before: item.phases.includes("before_choice"),
+      })) ?? null;
   const connections = siteConnections(report).map(
     ({ domain, observed, declared, purpose, vendor, hosts }) => {
       const analysed = vendor ? vendorCompany(vendor, companies) : null;
@@ -233,6 +258,7 @@ export function siteFacts(
     ...(company && { countryEvidenceId: company.evidenceId }),
     hostingCountry,
     cookies,
+    cookieNames,
     outside,
     tracksBeforeChoice,
     outsideEu,
@@ -478,6 +504,14 @@ export function insightStorage(sql: Sql) {
         select max(updated_at) as at from site_facts`;
       // The driver may hand back the timestamp as text.
       return row?.at ? new Date(row.at) : null;
+    },
+
+    /** The cookies of every site whose latest scan kept an inventory. */
+    async siteCookies() {
+      return sql<{ domain: string; cookies: SiteCookie[] }[]>`
+        select domain, facts->'cookieNames' as cookies from site_facts
+        where jsonb_typeof(facts->'cookieNames') = 'array'
+        order by domain`;
     },
 
     /**

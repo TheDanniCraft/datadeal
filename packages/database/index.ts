@@ -45,6 +45,7 @@ export {
   connectionFilter,
   matchesConnection,
   siteFacts,
+  type SiteCookie,
   type SiteFacts,
 } from "./site-facts";
 import {

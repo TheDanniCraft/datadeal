@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { appOrigin } from "@datadeal/config";
 import { database } from "../lib/reports";
 import { articleChanged, articles } from "../lib/articles";
+import { cookiePath, cookies } from "../lib/cookies";
 import { authorPath, authors, type AuthorSlug } from "../lib/authors";
 
 /** Pages that stand on their own, most important first. */
@@ -13,6 +14,7 @@ const pages = [
   "/methodology",
   "/learn",
   "/articles",
+  "/cookies",
   "/about",
   "/pricing",
   "/developers",
@@ -34,6 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${origin}/articles/${article.slug}`,
       lastModified: articleChanged(article),
     })),
+    ...cookies.map(({ slug }) => ({ url: origin + cookiePath(slug) })),
     ...Object.keys(authors).map((slug) => ({
       url: origin + authorPath(slug as AuthorSlug),
     })),

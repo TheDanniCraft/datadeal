@@ -2,120 +2,10 @@
 
 import { useState } from "react";
 import { Button, Input, Label, TextField } from "@heroui/react";
+import { cookiePath, findCookie } from "../../../lib/cookies";
+import { guessCookie } from "../../../lib/cookies/guess";
+import { textLink } from "../../../lib/link-style";
 import { Findings, TryIt } from "./try-it";
-
-type Cookie = {
-  /** The start of the name, or all of it. */
-  match: RegExp;
-  owner: string;
-  job: string;
-  tracks: boolean;
-};
-
-const cookies: readonly Cookie[] = [
-  {
-    match: /^_ga$/,
-    owner: "Google Analytics",
-    job: "Tells you apart from other visitors",
-    tracks: true,
-  },
-  {
-    match: /^_ga_/,
-    owner: "Google Analytics",
-    job: "Keeps track of your current visit",
-    tracks: true,
-  },
-  {
-    match: /^_gcl_/,
-    owner: "Google Ads",
-    job: "Remembers that you came from an ad",
-    tracks: true,
-  },
-  {
-    match: /^_fbp$/,
-    owner: "Meta (Facebook, Instagram)",
-    job: "Recognises your browser for ads",
-    tracks: true,
-  },
-  {
-    match: /^_fbc$/,
-    owner: "Meta (Facebook, Instagram)",
-    job: "Remembers which Meta ad you clicked",
-    tracks: true,
-  },
-  {
-    match: /^IDE$/,
-    owner: "Google (doubleclick.net)",
-    job: "Recognises you on other sites with Google ads",
-    tracks: true,
-  },
-  {
-    match: /^__?gads$/,
-    owner: "Google",
-    job: "Lets a site show Google ads",
-    tracks: true,
-  },
-  {
-    match: /^(_ttp|ttcsid)/,
-    owner: "TikTok",
-    job: "Measures ads and fits them to you",
-    tracks: true,
-  },
-  {
-    match: /^MUID$/,
-    owner: "Microsoft",
-    job: "Recognises your browser across Microsoft’s sites",
-    tracks: true,
-  },
-  {
-    match: /^_uet[sv]id$/,
-    owner: "Microsoft Advertising",
-    job: "Measures ads",
-    tracks: true,
-  },
-  {
-    match: /^_cl(ck|sk)$/,
-    owner: "Microsoft Clarity",
-    job: "Connects your page views into a recording",
-    tracks: true,
-  },
-  {
-    match: /^_pk_id/,
-    owner: "Matomo, usually run by the site itself",
-    job: "Recognises returning visitors",
-    tracks: true,
-  },
-  {
-    match: /^__cf_bm$/,
-    owner: "Cloudflare",
-    job: "Tells people from bots, for half an hour",
-    tracks: false,
-  },
-  {
-    match: /^cf_clearance$/,
-    owner: "Cloudflare",
-    job: "Proves that you passed a check",
-    tracks: false,
-  },
-  {
-    match: /^_GRECAPTCHA$/i,
-    owner: "Google reCAPTCHA",
-    job: "Helps judge whether you are a bot",
-    tracks: false,
-  },
-  {
-    match: /^Optanon/,
-    owner: "OneTrust, the cookie banner",
-    job: "Remembers the banner and your answer",
-    tracks: false,
-  },
-  {
-    match: /^(PHPSESSID|JSESSIONID)$/i,
-    owner: "The site itself",
-    job: "Keeps your visit together, such as a login or a cart",
-    tracks: false,
-  },
-];
 
 const examples = [
   "_ga",
@@ -136,11 +26,12 @@ function firstVisit(name: string, value: string) {
     : undefined;
 }
 
-/** Explains a cookie by its name, and reads the date out of Meta's. */
+/** Explains a cookie by its name from the cookie database, and reads the date out of Meta's. */
 export function CookieDecoder() {
   const [text, setText] = useState("");
   const [name = "", value = ""] = text.trim().split(/\s*[=\s]\s*/, 2);
-  const cookie = cookies.find(({ match }) => match.test(name));
+  const cookie = findCookie(name);
+  const guess = name && !cookie ? guessCookie(name) : undefined;
   const visit = firstVisit(name, value);
   return (
     <TryIt
@@ -172,20 +63,58 @@ export function CookieDecoder() {
       </div>
       <div aria-live="polite" className="min-h-44">
         {cookie ? (
-          <Findings
-            rows={[
-              ["Belongs to", cookie.owner],
-              ["Its job", cookie.job],
-              ["Measures or tracks you", cookie.tracks ? "Yes" : "No"],
-              ...(visit ? [["Stored on (your time)", visit] as const] : []),
-            ]}
-          />
+          <>
+            <Findings
+              rows={[
+                ["Belongs to", cookie.owner],
+                ["Its job", cookie.summary],
+                [
+                  "Measures or tracks you",
+                  cookie.purpose === "advertising" ||
+                  cookie.purpose === "analytics"
+                    ? "Yes"
+                    : "No",
+                ],
+                ...(visit ? [["Stored on (your time)", visit] as const] : []),
+              ]}
+            />
+            <p className="mt-3!">
+              <a className={textLink} href={cookiePath(cookie.slug)}>
+                More about {cookie.name}
+              </a>
+            </p>
+          </>
+        ) : guess ? (
+          <div className="grid gap-3">
+            {guess.similar && (
+              <p>
+                We don’t know exactly this name. Did you mean{" "}
+                <a className={textLink} href={cookiePath(guess.similar.slug)}>
+                  {guess.similar.name}
+                </a>
+                ? {guess.similar.summary}
+              </p>
+            )}
+            {!guess.similar && guess.hints.length > 0 && (
+              <>
+                <p>
+                  We don’t know this one, but its name gives something away:
+                </p>
+                <ul className="grid list-disc gap-1 ps-5">
+                  {guess.hints.map((hint) => (
+                    <li key={hint}>{hint}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <p className="text-muted">
+              {guess.similar || guess.hints.length
+                ? "That is a guess from the name. The domain next to it tells you more."
+                : "This name tells us nothing. Look at which domain the cookie belongs to: that often says more."}
+            </p>
+          </div>
         ) : (
-          <p className="text-muted">
-            {name
-              ? "Not in this small dictionary. Search for the name in quotation marks, and look at which domain set it."
-              : "Nothing entered yet."}
-          </p>
+          <p className="text-muted">Nothing entered yet.</p>
         )}
       </div>
     </TryIt>

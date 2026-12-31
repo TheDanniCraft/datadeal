@@ -37,6 +37,7 @@ const footerColumns = [
       ["/reports", "Reports"],
       ["/insights", "Insights"],
       ["/articles", "Articles"],
+      ["/cookies", "Cookie database"],
       ["/data-flow", "Data flow"],
       ["/methodology", "Methodology"],
     ],

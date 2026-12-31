@@ -228,3 +228,61 @@ it("narrows connections by purpose, company and service", () => {
   // No connection filter: every connection counts.
   expect(matchesConnection(ad, connectionFilter(["country:de"]))).toBe(true);
 });
+
+it("lists each cookie by name, terms and when it appeared", () => {
+  const base = report("studio.de", []);
+  const item = {
+    mechanism: "cookie",
+    value: { length: "medium", shape: "other", identifierLike: true },
+    evidenceIds: ["browser-consent-default"],
+  } as const;
+  const facts = siteFacts(
+    scanReport.parse({
+      ...base,
+      storageInventory: {
+        version: 1,
+        model: "test",
+        promptVersion: "1",
+        recipients: [],
+        classifications: [],
+        research: [],
+        truncated: false,
+        storage: [
+          {
+            ...item,
+            id: "st-000000000001",
+            name: "_ga",
+            scope: "same_site",
+            site: "studio.de",
+            lifetime: "persistent",
+            expiry: "over_year",
+            phases: ["before_choice", "after_accept"],
+          },
+          {
+            ...item,
+            id: "st-000000000002",
+            name: "IDE",
+            scope: "outside_site",
+            site: "doubleclick.net",
+            lifetime: "persistent",
+            phases: ["after_accept"],
+          },
+          {
+            ...item,
+            id: "st-000000000003",
+            mechanism: "local_storage",
+            name: "theme",
+            scope: "same_site",
+            lifetime: "persistent",
+            phases: ["after_accept"],
+          },
+        ],
+      },
+    }),
+  );
+  expect(facts.cookieNames).toEqual([
+    { name: "_ga", lifetime: "over_year", before: true },
+    { name: "IDE", site: "doubleclick.net", before: false },
+  ]);
+  expect(siteFacts(base).cookieNames).toBeNull();
+});
