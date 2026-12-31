@@ -4,7 +4,11 @@ import {
   AnalysisStreamError,
   type EvidenceAnalyzer,
 } from "@datadeal/ai";
-import { analysisFailure, analyzeWithRetry } from "./analysis-retry";
+import {
+  analysisFailure,
+  analyzeWithRetry,
+  stopsAllScans,
+} from "./analysis-retry";
 
 describe("worker analysis recovery", () => {
   it("renews the lease during a long offline analysis and stops on completion", async () => {
@@ -131,4 +135,16 @@ describe("worker analysis recovery", () => {
     const failure = analysisFailure(new TypeError("fetch failed", { cause }));
     expect(failure).toEqual({ reason: "network", retryable: true });
   });
+});
+
+it("pauses only for failures every scan would hit", () => {
+  for (const status of [401, 402, 403])
+    expect(
+      stopsAllScans(analysisFailure(new AnalysisProviderError(status))),
+    ).toBe(true);
+  for (const status of [400, 413, 422, 429, 503])
+    expect(
+      stopsAllScans(analysisFailure(new AnalysisProviderError(status))),
+    ).toBe(false);
+  expect(stopsAllScans(analysisFailure(new Error("other")))).toBe(false);
 });

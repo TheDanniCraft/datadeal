@@ -67,6 +67,13 @@ export function analysisFailure(error: unknown): {
   return { reason: "analysis_failed", retryable: false };
 }
 
+/** Failures every scan would hit: no credits left, or a refused API key. */
+export const stopsAllScans = ({
+  providerStatus,
+}: {
+  providerStatus?: number;
+}) => providerStatus !== undefined && [401, 402, 403].includes(providerStatus);
+
 export async function analyzeWithRetry(
   analyzer: EvidenceAnalyzer,
   evidence: Parameters<EvidenceAnalyzer["analyze"]>[0],

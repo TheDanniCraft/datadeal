@@ -25,7 +25,11 @@ import {
   scan,
 } from "@datadeal/scanner";
 import { analyzeInventory } from "./inventory-analysis";
-import { analysisFailure, analyzeWithRetry } from "./analysis-retry";
+import {
+  analysisFailure,
+  analyzeWithRetry,
+  stopsAllScans,
+} from "./analysis-retry";
 import { consentProblem } from "./consent-problem";
 import {
   BrowserStageTimeout,
@@ -92,14 +96,22 @@ export async function runWorker(
   let stopping = false;
   let nextCleanupAt = 0;
   const workerName = `${hostname()}:${process.pid}`;
+  // Set while the AI provider refuses every request (no credits left): scans
+  // wait, and one is tried each hour until a request goes through again.
+  let providerStopped = false;
+  let nextProviderTryAt = 0;
   // Every minute, also while a long scan runs, so the site can say scans
   // are paused only when no worker can scan.
   const beat = () =>
     db
       .workerHeartbeat(
         workerName,
-        Boolean(analyzer),
-        analyzer ? undefined : "no_api_key",
+        Boolean(analyzer) && !providerStopped,
+        !analyzer
+          ? "no_api_key"
+          : providerStopped
+            ? "provider_limit"
+            : undefined,
       )
       .catch(() => undefined);
   void beat();
@@ -170,7 +182,11 @@ export async function runWorker(
         await delay(1500);
         continue;
       }
-      if (Date.now() >= nextMonitoringAt) {
+      if (providerStopped && Date.now() < nextProviderTryAt) {
+        await delay(1500);
+        continue;
+      }
+      if (!providerStopped && Date.now() >= nextMonitoringAt) {
         nextMonitoringAt = Date.now() + 15 * 60_000;
         try {
           for (const domain of await db.dueWatchlistDomains()) {
@@ -192,10 +208,11 @@ export async function runWorker(
           }
           if (watches.charged || watches.stopped || watches.fresh)
             console.info(JSON.stringify({ event: "watches_run", ...watches }));
-          for (const domain of await db.dueMonitoredDomains()) {
-            if (stopping) break;
-            await db.enqueue(domain, "monitor");
-          }
+          if (site.worker.freeWeeklyRescans)
+            for (const domain of await db.dueMonitoredDomains()) {
+              if (stopping) break;
+              await db.enqueue(domain, "monitor");
+            }
         } catch {
           console.warn(
             JSON.stringify({ event: "watchlist_monitoring_failed" }),
@@ -204,6 +221,12 @@ export async function runWorker(
       }
       const job = await db.claim();
       if (!job) {
+        // Nothing waits that could show whether requests go through again, and
+        // the site takes no new scans while paused: open it for the next one.
+        if (providerStopped) {
+          providerStopped = false;
+          void beat();
+        }
         await delay(1500);
         continue;
       }
@@ -420,6 +443,7 @@ export async function runWorker(
         }
       }
       if (report && !(await renewLease())) continue;
+      let refused = false;
       const analysis = await (async () => {
         if (!report) return undefined;
         const supplied = selectAnalysisEvidence(report.evidence);
@@ -488,8 +512,10 @@ export async function runWorker(
             providerStatus,
           }),
         );
+        refused = stopsAllScans({ providerStatus });
         return undefined;
       });
+      let unrated = false;
       if (report && analysis) {
         const brief = analysis.result.output.brief;
         if (brief?.length) report.policyBrief = brief;
@@ -510,7 +536,7 @@ export async function runWorker(
           report,
           publishDataPractices(report, analysis?.result.output.practices),
         );
-      if (report) {
+      if (report && !refused) {
         // Scoring v2 input, independent of the policy analysis. A failure leaves the report on the previous rules.
         const inventory = await analyzeInventory(
           analyzer,
@@ -527,28 +553,61 @@ export async function runWorker(
               providerStatus,
             }),
           );
+          refused = stopsAllScans({ providerStatus });
+          unrated = true;
           return undefined;
         });
         if (inventory) report.storageInventory = inventory;
         // What kind of site it is, for the insights. Optional like the rest.
-        const category = await analyzer
-          .categorize?.(report, AbortSignal.timeout(60_000))
-          .catch((error: unknown) => {
-            const { reason, providerStatus } = analysisFailure(error);
-            console.warn(
-              JSON.stringify({
-                event: "category_unavailable",
-                scanId: job.id,
-                reason,
-                providerStatus,
-              }),
-            );
-            return null;
-          });
+        const category =
+          refused || unrated
+            ? null
+            : await analyzer
+                .categorize?.(report, AbortSignal.timeout(60_000))
+                .catch((error: unknown) => {
+                  const { reason, providerStatus } = analysisFailure(error);
+                  console.warn(
+                    JSON.stringify({
+                      event: "category_unavailable",
+                      scanId: job.id,
+                      reason,
+                      providerStatus,
+                    }),
+                  );
+                  return null;
+                });
         if (category)
           report.siteCategory = { ...category, model: analyzer.model };
       }
+      if (refused) {
+        // Publishing now would replace a rated report with an unrated one.
+        await db.releaseScan(job.id, job.owner);
+        providerStopped = true;
+        nextProviderTryAt = Date.now() + 60 * 60_000;
+        void beat();
+        console.warn(
+          JSON.stringify({ event: "scans_paused", reason: "provider_limit" }),
+        );
+        continue;
+      }
+      if (providerStopped) {
+        providerStopped = false;
+        void beat();
+      }
       if (!(await renewLease("publication"))) continue;
+      // Without the inventory there is no score. Keep the site's last report
+      // and refund the scan instead of publishing an unrated one over it.
+      if (unrated && (await db.hasPublishedReport(job.domain))) {
+        await db.finish(job.id, job.owner, null);
+        console.warn(
+          JSON.stringify({
+            event: "scan_failed",
+            scanId: job.id,
+            reason: "inventory_unavailable",
+          }),
+        );
+        continue;
+      }
       // A report that fails validation fails this job, not the whole worker.
       const published = await db
         .finish(job.id, job.owner, report, analysis)

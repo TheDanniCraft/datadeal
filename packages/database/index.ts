@@ -1206,6 +1206,29 @@ export function connect(url: string, { reusePool = false } = {}) {
         return { ...row, owner, attempts: row.attempts + 1 };
       });
     },
+    /**
+     * Puts a claimed scan back in line as if it had not been tried, for a
+     * stop that has nothing to do with the site (no AI credits left).
+     */
+    async releaseScan(id: string, owner: string) {
+      return sql.begin(async (tx) => {
+        const [job] = await tx`update scan_jobs set owner = null, stages = '{}',
+          lease_until = null, attempts = greatest(attempts - 1, 0)
+          where scan_id = ${id} and owner = ${owner} and lease_until > now()
+          returning scan_id`;
+        if (!job) return false;
+        await tx`update scans set state = 'queued' where id = ${id}`;
+        return true;
+      });
+    },
+    /** Whether a site already has a published report. */
+    async hasPublishedReport(host: string) {
+      const [row] = await sql<{ published: boolean }[]>`
+        select exists (select 1 from scans where domain = ${host}
+          and state in ('completed', 'partially_completed')
+          and report->'demo' = 'false'::jsonb) as published`;
+      return row?.published ?? false;
+    },
     async retryScan(id: string, owner: string) {
       return sql.begin(async (tx) => {
         const [job] = await tx`update scan_jobs set owner = null, stages = '{}',

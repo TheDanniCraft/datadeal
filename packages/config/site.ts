@@ -82,6 +82,12 @@ export type SiteConfig = {
     contentPageLimit: number;
     /** Compare documented identifiers within one signed-out browser visit. */
     compareVisitIdentifiers: boolean;
+    /**
+     * Rescan the most requested sites every week at DataDeal's own cost.
+     * Off while the site earns nothing: every scan costs AI credits. Watches
+     * paid with Pro or points run either way.
+     */
+    freeWeeklyRescans: boolean;
     /** Egress proxy for the scanner's browser (the compose service). */
     browserProxy: string | null;
   };
@@ -114,6 +120,7 @@ const shared = {
     claudeEffort: "medium",
     contentPageLimit: 3,
     compareVisitIdentifiers: false,
+    freeWeeklyRescans: false,
   },
 } as const;
 

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { methodologyVersion } from "@datadeal/scoring";
 import { beforeEach, describe, expect, it } from "vitest";
 import { connect } from "./index";
@@ -491,6 +492,69 @@ describe.skipIf(!url)("PostgreSQL scan queue", () => {
       expect(await db.claim()).toBeNull();
       expect((await db.list(domain))[0].state).toBe("queued");
     } finally {
+      await db.close();
+    }
+  });
+
+  it("puts a scan back in line without using up an attempt", async () => {
+    const db = connect(url!);
+    const domain = randomUUID() + ".example.com";
+    try {
+      const id = await db.enqueue(domain);
+      const job = await db.claim();
+      expect(await db.releaseScan(id!, randomUUID())).toBe(false);
+      expect(await db.releaseScan(id!, job!.owner)).toBe(true);
+      expect((await db.list(domain))[0].state).toBe("queued");
+      expect(await db.claim()).toMatchObject({ id, attempts: 1 });
+      expect(await db.hasPublishedReport(domain)).toBe(false);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("brings back the rated report behind an unrated rescan", async () => {
+    const db = connect(url!);
+    const sql = postgres(url!, { max: 1 });
+    const suffix = randomUUID() + ".dd-test.dev";
+    const inventory = { demo: false, storageInventory: { storage: [] } };
+    const add = async (host: string, at: string, report: object) => {
+      const id = randomUUID();
+      await sql`insert into domains(name) values (${host}) on conflict do nothing`;
+      await sql`insert into scans(id, domain, state, requested_at, report)
+        values(${id}, ${host}, 'completed', ${at}, ${JSON.stringify(report)}::text::jsonb)`;
+      return id;
+    };
+    try {
+      const old = await add("a." + suffix, "2026-12-01T00:00:00Z", inventory);
+      const broken = await add("a." + suffix, "2026-12-30T00:00:00Z", {
+        demo: false,
+      });
+      const only = await add("b." + suffix, "2026-12-30T00:00:00Z", {
+        demo: false,
+      });
+      const rated = await add("c." + suffix, "2026-12-30T00:00:00Z", inventory);
+      await sql.unsafe(
+        await readFile(
+          new URL(
+            "./migrations/0005_restore_rated_reports.sql",
+            import.meta.url,
+          ),
+          "utf8",
+        ),
+      );
+      const rows = await sql<{ id: string; state: string }[]>`
+        select id, state from scans where domain like ${"%." + suffix}`;
+      const state = Object.fromEntries(rows.map((row) => [row.id, row.state]));
+      expect(state).toEqual({
+        [old]: "completed",
+        [broken]: "withdrawn",
+        [only]: "completed",
+        [rated]: "completed",
+      });
+      expect(await db.hasPublishedReport("a." + suffix)).toBe(true);
+    } finally {
+      await sql`delete from scans where domain like ${"%." + suffix}`;
+      await sql.end();
       await db.close();
     }
   });

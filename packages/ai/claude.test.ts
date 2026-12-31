@@ -81,6 +81,32 @@ test("maps API errors to provider status codes", async () => {
   ).rejects.toMatchObject({ status: 429 });
 });
 
+test("tells spent credits apart from a malformed request", async () => {
+  for (const [text, status] of [
+    ["Your credit balance is too low to access the Anthropic API.", 402],
+    [
+      "You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.",
+      402,
+    ],
+    ["messages: at least one message is required", 400],
+  ] as const) {
+    const { fetch } = reply(
+      {
+        type: "error",
+        error: { type: "invalid_request_error", message: text },
+      },
+      400,
+    );
+    const complete = claudeCompletion("k", "m", "low", {
+      fetch,
+      maxRetries: 0,
+    });
+    await expect(
+      complete("i", "x", AbortSignal.timeout(5000), 100),
+    ).rejects.toMatchObject({ status });
+  }
+});
+
 test("parses JSON wrapped in a Markdown fence", () => {
   expect(jsonOutput('```json\n{"a":1}\n```')).toEqual({ a: 1 });
   expect(jsonOutput(' {"a":2} ')).toEqual({ a: 2 });

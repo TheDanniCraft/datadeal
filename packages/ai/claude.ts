@@ -9,6 +9,14 @@ import {
 export type ClaudeEffort = "low" | "medium" | "high";
 
 /**
+ * An empty credit balance and a reached spend limit both arrive as a plain
+ * 400, like a malformed request. Only the message tells them apart.
+ */
+const spendingStopped = (error: { status?: number; message: string }) =>
+  error.status === 400 &&
+  /credit balance is too low|usage limits?/i.test(error.message);
+
+/**
  * Production transport: one Messages API request per analysis step, billed to
  * the Console organization that owns `apiKey`. Crawled text is passed only as
  * user content; the instructions stay in the system prompt.
@@ -43,7 +51,9 @@ export function claudeCompletion(
       if (error instanceof Anthropic.APIConnectionError)
         throw new AnalysisProviderError(503);
       if (error instanceof Anthropic.APIError)
-        throw new AnalysisProviderError(error.status ?? 500);
+        throw new AnalysisProviderError(
+          spendingStopped(error) ? 402 : (error.status ?? 500),
+        );
       throw error;
     }
     // A declined or truncated answer cannot be validated, so treat it as a
