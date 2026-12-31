@@ -293,6 +293,175 @@ const art: Record<ArticleSlug, { tone: string; picture: ReactNode }> = {
       </>
     ),
   },
+  "what-your-links-give-away": {
+    tone: "text-accent",
+    picture: (
+      <>
+        <Panel x={30} y={40} w={260} h={44} r={22} />
+        <Text x={50} y={68} size={15}>
+          video.example/cat
+        </Text>
+        <rect
+          x={186}
+          y={50}
+          width={92}
+          height={24}
+          rx={12}
+          className="fill-current"
+        />
+        <Text x={232} y={67} size={13} middle>
+          ?by=you
+        </Text>
+        <path
+          d="M232 76 Q232 94 214 98"
+          fill="none"
+          strokeWidth={3}
+          strokeLinecap="round"
+          className="stroke-foreground/40"
+        />
+        <Panel x={112} y={96} w={104} h={62} r={10} />
+        <circle cx={138} cy={118} r={9} className="fill-current" />
+        <path d="M122 144 Q138 124 154 144 Z" className="fill-current" />
+        <rect
+          x={164}
+          y={112}
+          width={40}
+          height={7}
+          rx={3.5}
+          className="fill-foreground/60"
+        />
+        <rect
+          x={164}
+          y={126}
+          width={30}
+          height={7}
+          rx={3.5}
+          className="fill-foreground/30"
+        />
+      </>
+    ),
+  },
+  "good-cookie-bad-cookie": {
+    tone: "text-warning",
+    picture: (
+      <>
+        <Panel x={92} y={14} w={136} h={152} r={8} />
+        <Text x={160} y={38} size={17} middle>
+          WANTED
+        </Text>
+        <circle cx={160} cy={98} r={30} className="fill-current" />
+        <path
+          d="M118 78 Q160 92 202 78 Q196 70 182 71 L177 51 Q160 58 143 51 L138 71 Q124 70 118 78 Z"
+          className="fill-foreground"
+        />
+        <circle cx={150} cy={97} r={3} className="fill-background" />
+        <circle cx={170} cy={97} r={3} className="fill-background" />
+        <circle cx={143} cy={109} r={4} className="fill-background/50" />
+        <circle cx={176} cy={111} r={4} className="fill-background/50" />
+        <path
+          d="M152 113 Q160 107 168 113"
+          fill="none"
+          strokeWidth={3}
+          strokeLinecap="round"
+          className="stroke-background"
+        />
+        <Text x={160} y={152} size={13} middle>
+          33 cookies
+        </Text>
+      </>
+    ),
+  },
+  "manifest-v3-and-ad-blockers": {
+    tone: "text-danger",
+    picture: (
+      <>
+        <Panel x={36} y={24} w={248} h={132} />
+        <rect
+          x={157}
+          y={48}
+          width={6}
+          height={84}
+          rx={3}
+          className="fill-foreground/30"
+        />
+        <rect
+          x={130}
+          y={130}
+          width={60}
+          height={8}
+          rx={4}
+          className="fill-foreground/30"
+        />
+        <path
+          d="M92 66 L228 54"
+          strokeWidth={6}
+          strokeLinecap="round"
+          className="stroke-foreground/30"
+        />
+        <path
+          d="M92 66 L70 102 M92 66 L114 102 M228 54 L206 90 M228 54 L250 90"
+          fill="none"
+          strokeWidth={2}
+          className="stroke-foreground/30"
+        />
+        <path
+          d="M62 102 H122 Q118 120 92 120 Q66 120 62 102 Z"
+          className="fill-current"
+        />
+        <path
+          d="M198 90 H258 Q254 108 228 108 Q202 108 198 90 Z"
+          className="fill-success"
+        />
+        <Text x={92} y={96} size={17} middle>
+          $
+        </Text>
+        <path
+          d="M228 62 L240 66 V74 C240 81 235 85 228 87 C221 85 216 81 216 74 V66 Z"
+          className="fill-success"
+        />
+      </>
+    ),
+  },
+  "privacy-extensions": {
+    tone: "text-success",
+    picture: (
+      <>
+        <Panel x={36} y={36} w={248} h={126} />
+        <path
+          d="M160 52 L200 66 V98 C200 122 183 138 160 147 C137 138 120 122 120 98 V66 Z"
+          className="fill-current"
+        />
+        <path
+          d="M142 99 L155 112 L179 86"
+          fill="none"
+          strokeWidth={8}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="stroke-background"
+        />
+        {[66, 93, 120].map((y) => (
+          <g key={y}>
+            <rect
+              x={56}
+              y={y}
+              width={44}
+              height={14}
+              rx={7}
+              className="fill-danger"
+            />
+            <rect
+              x={220}
+              y={y}
+              width={44}
+              height={14}
+              rx={7}
+              className="fill-foreground/10"
+            />
+          </g>
+        ))}
+      </>
+    ),
+  },
   "cookie-names-explained": {
     tone: "text-accent",
     picture: (

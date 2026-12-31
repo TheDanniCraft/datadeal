@@ -1,0 +1,163 @@
+We tell you all the time how many strangers are waiting on a website. Fair question: can’t you just lock the door?
+
+You can. It’s called a content blocker, it’s free, and it takes about a minute. Of all the things people do for their privacy online, this is one of the few that helps on every page, whether or not the cookie banner is honest.
+
+Only two things make it complicated. Chrome has changed the rules. And some of the blockers in the store are the very thing they promise to protect you from.
+
+<BlockerFinder />
+
+<ShortVersion>
+
+- On the typical site we measured, **13 of 18 outside addresses** were there for ads or statistics once we clicked “Accept all”. Those are what a blocker goes after.
+- **Firefox:** uBlock Origin. **Chrome:** uBlock Origin Lite or AdGuard. **Brave:** already built in.
+- Chrome no longer allows the full uBlock Origin. **Blocking still works there**, with fewer options.
+- **AdGuard DNS and NextDNS** block for the whole device, including apps.
+- **One extension is enough.** And install it from the project’s own link, because there are fakes.
+
+</ShortVersion>
+
+<Ad />
+
+## What a blocker does
+
+A website is assembled in your browser. The page says: fetch the picture from here, the font from there, and this little script from an ad company. Your browser obediently does all of it.
+
+A blocker stands in between with a long list of addresses. If the ad company is on it, your browser never asks. No request, no cookie, no profile. The banner can say what it likes.
+
+<OutsideAddresses />
+
+That is our own sorting, not a test with a blocker switched on. A real one will miss some of these and catch others. But it shows how much of a normal page isn’t there for you.
+
+## Who writes the list?
+
+Strangers on the internet. That sounds worse than it is.
+
+The most important list is called [EasyList](https://easylist.to/). It has been around since 2005, is maintained by [a handful of people](https://easylist.to/pages/about.html) and is free to use. It takes care of ads. Its sister, EasyPrivacy, takes care of trackers. When we looked at the end of December, the two had about 145,000 lines together, and somebody was changing them all day long.
+
+A line is one rule, and a rule is simpler than you think:
+
+<FilterLab />
+
+That is really all of it, only 145,000 times. A blocker fetches the list and checks every address against it. uBlock Origin has both lists [switched on from the start](https://raw.githubusercontent.com/gorhill/uBlock/master/assets/assets.json). AdGuard [keeps lists of its own](https://adguard.com/kb/general/ad-filtering/adguard-filters/), which were originally based on EasyList.
+
+It also explains why a new ad sometimes gets through: nobody has written the line for it yet.
+
+## Which one?
+
+There are dozens. These are the ones worth knowing.
+
+**uBlock Origin** is the one most people mean. It’s [free and open source](https://github.com/gorhill/uBlock), and its maker doesn’t even take donations. The project says itself that it works best in Firefox.
+
+**uBlock Origin Lite** is the little sibling, by the same developer, for Chrome, Edge, Firefox and Safari. It does the everyday work, but [leaves out the fine controls](https://github.com/uBlockOrigin/uBOL-home/wiki/Frequently-asked-questions-%28FAQ%29) and is weaker on sites that fight back.
+
+**AdGuard** has a [free, open-source extension](https://github.com/AdguardTeam/AdguardBrowserExtension) too. The company earns its money with paid apps that cover the whole device. It has more buttons and is a good choice if you want something for the family.
+
+**Privacy Badger** comes from the EFF, a digital rights organisation. [It isn’t really an ad blocker](https://privacybadger.org/): an ad that doesn’t follow you may stay. If you like the idea of ads but not of being followed, this is yours.
+
+**Ghostery** also blocks ads and trackers. It lives on donations and partner deals, and [explains them openly](https://www.ghostery.com/ghostery-manifesto).
+
+**Adblock Plus** is the old famous one, and has a catch: it lets “acceptable ads” through by default, and [large companies pay for it](https://adblockplus.org/en/about). The ads have to be unobtrusive, and you can switch it off. You should know it, though.
+
+<Highlight>
+  Install one. Two blockers don’t block twice as much. They get in each other’s
+  way.
+</Highlight>
+
+The makers of uBlock Origin [say so themselves](https://github.com/gorhill/uBlock). Privacy Badger sees it more relaxed and calls itself compatible with others. If something looks broken, that pair is the first thing to check.
+
+## Why Chrome only gets the small one
+
+If you used uBlock Origin in Chrome, it disappeared one day. Google has changed the rules for extensions. The new ones are called Manifest V3, and the full version doesn’t work under them.
+
+<FigureTable
+  label="Where the full uBlock Origin still runs"
+  columns={["Browser", "uBlock Origin"]}
+  rows={[
+    ["Firefox", "Yes"],
+    ["Brave, Opera", "Yes, for as long as they can"],
+    ["Edge", "Being switched off"],
+    ["Chrome", "No, only Lite"],
+    ["Safari", "No, only Lite"],
+  ]}
+  caption="As of December 2026. Mozilla says it has no plans to drop the old rulebook."
+/>
+
+For ordinary browsing, the small version is fine. Researchers [compared old and new blockers](https://www.petsymposium.org/popets/2026/popets-2026-0027.php) on more than 900 popular websites and found no significant difference in how many ads were blocked.
+
+Many people still believe that Google did this to get rid of ad blockers. That is a story of its own, and [we have looked at both sides](/articles/manifest-v3-and-ad-blockers).
+
+<Ad />
+
+## The key to your whole browser
+
+Now the uncomfortable part. To block things on every page, an extension usually has to see every page. When you install it, the browser asks whether it may “read and change all your data on all websites”.
+
+That sentence means what it says. Your mail, your bank, everything. [Google’s own help page](https://support.google.com/chrome_webstore/answer/186213?hl=en) uses the bank as its example. With a good blocker that’s fine. But it is a lot of trust for something with a cute icon.
+
+It has gone wrong before:
+
+- **The fake.** In January 2026, researchers found NexShield in Chrome’s store. It was a [near copy of uBlock Origin Lite](https://www.huntress.com/blog/malicious-browser-extention-crashfix-kongtuke), even with the real developer’s name. It crashed your browser, then offered a “repair” that was an attack.
+- **The sale.** The Great Suspender was popular and harmless until it was sold. The new owner added code that could do almost anything, and [Google removed it in 2021](https://9to5google.com/2021/02/04/the-great-suspender-extension-has-been-removed-from-chrome-web-store-for-containing-malware/).
+- **The break-in.** At Christmas 2024, attackers got into the store account of the security company Cyberhaven and [sent its users a poisoned update](https://techcrunch.com/2024/12/27/cyberhaven-says-it-was-hacked-to-publish-a-malicious-update-to-its-chrome-extension). Nobody had to click anything.
+
+So the best number of extensions is a small one. That includes [ours](/privacy#extension), by the way. It asks for access to websites only when you want to measure one, and you can take it back.
+
+## On your phone
+
+**Android:** Chrome has no extensions there. Firefox does, including the full uBlock Origin.
+
+**iPhone and iPad:** [uBlock Origin Lite](https://apps.apple.com/us/app/ublock-origin-lite/id6745342698) and AdGuard are in the App Store and work in Safari.
+
+Both only protect you in that browser. The other apps on your phone don’t notice a thing. For them, there is another trick.
+
+## Blocking for the whole device
+
+Before an app can contact `ads.example`, it has to ask for directions. That service is called DNS, and it is the phone book of the internet. You can choose who answers.
+
+So take a phone book that has the ad companies torn out. The app asks, gets no usable address, and the ad stays away. No extension needed, and it works in apps, on the tablet and even on the TV.
+
+- **AdGuard DNS** has [free public servers](https://adguard-dns.io/en/public-dns.html), without an account. On Android you enter `dns.adguard-dns.com` under “Private DNS”, and that’s it. `family.adguard-dns.com` also filters adult content.
+- **NextDNS** is the one for tinkerers. You [pick your filter lists](https://nextdns.io/), block single websites or whole categories, and set times for the children’s devices. It’s [free for 300,000 queries a month](https://nextdns.io/pricing). After that it still works, but stops blocking until the next month, unless you pay about two euros.
+- **Pi-hole** does the same [on a small computer at home](https://docs.pi-hole.net/), for everybody in your Wi-Fi.
+
+It is a coarser tool, though. A phone book knows names, not pages. If an ad comes from the same address as the content, as on YouTube, [it can’t be told apart](https://github.com/AdguardTeam/AdGuardHome). And where an ad was, there is often a hole.
+
+One more thing: whoever runs the phone book sees every name you look up. You don’t get rid of that knowledge, you only decide who has it. AdGuard sits in Cyprus, NextDNS in the USA. NextDNS [says it never sells your data](https://nextdns.io/privacy), and AdGuard says the names on its public servers [can’t be linked to you](https://adguard-dns.io/en/privacy.html). At NextDNS, have a look at the log settings after signing up. You can switch the log off.
+
+<FigureTable
+  label="Extension or DNS"
+  columns={["", "Extension", "DNS"]}
+  rows={[
+    ["Works in", "One browser", "The whole device"],
+    ["Ads from the page’s own address", "Possible", "No"],
+    ["Tidies up the gaps", "Yes", "No"],
+    ["Can read your pages", "Usually", "No"],
+    ["Sees which sites you visit", "Usually", "Yes"],
+  ]}
+  caption="The two go well together. If a page breaks, you only have to look in two places."
+/>
+
+<Advice>
+
+## Do this now
+
+- **Pick one** from the box at the top and follow the link from the project’s page. Don’t type “ad blocker” into the store and take the first result.
+- **Leave the settings alone.** The defaults are good. More lists mostly mean more broken pages.
+- **Add DNS if apps bother you.** On Android, look for “Private DNS” in the settings. On the iPhone, the provider gives you a profile to install.
+- **Clean your links.** The list for it is in your blocker, but usually switched off. [Here is why you want it](/articles/what-your-links-give-away).
+- **If a page breaks,** switch the blocker off for that site, not altogether.
+- **Tidy up.** Open your list of extensions and remove everything you haven’t used in months.
+- **Be fair.** A blocker also blocks the ads that pay for sites you like. We would like to have some too. You can make exceptions, and it’s your decision.
+- **Still answer the banner.** A blocker doesn’t stop what a site does with your data on its own servers. “Reject all” is at least a clear no.
+
+</Advice>
+
+<Method>
+
+## Where this comes from
+
+The figures on outside addresses come from DataDeal’s published reports as of 31 December 2026: the median of 122 websites where we could measure a visit after “Accept all”. Which addresses belong to ads or statistics is our own classification. We did not test any blocker. Many of the sites are German, and they are no random sample.
+
+What the extensions do and how they earn money is taken from their own pages, linked above. The state of the browsers comes from [Google](https://developer.chrome.com/docs/extensions/develop/migrate/mv2-deprecation-timeline), [Microsoft](https://learn.microsoft.com/en-us/microsoft-edge/extensions-chromium/developer-guide/manifest-v3), [Mozilla](https://blog.mozilla.org/en/products/firefox/firefox-manifest-v3-adblockers/), [Brave](https://brave.com/blog/brave-shields-manifest-v3/) and [Opera](https://blogs.opera.com/news/2025/09/mv2-extensions-opera/). The number of rules is our own count of the lists from 31 December 2026. How the rules are written is explained by [Adblock Plus](https://help.adblockplus.org/hc/en-us/articles/360062733293-How-to-write-filters), what DNS blocking can and can’t do by [AdGuard](https://adguard-dns.io/kb/general/dns-filtering/). Edge is changing right now, so look again if you read this later. Nobody paid us to be mentioned here.
+
+</Method>

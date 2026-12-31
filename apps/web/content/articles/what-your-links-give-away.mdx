@@ -1,0 +1,126 @@
+You find a funny video. You copy the link and post it in a forum where nobody knows your name. A stranger clicks on it, and the app says: this was shared by you. With your profile picture.
+
+That isn’t a data leak. It’s a feature.
+
+The culprit is the tail of the link, that long, ugly bit after the question mark. Most people never look at it. It’s time somebody did.
+
+<LinkCleaner />
+
+<ShortVersion>
+
+- Links from **Instagram, TikTok and YouTube** can show the person who opens them **who shared them**.
+- YouTube and TikTok have a switch for it. For Instagram we found none, so you have to **cut the link**.
+- Other additions, like `fbclid` and `gclid`, are numbers for **your click** on an ad.
+- Not all of it is bad. With an **affiliate code**, you support your favourite YouTuber, and the shop pays. It says who sent you, not who you are.
+
+</ShortVersion>
+
+<Ad />
+
+## What’s in the tail
+
+A link has two parts. The front says where to go. After the question mark come the parameters, small notes for the website.
+
+Many are useful. In `watch?v=abc&t=43`, one says which video, the other says to start at second 43. Without them, you’d end up in the wrong place.
+
+But anybody may add notes, and so everybody does. Researchers looked at [20,000 websites](https://arxiv.org/html/2308.03417v2) and found additions for ads or tracking on 73% of them.
+
+Cookies can be blocked. A link can’t, because you want to go there. That makes it such a good hiding place.
+
+## The ones with your name on them
+
+When you tap “Share”, the app makes a link just for you. The same video, shared by your neighbour, gets a different one.
+
+<FigureTable
+  label="What the other person may see"
+  columns={["App", "What may be shown", "Can you switch it off?"]}
+  rows={[
+    ["Instagram", "Your profile", "We found no switch"],
+    ["TikTok", "Your account", "Yes"],
+    ["YouTube", "Your channel", "Yes"],
+  ]}
+  caption="According to the help pages of the three, as of 1 January 2027. It depends on the app, the account and the country."
+/>
+
+**Instagram** says it openly: links that you share outside the app [can be traced to you](https://help.instagram.com/2599848706833869). If the other person doesn’t follow you, your profile may be shown to them. Meta may also use it for ads and for suggesting accounts. The part to cut off is called `igsh`.
+
+**TikTok** may [suggest your account](https://support.tiktok.com/en/account-and-privacy/account-privacy-settings/suggested-accounts) to people who open a link from you. The code is often in the short link itself, so there is nothing to cut off.
+
+**YouTube** is the newest member of the club. In many countries, adults who share from the app [show their channel](https://support.google.com/youtube/answer/16650958?hl=en) to whoever opens the link: name, handle and public videos. It’s [on by default](https://www.engadget.com/2353644/youtube-messaging-feature-doxxing-risk-change-channel-visibility-setting/), so that people can reply to you. The part is called `si`, lately also `is`.
+
+Does that mean your real name? Only if it is in your profile. But on YouTube, that happens faster than you think: a channel usually starts out with the name of your Google account. Many people don’t even know that they have a channel.
+
+In a chat with friends, all of this is harmless. They know who you are. In a forum, under a review or in a support group, it’s something else.
+
+<Highlight>
+  A link can tell a stranger who you are, before you have said a word.
+</Highlight>
+
+## The ones that count your click
+
+**`fbclid`** and **`gclid`** are numbers for one single click, from [Meta](https://developers.facebook.com/docs/marketing-api/conversions-api/parameters/fbp-and-fbc) and [Google](https://support.google.com/google-ads/answer/9744275). If you buy the boots three days later, the shop reports the number back, and the ad gets the credit. The website often keeps it in [a cookie](/cookies), Meta’s for 90 days.
+
+If you pass on such a link, your friend’s visit runs under your number. For the ad company, you two may now have something in common.
+
+**`utm_source`** and its siblings are the harmless relatives. They normally only say [where you came from](https://support.google.com/analytics/answer/10917952), for example “newsletter” or “spring sale”, and are the same for everybody. We use one ourselves: the links in our newsletter end in `utm_source=newsletter`. So we know that somebody came from the mail, but not who.
+
+<Ad />
+
+## When a code is a good thing
+
+Now for the other side, because it would be wrong to throw all of this into one pot.
+
+Your favourite YouTuber tests twelve vacuum cleaners so that you don’t have to. You click on the link under the video and buy one, and they get a few per cent. That is an affiliate link. The shop pays the commission, not you. So you can support somebody without sending them any money.
+
+Next to ads, this is one of the ways in which free things on the internet get paid for: the test, the tutorial, the small blog about coffee grinders. It even has an advantage over most ads. It doesn’t need to know who you are, only who sent you.
+
+On Amazon, the code is called `tag`. It names [the person who recommended it](https://affiliate-program.amazon.com/gp/associates/help/operating/linking/), not you. Amazon even forbids its partners to use it to mark individual visitors. The click counts for [24 hours](https://affiliate-program.amazon.com/help/operating/policies), a bit longer for what’s already in the cart.
+
+If you remove the code, you don’t gain much privacy. The shop knows what you buy anyway. You only take the commission away from the person who helped you.
+
+The same goes for sites that send each other visitors. One recommends another, and the link says where you came from. Nothing about that is bad. Pages that point to other pages are what the web is made of, and it’s only fair if somebody notices who made the introduction.
+
+The line is easy to draw. **A code that says who sent you is fine. A code that says who you are is not.**
+
+Two things to keep in mind, though:
+
+- **A commission is a reason to praise.** That’s why it has to be disclosed. In the US, the FTC [expects a clear note](https://www.ftc.gov/business-guidance/resources/ftcs-endorsement-guides-what-people-are-asking), and Amazon requires one as well.
+- **Some take what isn’t theirs.** In 2024, YouTubers accused the coupon extension Honey of [putting its own code](https://en.wikipedia.org/wiki/PayPal_Honey) in place of theirs at the checkout. Its owner PayPal says it follows the usual rules of the industry, and the matter went to court. Google [forbids extensions](https://developer.chrome.com/docs/webstore/program-policies/affiliate-ads) from swapping codes without you knowing.
+
+## Who washes your links for you
+
+- **Brave** removes many of them [by default](https://brave.com/privacy-updates/5-grab-bag/), and has “Copy clean link” in the menu.
+- **Safari** does it [in private windows](https://webkit.org/blog/15697/private-browsing-2-0/). In the advanced settings, you can switch it on for all browsing. Apple’s Mail and Messages clean links, too.
+- **Firefox** removes [a short list](https://source.firefox.dev/docs/toolkit/components/antitracking/anti-tracking/query-stripping/index.html) if you set tracking protection to “Strict”. `fbclid` is on it, `gclid` isn’t.
+- **uBlock Origin** has a list called “URL Tracking Protection”. It is [off at first](https://raw.githubusercontent.com/gorhill/uBlock/master/assets/assets.json). You find it in the settings under filter lists, privacy.
+- **AdGuard** has [the same kind of filter](https://adguard.com/kb/general/ad-filtering/adguard-filters/), also for Chrome.
+- **ClearURLs** does nothing else, and is at home in Firefox. Since November 2026, it [leaves affiliate codes alone](https://github.com/ClearURLs/Addon/blob/master/CHANGELOG.md) unless you say otherwise. That’s a nice touch.
+
+If you already have [a good blocker](/articles/privacy-extensions), you don’t need another extension. Switch on the list.
+
+There is one catch, and it’s a big one. All of these work in the browser. If you copy a link in the TikTok or Instagram app, no extension ever gets to see it.
+
+<Advice>
+
+## Do this now
+
+- **YouTube:** tap your picture, then settings, privacy, and turn off “Channel visibility for shared links”.
+- **TikTok:** in the privacy settings, open “Suggest your account to others” and turn off “People who open or send links to you”. Kaspersky also lists a switch called [“Display profile when sharing links”](https://privacy.kaspersky.com/articles/tiktok-android-medium/). If you have it, turn it off.
+- **Instagram:** delete everything from the question mark on.
+- **For short links,** open them in a browser first and copy the long address. Then cut it.
+- **Don’t cut blindly.** On YouTube, `v=` is the video itself. If in doubt, open the clean link once before you send it.
+- **Leave the affiliate code in** if the recommendation helped you.
+
+</Advice>
+
+<Method>
+
+## Where this comes from
+
+What the apps show is taken from the help pages of Instagram, TikTok and YouTube, read on 1 January 2027. We did not test it with accounts of our own. That `igsh` is what gives you away on Instagram comes from [reports by users](https://sean.redcoke.dev/posts/beware-of-igsh/), as Instagram’s page doesn’t name it. YouTube’s page doesn’t name `si` or `is` either.
+
+The link washer above knows the common additions, not all of them. If it doesn’t recognise something, it leaves it in.
+
+There are no affiliate links in this article, and nobody paid us to be mentioned here.
+
+</Method>

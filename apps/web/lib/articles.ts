@@ -7,6 +7,50 @@ import type { AuthorSlug } from "./authors";
  */
 export const articles = [
   {
+    slug: "what-your-links-give-away",
+    title: "The link you shared has your name on it",
+    searchTitle: "Tracking links: what igsh, si, fbclid and utm give away",
+    description:
+      "Links from Instagram, TikTok and YouTube can show strangers who shared them. How to clean a link, which extensions help, and why affiliate codes can stay.",
+    published: "2027-01-01",
+    author: "thedannicraft",
+    topic: "Guide",
+    minutes: 7,
+  },
+  {
+    slug: "good-cookie-bad-cookie",
+    title: "The Good, the Bad and the Cookie",
+    searchTitle: "Good and bad cookies: how to tell them apart",
+    description:
+      "We sorted 4,263 cookies from 130 websites. A quarter work for you, almost half are there for ads, and the rest wear two hats. Four questions to tell them apart.",
+    published: "2027-01-01",
+    author: "thedannicraft",
+    topic: "Explainer",
+    minutes: 5,
+  },
+  {
+    slug: "manifest-v3-and-ad-blockers",
+    title: "Does Google want to kill ad blockers?",
+    searchTitle: "Manifest V3: does Google want to kill ad blockers?",
+    description:
+      "Manifest V3 pushed the full uBlock Origin out of Chrome. Security or business? The evidence for both sides, what the blocker makers say, and what nobody can know.",
+    published: "2027-01-01",
+    author: "thedannicraft",
+    topic: "Explainer",
+    minutes: 6,
+  },
+  {
+    slug: "privacy-extensions",
+    title: "How to block ads and trackers, on every device",
+    searchTitle: "Block ads and trackers: uBlock Origin, AdGuard, NextDNS",
+    description:
+      "Which blocker fits your browser, who writes the filter lists, how AdGuard DNS and NextDNS cover your apps too, and why a wrong extension is worse than none.",
+    published: "2027-01-01",
+    author: "thedannicraft",
+    topic: "Guide",
+    minutes: 8,
+  },
+  {
     slug: "cookie-names-explained",
     title: "_ga, _fbp, __cf_bm: what your cookies are called, and why",
     searchTitle: "Cookie names explained: _ga, _fbp, _gcl_au, __cf_bm",

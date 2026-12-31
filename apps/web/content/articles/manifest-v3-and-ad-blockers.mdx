@@ -1,0 +1,120 @@
+An advertising company makes the most popular browser in the world. Then it changes the rules of that browser, and the best-known ad blocker stops working in it.
+
+You don’t need to be a detective to have a suspicion.
+
+Under every article about Manifest V3, somebody writes the same sentence: Google just wants to kill ad blockers. Google says that isn’t true. We can’t look inside anybody’s head, and we won’t pretend to. But we can put everything that is known on the table, for both sides.
+
+<Jury />
+
+<ShortVersion>
+
+- **Manifest V3** is the new rulebook for browser extensions. Blockers may no longer check each request themselves. They hand the browser a list of rules.
+- **For the suspicion:** Google lives off ads, names ad blocking as a risk to its business, and kept the old way open for companies.
+- **Against it:** ad blockers still exist in Chrome and work well, Google raised the limits several times, and Apple had a similar system years earlier.
+- **Nobody outside Google knows** whether money played a part. We found no document that proves it.
+
+</ShortVersion>
+
+<Ad />
+
+## What changed
+
+Every extension comes with a manifest, a file that says what it is and what it may do. “V3” is the third version of the rules for it.
+
+Under V2, a blocker was like a bouncer. It stood at the door, looked at every request and decided on the spot.
+
+Under V3, the bouncer has to go home. He may leave a list, and the browser goes through it itself. The list can be long, but it has [a maximum length](https://developer.chrome.com/docs/extensions/reference/api/declarativeNetRequest), and nobody is there to deal with special cases.
+
+For Raymond Hill, who makes uBlock Origin, that was the end of the full version in Chrome. There is only a [smaller one](https://github.com/uBlockOrigin/uBOL-home) now, which the project itself describes as pared down.
+
+<FigureTable
+  label="How long it took"
+  columns={["When", "What happened"]}
+  rows={[
+    ["January 2019", "Hill warns publicly"],
+    ["June 2019", "Google answers, raises the limit"],
+    ["December 2022", "Google postpones the switch"],
+    ["October 2024", "Old extensions are being disabled"],
+    ["July 2025", "Off for everybody, no way back"],
+    ["August 2026", "The last ones leave the store"],
+  ]}
+  caption="From the first dispute to the end took more than seven years."
+/>
+
+## What speaks for the suspicion
+
+**The money.** In 2025, Google’s advertising brought in 295 of Alphabet’s 403 billion dollars. That is 73%. In the [same annual report](https://s206.q4cdn.com/479360582/files/doc_financials/2025/q4/GOOG-10-K-2025.pdf), the company tells its investors that technologies which block ads could harm its business. It doesn’t say that Manifest V3 is the answer to that. But the motive is there, in writing.
+
+**The exception.** If the old method is so dangerous, it should be gone for everybody. It isn’t. Companies can [still use it](https://developer.chrome.com/docs/extensions/reference/api/webRequest) for extensions they install on their employees’ computers. Google’s reason is that their software depends on it. The same was true of your ad blocker.
+
+**The gap in the argument.** One of Google’s reasons is your privacy: an extension shouldn’t see everything you do. But the new rules only take away the _stopping_. An extension with the right permission may [still watch](https://developer.chrome.com/docs/extensions/reference/api/webRequest). The EFF, a digital rights organisation, [pointed that out in 2019](https://www.eff.org/deeplinks/2019/07/googles-plans-chrome-extensions-wont-really-help-security).
+
+**The conflict of interest.** Whoever owns both the biggest browser and a huge ad network is a judge in their own case, [says the EFF](https://www.eff.org/deeplinks/2021/12/chrome-users-beware-manifest-v3-deceitful-and-threatening). For that, it doesn’t even matter what Google had in mind.
+
+## What speaks against it
+
+**Google denies it.** Clearly, and early on. In 2019, a member of the Chrome team wrote about the claim that this was meant to weaken ad blockers: “[This is absolutely not the goal](https://blog.chromium.org/2019/06/web-request-and-declarative-net-request.html).” A denial isn’t proof. But it belongs on the table.
+
+**The blockers are still there.** AdGuard, Adblock Plus, Ghostery and uBlock Origin Lite are all in Chrome’s store. If the plan was to kill them, it was carried out remarkably badly. Researchers [compared old and new versions](https://www.petsymposium.org/popets/2026/popets-2026-0027.php) on more than 900 popular websites and found no significant difference in how many ads were blocked.
+
+**Google gave way.** At first, an extension was to get 30,000 rules. Too few for the big lists. Today it can be [up to 330,000](https://developer.chrome.com/docs/extensions/develop/concepts/content-filtering), and the switch was postponed. You can read that as goodwill or as a response to the outcry. Probably nobody can separate the two.
+
+**Apple did it first.** Safari has worked with lists of rules [since 2015](https://webkit.org/blog/3476/content-blockers-first-look/), for the same reasons: privacy and speed. And ads are not what Apple mainly lives off.
+
+**Extensions really are a risk.** Google said in 2019 that 42% of the malicious extensions it had found used the interface in question. It didn’t say how many harmless ones do, so the number proves less than it seems to. But that extensions steal data is [no invention](/articles/privacy-extensions).
+
+<Ad />
+
+## Did it at least make things safer?
+
+A little, it seems. Researchers took [517 malicious extensions](https://arxiv.org/abs/2404.08310) and converted them to the new rules. Only about three in ten still worked right away. After small changes, it was more than half.
+
+And the attackers have adapted. In April 2026, security researchers found [a dozen extensions](https://www.akamai.com/blog/security-research/2026/apr/stealtok-130k-users-compromised-by-data-stealing-tiktok-video-downloaders) for downloading TikTok videos that spied on their users. More than 130,000 people had them. All of them followed the new rules.
+
+So the lock is better. It isn’t the revolution it was announced as.
+
+## What the blocker makers say
+
+You would expect them to be united. They aren’t.
+
+- **AdGuard** is relaxed. Its technical head wrote in 2026 that [ad blockers are fine](https://adguard.com/en/blog/no-google-isnt-killing-ad-blockers-adguard-cto-andrey-meshkov-on-the-manifest-v2-panic.html). The same post says that nobody has convincingly explained the gain in security.
+- **Adblock Plus** says it is [doing well](https://blog.adblockplus.org/blog/adblock-plus-doing-just-fine-after-updating-to-manifest-v3-two-years-ago) and praises the cooperation with Google. It also earns money from ads it lets through.
+- **Ghostery** still works, but [complains](https://www.ghostery.com/blog/ublock-origin-stopped-working-manifestv3) that nobody can invent anything new any more.
+- **Raymond Hill** wrote in 2019 that [in his personal view](https://github.com/uBlockOrigin/uBlock-issues/issues/338#issuecomment-496009417), Google wanted to win back control over blocking, now that Chrome is big enough. The same comment admits that outsiders can’t see the internal meetings and have to judge by what is done.
+
+All four have something to gain or lose. As does Google.
+
+## What we make of it
+
+“Google wants to kill ad blockers” is more than we can prove, and it doesn’t fit well with the fact that they are alive.
+
+But “it was only about security” is hard to believe as the whole story, too. Google made a decision that touches its own main source of income, and it had the last word. That is a problem even if every single person involved meant well.
+
+<Highlight>
+  You don’t have to know the intention to dislike the arrangement.
+</Highlight>
+
+Perhaps that’s the more useful question. Not what Google wanted, but whether one company should be able to decide it alone. The answer to that is in your hands: there are other browsers.
+
+<Advice>
+
+## What you can do
+
+- **Staying with Chrome?** Then take uBlock Origin Lite or AdGuard. [Here is how to choose](/articles/privacy-extensions).
+- **Want the full version?** Firefox still has it, and Mozilla says the old method [isn’t on its way out](https://blog.mozilla.org/addons/2024/05/14/manifest-v3-updates/) there.
+- **Prefer something built in?** Brave’s blocker isn’t an extension, so the rules for extensions don’t affect it.
+- **Don’t follow tricks** that promise to bring the old version back to Chrome. An extension that no longer gets updates is a risk of its own.
+
+</Advice>
+
+<Method>
+
+## Where this comes from
+
+This article is based on public sources, linked where we use them, as of 1 January 2027. The share of advertising is our own calculation from Alphabet’s annual report for 2025. The dates come from [Google’s timeline](https://developer.chrome.com/docs/extensions/develop/migrate/mv2-deprecation-timeline).
+
+We looked for court rulings and official decisions about Manifest V3 and ad blockers and found none. In the three large US judgments against Google that we searched, the topic doesn’t come up. That doesn’t mean that there is nothing anywhere.
+
+And our own interest: DataDeal would like to earn money with ads, including through Google, and it makes a [browser extension](/privacy#extension) that follows the new rules. Nobody at Google or at any of the blockers has seen this text before you.
+
+</Method>

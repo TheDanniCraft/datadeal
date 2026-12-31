@@ -18,6 +18,10 @@ import { adsenseSlots, sampleDisplayUnit } from "../../../lib/ads/adsense";
 import NewsSites from "../../../content/articles/news-sites-before-you-accept.mdx";
 import OnlineShops from "../../../content/articles/online-shops-few-cookies.mdx";
 import RejectAll from "../../../content/articles/what-reject-all-does.mdx";
+import GoodCookie from "../../../content/articles/good-cookie-bad-cookie.mdx";
+import ManifestV3 from "../../../content/articles/manifest-v3-and-ad-blockers.mdx";
+import LinksGiveAway from "../../../content/articles/what-your-links-give-away.mdx";
+import PrivacyExtensions from "../../../content/articles/privacy-extensions.mdx";
 import CookieNames from "../../../content/articles/cookie-names-explained.mdx";
 import GermanAndEnglish from "../../../content/articles/german-and-english-websites.mdx";
 import DeleteAdId from "../../../content/articles/delete-your-advertising-id.mdx";
@@ -93,6 +97,12 @@ import { WorkCaptcha } from "./work-captcha";
 import { CookieQuiz } from "./cookie-quiz";
 import { AdNumber, PressTheButton, YourDay } from "./data-demos";
 import { Guess } from "./guess";
+import { BlockerFinder } from "./blocker-finder";
+import { WantedPosters } from "./wanted-posters";
+import { LinkCleaner } from "./link-cleaner";
+import { Jury } from "./jury";
+import { FilterLab } from "./filter-lab";
+import { OutsideAddresses } from "./outside-addresses";
 import { CookieDecoder } from "./cookie-decoder";
 import { BeforeYouAnswer } from "./before-you-answer";
 import { BannerGame } from "./banner-game";
@@ -115,6 +125,12 @@ const demos = {
   AliasGame,
   BannerGame,
   BeforeYouAnswer,
+  BlockerFinder,
+  WantedPosters,
+  LinkCleaner,
+  Jury,
+  FilterLab,
+  OutsideAddresses,
   CookieDecoder,
   BannerTierList,
   BannerWorkshop,
@@ -159,6 +175,10 @@ const demos = {
 
 /** Each article's body, written in content/articles. */
 const bodies: Record<ArticleSlug, MDXContent> = {
+  "good-cookie-bad-cookie": GoodCookie,
+  "manifest-v3-and-ad-blockers": ManifestV3,
+  "what-your-links-give-away": LinksGiveAway,
+  "privacy-extensions": PrivacyExtensions,
   "cookie-names-explained": CookieNames,
   "german-and-english-websites": GermanAndEnglish,
   "delete-your-advertising-id": DeleteAdId,
