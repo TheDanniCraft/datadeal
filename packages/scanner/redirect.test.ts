@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { Readable } from "node:stream";
 import { beforeEach, expect, it, vi } from "vitest";
-import { isBlockedScanFailure, scan } from "./index";
+import { isBlockedScanFailure, scan, withCapturedPages } from "./index";
 
 const { request, lookup } = vi.hoisted(() => ({
   request: vi.fn(),
@@ -651,4 +651,35 @@ it.each([
   mockResponse(status, headers);
   const error = await scan(scanId, "example.com").catch((e: unknown) => e);
   expect(isBlockedScanFailure(error)).toBe(blocked);
+});
+
+it("reads a visitor's captured homepage that moved to another host of the site", async () => {
+  const home = {
+    url: "https://de.example.com/",
+    html: '<a href="/privacy">Privacy policy</a>',
+  };
+  const report = await withCapturedPages(
+    [
+      home,
+      { url: "https://de.example.com/privacy", html: "<p>We use cookies.</p>" },
+    ],
+    () => scan(scanId, "example.com"),
+  );
+  expect(request).not.toHaveBeenCalled();
+  expect(report.evidence).toContainEqual(
+    expect.objectContaining({ url: "https://de.example.com/privacy" }),
+  );
+  await expect(
+    withCapturedPages([{ ...home, url: "https://other.example/" }], () =>
+      scan(scanId, "example.com"),
+    ),
+  ).rejects.toThrow("Page was not captured");
+});
+
+it("counts a visitor's captured block page as blocked, not as the site", async () => {
+  const error = await withCapturedPages(
+    [{ url: "https://www.example.com/", html: "<title>Access Denied</title>" }],
+    () => scan(scanId, "example.com"),
+  ).catch((cause: unknown) => cause);
+  expect(isBlockedScanFailure(error)).toBe(true);
 });

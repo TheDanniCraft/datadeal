@@ -572,7 +572,7 @@ export const scanReport = z.object({
   partial: z.boolean(),
   // Set when the visits were measured in a visitor's private browser window
   // (the site blocks the server's scanner).
-  collectedBy: z.literal("visitor_browser").optional(),
+  collectedBy: z.enum(["visitor_browser", "datadeal_browser"]).optional(),
   consentCoverage: consentCoverage.optional(),
   /** The cookie banner, captured and walked on the homepage. */
   consentBanner: consentBanner.optional(),

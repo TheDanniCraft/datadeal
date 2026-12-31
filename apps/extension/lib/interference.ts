@@ -16,5 +16,14 @@ export function blockedInBrowser(error: string | undefined) {
     return "browser" as const;
 }
 
+/**
+ * The server answered, but Chrome discarded the answer because it was not a
+ * script (Google Tag Manager's error page for an unknown container, for
+ * example). The address was reachable, so nothing filtered it.
+ */
+export function answered(error: string | undefined) {
+  return error === "net::ERR_BLOCKED_BY_ORB";
+}
+
 /** What stops the scan window from seeing sites as they are. */
 export type Interference = "extension" | "browser" | "filter";

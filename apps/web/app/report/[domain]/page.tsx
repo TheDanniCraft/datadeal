@@ -711,6 +711,7 @@ export default async function ReportPage({
           host={host}
           communityChecks={communityChecks}
           visitorOnly={report.collectedBy === "visitor_browser"}
+          ownBrowser={report.collectedBy === "datadeal_browser"}
         />
       )}
       {pro && report && !report.demo && (

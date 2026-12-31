@@ -30,7 +30,11 @@ import { publicDocumentUrl } from "./public-document-url";
 import { captureDocument } from "./document-layout";
 import { extractPdfText, maxPdfBytes } from "./pdf-document";
 import { pdfDocumentHtml } from "./pdf-layout";
-import { isAccessInterstitial, isBlockPage } from "./access-interstitial";
+import {
+  isAccessInterstitial,
+  isBlockPage,
+  isRefusalPage,
+} from "./access-interstitial";
 export {
   isAccessInterstitial,
   isBlockPage,
@@ -98,8 +102,15 @@ export function withCapturedPages<T>(
   pages: readonly CapturedPage[],
   run: () => Promise<T>,
 ) {
+  // A browser can be turned away too: that is no measurement of the site.
+  if (pages[0] && isRefusalPage(pages[0].html))
+    return Promise.reject<T>(accessChallenge());
   return capturedPages.run(
-    new Map(pages.map((page) => [pageKey(page.url), page])),
+    new Map(
+      pages
+        .filter((page) => !isRefusalPage(page.html))
+        .map((page) => [pageKey(page.url), page]),
+    ),
     run,
   );
 }
@@ -183,8 +194,16 @@ async function readablePage(
 }> {
   const captured = capturedPages.getStore();
   if (captured) {
+    // The homepage comes first. The browser may have been sent to another
+    // host or path of the site (indeed.com to de.indeed.com).
+    const [home] = captured.values();
     const page =
-      format === "image" ? undefined : captured.get(pageKey(url.href));
+      format === "image"
+        ? undefined
+        : (captured.get(pageKey(url.href)) ??
+          (site && home && isReportOrigin(new URL(home.url).origin, site)
+            ? home
+            : undefined));
     if (!page) throw new Error("Page was not captured");
     return {
       html: page.html,

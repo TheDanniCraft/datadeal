@@ -8,7 +8,9 @@ import { createReviewerWorkspace, sourcePatterns } from "./reviewer-source";
 const local = (command: ConfigEnv["command"]) =>
   command === "serve" || process.env.WXT_DATADEAL_LOCAL === "true";
 const reportOrigin = (command: ConfigEnv["command"]) =>
-  local(command) ? "http://localhost:3000" : "https://datadeal.app";
+  local(command)
+    ? `http://localhost:${process.env.WXT_DATADEAL_PORT ?? 3000}`
+    : "https://datadeal.app";
 
 function packageManifest(name: string, from: string) {
   const path = findPackageJSON(name, from);

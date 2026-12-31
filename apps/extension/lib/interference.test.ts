@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockedInBrowser } from "./interference";
+import { answered, blockedInBrowser } from "./interference";
 
 describe("blockedInBrowser", () => {
   it("names an extension's block in Chrome and Edge", () => {
@@ -19,4 +19,11 @@ describe("blockedInBrowser", () => {
     expect(blockedInBrowser("NS_ERROR_ABORT")).toBeUndefined();
     expect(blockedInBrowser(undefined)).toBeUndefined();
   });
+});
+
+it("counts a discarded answer as reachable, and a failed connection not", () => {
+  expect(answered("net::ERR_BLOCKED_BY_ORB")).toBe(true);
+  expect(answered("net::ERR_NAME_NOT_RESOLVED")).toBe(false);
+  expect(answered("net::ERR_BLOCKED_BY_CLIENT")).toBe(false);
+  expect(answered(undefined)).toBe(false);
 });

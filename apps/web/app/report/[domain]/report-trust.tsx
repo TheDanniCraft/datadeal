@@ -30,12 +30,15 @@ export function ReportTrust({
   host,
   communityChecks,
   visitorOnly,
+  ownBrowser,
 }: {
   host: string;
   communityChecks: number;
   visitorOnly: boolean;
+  /** DataDeal measured it in a regular browser, not with its scanner. */
+  ownBrowser?: boolean;
 }) {
-  if (!visitorOnly && communityChecks === 0) return null;
+  if (!visitorOnly && !ownBrowser && communityChecks === 0) return null;
   return (
     <section
       aria-label="How this report was checked"
@@ -50,6 +53,19 @@ export function ReportTrust({
               {host} turns DataDeal&apos;s own scanner away, so this report
               comes from independent visitors&apos; browsers that agreed with
               each other. Reports like this can&apos;t reach the top grade.
+            </Alert.Description>
+          </Alert.Content>
+        </Alert>
+      )}
+      {ownBrowser && (
+        <Alert status="default">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>Measured in a regular browser</Alert.Title>
+            <Alert.Description>
+              {host} turns DataDeal&apos;s own scanner away, so we measured it
+              in a regular Chrome window with DataDeal&apos;s browser extension.
+              It covers the homepage and up to three privacy pages.
             </Alert.Description>
           </Alert.Content>
         </Alert>

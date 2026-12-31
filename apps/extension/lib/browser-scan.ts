@@ -18,9 +18,9 @@ import {
   type BrowserStorageSnapshot,
 } from "@datadeal/contracts";
 import { requestFieldCollector } from "@datadeal/collector/request-fields";
-import { isBlockPage } from "@datadeal/scanner/access-interstitial";
+import { isRefusalPage } from "@datadeal/scanner/access-interstitial";
 import { startFingerprintProbe } from "./fingerprinting";
-import { blockedInBrowser, type Interference } from "./interference";
+import { answered, blockedInBrowser, type Interference } from "./interference";
 
 export type { Interference } from "./interference";
 import {
@@ -460,7 +460,13 @@ export async function checkScanWindow(): Promise<Interference | undefined> {
   };
   const onError = (details: { url: string; error: string }) => {
     const known = script(details.url);
-    if (known) results.set(known, blockedInBrowser(details.error) ?? "filter");
+    if (known)
+      results.set(
+        known,
+        answered(details.error)
+          ? "loaded"
+          : (blockedInBrowser(details.error) ?? "filter"),
+      );
   };
   browser.webRequest.onCompleted.addListener(onDone, filter);
   browser.webRequest.onErrorOccurred.addListener(onError, filter);
@@ -680,7 +686,7 @@ async function visit(
       }),
       scriptTimeout,
     ).catch(() => []);
-    if (isBlockPage(String(shown?.result ?? "")))
+    if (isRefusalPage(String(shown?.result ?? "")))
       return { outcome: "inconclusive", pages, blocked: true };
 
     let beforeChoice: BrowserStorageSnapshot | undefined;
@@ -767,7 +773,7 @@ async function visit(
             }),
             scriptTimeout,
           ).catch(() => []);
-          if (page?.result)
+          if (page?.result && !isRefusalPage(page.result.html))
             pages.push({
               url: page.result.url,
               html: page.result.html.slice(0, 1_500_000),

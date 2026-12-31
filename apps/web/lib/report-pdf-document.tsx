@@ -631,7 +631,9 @@ export function ReportPdf({
           {data.partial ? " · partial scan" : ""}
           {data.collectedBy === "visitor_browser"
             ? " · collected by a visitor's browser"
-            : ""}
+            : data.collectedBy === "datadeal_browser"
+              ? " · measured in a regular browser"
+              : ""}
         </Text>
         <Link src={reportUrl} style={[styles.meta, { color: color.accent }]}>
           {reportUrl}
