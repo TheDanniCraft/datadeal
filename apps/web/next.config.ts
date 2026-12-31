@@ -25,6 +25,7 @@ const config: NextConfig = {
       "/api/v1/domains/[domain]/pdf": ["./app/fonts/Inter.ttf"],
       "/insights/facts/[key]/image": shareFonts,
       "/share/[page]": shareFonts,
+      "/share/articles/[slug]": [...shareFonts, "./public/article-art/*"],
       "/report/[domain]/image": [...shareFonts, "./public/favicons/*"],
     },
   }),

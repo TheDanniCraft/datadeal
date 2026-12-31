@@ -42,6 +42,22 @@ const events: {
             ],
   },
   {
+    month: "July",
+    what: "A big new version of the photo app rebuilds its database, and something goes wrong.",
+    end: (on) =>
+      !on.includes("updates")
+        ? [true, "You read about the trouble first, and wait for the repair."]
+        : on.includes("backup")
+          ? [
+              true,
+              "It installed itself at night and won’t start. You go back to yesterday’s backup.",
+            ]
+          : [
+              false,
+              "It installed itself at night and won’t start. There is no way back to the old version.",
+            ],
+  },
+  {
     month: "September",
     what: "The hard disk dies.",
     end: (on) =>

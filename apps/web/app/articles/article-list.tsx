@@ -33,7 +33,13 @@ export function ArticleList({
                   (wide ? " md:grid md:grid-cols-2" : ""),
               })}
             >
-              <ArticleArt slug={article.slug} className="aspect-video" />
+              <ArticleArt
+                slug={article.slug}
+                // Beside a long text the picture grows with it.
+                className={
+                  "aspect-video" + (wide ? " w-full md:min-h-full" : "")
+                }
+              />
               <div className="grid content-center gap-3 p-6">
                 <p className="text-sm text-muted">
                   <span className="font-medium text-accent">

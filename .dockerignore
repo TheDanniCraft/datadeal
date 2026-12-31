@@ -34,6 +34,7 @@
 !apps/web/scripts/standalone-notices.mjs
 !apps/web/scripts/notices/Apache-2.0.txt
 !apps/web/scripts/notices/core-js-3.38.1-LICENSE.txt
+!apps/web/public/article-art/*.png
 !apps/web/public/favicons/bild.png
 !apps/web/public/favicons/facebook.ico
 !apps/web/public/favicons/google.ico

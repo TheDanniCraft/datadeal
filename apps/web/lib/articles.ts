@@ -9,6 +9,7 @@ export const articles = [
   {
     slug: "be-private-online",
     title: "How to be completely private online, in one click",
+    searchTitle: "How to be private online: what really helps",
     description:
       "It really works. But you may not like how. A joke, a small game, and the steps that are worth your time, including what a VPN can’t promise.",
     published: "2026-12-31",
@@ -19,6 +20,7 @@ export const articles = [
   {
     slug: "data-leaks-of-2026",
     title: "Your data was leaked again. How they got in this time",
+    searchTitle: "Data leaks of 2026: how the attackers got in",
     description:
       "IKEA, Yazio, even 1Password: a look at the leaks of 2026, the side doors the attackers used, and what you can do before the next one.",
     published: "2026-12-31",
@@ -29,6 +31,7 @@ export const articles = [
   {
     slug: "is-self-hosting-always-better",
     title: "Is hosting it yourself always better?",
+    searchTitle: "Is self-hosting safer? Privacy against security",
     description:
       "No big company sees your data any more. But who installs the updates? Run your own server for a year and see how it goes.",
     published: "2026-12-31",
@@ -39,6 +42,7 @@ export const articles = [
   {
     slug: "email-aliases-explained",
     title: "Give every website its own email address",
+    searchTitle: "Email aliases explained: one address per website",
     description:
       "One leaks it, all the spam comes to you. How aliases put an end to that, which services are free, and how your password manager helps.",
     published: "2026-12-31",
@@ -49,6 +53,7 @@ export const articles = [
   {
     slug: "data-removal-services",
     title: "They promise to delete your data. Look who’s behind them",
+    searchTitle: "Data removal services like Incogni: worth it?",
     description:
       "Incogni and others write to data brokers for you. How well that works, what it costs you, and why some of them are related to companies that collect data.",
     published: "2026-12-31",
@@ -59,6 +64,7 @@ export const articles = [
   {
     slug: "ask-a-company-for-your-data",
     title: "How to find out what a company knows about you",
+    searchTitle: "GDPR data request: put your letter together",
     description:
       "You are allowed to ask, and they have to answer. Put your letter together in a minute, in English or German, and see what happens next.",
     published: "2026-12-31",
@@ -69,6 +75,7 @@ export const articles = [
   {
     slug: "sign-in-with-google",
     title: "What happens when you sign in with Google",
+    searchTitle: "Is “Sign in with Google” safe? What it shares",
     description:
       "One click instead of another password. Compare what the website and Google learn, how Apple does it, and when your own password is better.",
     published: "2026-12-31",
@@ -79,6 +86,7 @@ export const articles = [
   {
     slug: "deleting-cookies-is-not-enough",
     title: "You deleted your cookies. The shop still knows you",
+    searchTitle: "Why deleting cookies is not enough",
     description:
       "Websites can write things down in more places than cookies. Try to shake off a shop, and learn which button really clears everything.",
     published: "2026-12-31",
@@ -89,6 +97,7 @@ export const articles = [
   {
     slug: "the-auction-behind-every-ad",
     title: "The auction behind every ad",
+    searchTitle: "Real-time bidding explained: the auction behind ads",
     description:
       "While a page loads, companies bid for you. Run such an auction in slow motion and see what the bidders learn about you.",
     published: "2026-12-31",
@@ -99,6 +108,7 @@ export const articles = [
   {
     slug: "private-window-and-vpn",
     title: "What a private window and a VPN really hide",
+    searchTitle: "Incognito mode and VPN: what they really hide",
     description:
       "One tidies up on your computer, the other moves the trust. Flip the switches and see who can still watch you.",
     published: "2026-12-31",
@@ -119,6 +129,7 @@ export const articles = [
   {
     slug: "fake-captchas-that-install-malware",
     title: "The captcha that installs malware",
+    searchTitle: "Fake captcha scam: the captcha that installs malware",
     description:
       "Fake Cloudflare checks get people to infect their own computers. Try a harmless copy, learn to spot the real ones, and see what to do if it happened to you.",
     published: "2026-12-31",
@@ -129,6 +140,7 @@ export const articles = [
   {
     slug: "tracking-pixels-in-emails",
     title: "How a mail tells its sender that you opened it",
+    searchTitle: "Email tracking pixels: how senders see you opened it",
     description:
       "An invisible picture is enough. Open a mail and see what the sender finds out, and what Gmail, Apple Mail and you can do about it.",
     published: "2026-12-31",
@@ -149,6 +161,7 @@ export const articles = [
   {
     slug: "why-captchas-get-weirder",
     title: "Why captchas are turning into a fever dream",
+    searchTitle: "Why captchas are getting harder and weirder",
     description:
       "Captchas used to be five crooked letters. Now they ask for things that don’t exist. Race a bot over three levels and see why.",
     published: "2026-12-30",
@@ -160,6 +173,7 @@ export const articles = [
   {
     slug: "captchas-to-try",
     title: "Every type of captcha, and how bots solve them",
+    searchTitle: "Types of captcha: try them all, and how bots solve them",
     description:
       "Letters, bicycles, dice, puzzle pieces and tests you never see. Solve them all yourself, and watch how a bot does it.",
     published: "2026-12-29",
@@ -182,6 +196,7 @@ export const articles = [
   {
     slug: "cookie-banner-tricks",
     title: "How cookie banners nudge you",
+    searchTitle: "Cookie banner dark patterns: how they nudge you",
     description:
       "Build the worst cookie banner you can and see why small tricks work so well, which ones are allowed and how to spot them.",
     published: "2026-12-27",
@@ -299,6 +314,7 @@ export const articles = [
   {
     slug: "what-reject-all-does",
     title: "What “Reject all” really does",
+    searchTitle: "What does “Reject all” mean, and what does it do?",
     description:
       "We compared what 43 sites do after “Reject all” and after “Accept all”. Rejecting keeps more than half of the cookies away, but it doesn’t undo tracking that started before you clicked.",
     published: "2026-12-20",
@@ -329,6 +345,8 @@ export const articles = [
 ] as const satisfies readonly {
   slug: string;
   title: string;
+  /** For search results, with the words people search for; else the title. */
+  searchTitle?: string;
   description: string;
   published: string;
   /** When the text or its figures last changed, if later. */

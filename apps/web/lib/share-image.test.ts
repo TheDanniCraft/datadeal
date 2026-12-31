@@ -1,5 +1,6 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
+import { articles } from "./articles";
 import { shareExcerpt } from "./share-image";
 
 test("an excerpt keeps whole sentences within the limit", () => {
@@ -20,4 +21,11 @@ test("the Docker build receives the fonts the cards are drawn with", () => {
   );
   for (const name of ["Regular", "Bold"])
     expect(allowed).toContain(`!apps/web/app/fonts/Inter-${name}.ttf`);
+});
+
+// scripts/build-article-art.mts makes them.
+test.each(articles)("$slug has a picture for its link preview", ({ slug }) => {
+  expect(
+    existsSync(new URL(`../public/article-art/${slug}.png`, import.meta.url)),
+  ).toBe(true);
 });

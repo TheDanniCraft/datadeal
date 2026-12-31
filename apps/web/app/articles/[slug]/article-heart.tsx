@@ -6,17 +6,9 @@ import { heartsPerVisit } from "../../../lib/article-hearts";
 
 const heart =
   "M32 54C14 41 6 31 6 20A13 13 0 0 1 32 16 13 13 0 0 1 58 20C58 31 50 41 32 54Z";
-/** Chocolate chips, one for every second heart. */
-const chips = [
-  [20, 22],
-  [43, 24],
-  [32, 34],
-  [23, 35],
-  [40, 37],
-];
 
 /**
- * A heart-shaped cookie that fills with every press. The page forgets who
+ * A heart that fills with every press. The page forgets who
  * pressed it: only the total is kept, and nothing is stored in the browser.
  */
 export function ArticleHeart({ slug }: { slug: string }) {
@@ -49,7 +41,8 @@ export function ArticleHeart({ slug }: { slug: string }) {
     }).catch(() => {});
   };
   const full = given >= heartsPerVisit;
-  const level = 56 - (50 * given) / heartsPerVisit;
+  // The heart reaches from 54 up to almost 4; the last press fills it past the top.
+  const level = 54 - (52 * given) / heartsPerVisit;
   return (
     <div className="flex items-center gap-3">
       <Button
@@ -67,7 +60,11 @@ export function ArticleHeart({ slug }: { slug: string }) {
           timer.current = setTimeout(send, 800);
         }}
       >
-        <svg viewBox="0 0 64 60" aria-hidden="true" className="m-0! size-14">
+        <svg
+          viewBox="0 0 64 60"
+          aria-hidden="true"
+          className="m-0! size-12 overflow-visible"
+        >
           <clipPath id="heart-shape">
             <path d={heart} />
           </clipPath>
@@ -80,15 +77,19 @@ export function ArticleHeart({ slug }: { slug: string }) {
               style={{ transform: `translateY(${given ? level : 60}px)` }}
             />
           </g>
-          {chips.map(([x, y], index) => (
-            <circle
-              key={index}
-              cx={x}
-              cy={y}
-              r={3}
-              className={`fill-background/60 transition-opacity ${given >= 2 * (index + 1) ? "" : "opacity-0"}`}
+          {/* The light on its shoulder. */}
+          <path
+            d="M13 21a7.5 7.5 0 0 1 6-7.5"
+            className={`fill-none stroke-white transition-opacity duration-300 ${full ? "opacity-70" : "opacity-20"}`}
+            strokeWidth={3.5}
+            strokeLinecap="round"
+          />
+          {full && (
+            <path
+              d={heart}
+              className="origin-center animate-ping fill-danger [animation-fill-mode:forwards] [animation-iteration-count:1] [transform-box:fill-box] motion-reduce:hidden"
             />
-          ))}
+          )}
         </svg>
       </Button>
       <p aria-live="polite" className="text-sm text-muted">

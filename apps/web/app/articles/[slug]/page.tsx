@@ -180,6 +180,9 @@ const bodies: Record<ArticleSlug, MDXContent> = {
   "news-sites-before-you-accept": NewsSites,
 };
 
+/** Its own link preview, drawn by app/share/articles/[slug]. */
+const articleImage = (slug: string) => `/share/articles/${slug}`;
+
 export function generateStaticParams() {
   return articles.map(({ slug }) => ({ slug }));
 }
@@ -195,10 +198,12 @@ export async function generateMetadata({
     path: `/articles/${article.slug}`,
     title: article.title,
     description: article.description,
-    image: "/share/articles",
+    image: articleImage(article.slug),
   });
   return {
     ...metadata,
+    // Link previews keep the headline.
+    title: "searchTitle" in article ? article.searchTitle : article.title,
     authors: [
       {
         name: authors[article.author].name,
@@ -248,6 +253,7 @@ export default async function ArticlePage({
     "@type": "Article",
     headline: article.title,
     description: article.description,
+    image: origin + articleImage(article.slug),
     datePublished: article.published,
     dateModified: articleChanged(article),
     author: {

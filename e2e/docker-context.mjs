@@ -28,6 +28,7 @@ const web = [
   "apps/web/app/api/v1/reports/[domain]/route.ts",
   "apps/web/lib/ads/visitor.ts",
   "apps/web/public/favicons/bild.png",
+  "apps/web/public/article-art/be-private-online.png",
   "apps/web/mdx-components.tsx",
   "apps/web/instrumentation.ts",
   "apps/web/content/articles/demo-data.json",

@@ -8,6 +8,7 @@ Well. Try it for a year:
 
 - For your **privacy**, hosting things yourself is hard to beat: no company sees your data.
 - For your **security**, it depends on you. Google has whole teams for that. You have a Sunday afternoon.
+- **Updates** close holes, but a big one can also break things. Never without a backup.
 - If you do it, **don’t put the app openly on the internet**. That single decision is worth more than most others.
 
 </ShortVersion>
@@ -55,6 +56,16 @@ Plex had closed the hole in question [more than two years earlier](https://theha
 
 So a film server at home helped to break into a company that millions of people trusted with their passwords. You can read this story against either side: against the big company, or against the server at home. I think both are fair.
 
+## The update that breaks everything
+
+So let everything update itself, and the matter is settled? Not quite. An update can also be what takes your server down.
+
+There are two kinds. **Small updates** close holes and fix mistakes. They rarely break anything, and they are the urgent ones. **Major updates**, from version 3 to version 4 for example, are allowed to change how a program works and how it stores your data.
+
+And after that, there is often no way back. Nextcloud, a popular replacement for Google Drive, says in its manual that going back to an older version is [not supported and may damage your data](https://docs.nextcloud.com/server/latest/admin_manual/maintenance/upgrade.html). You also can’t skip a major version. If you haven’t looked after it for three years, you climb every step one by one.
+
+Updating blindly is a risk, and so is not updating. The way out is to treat the two kinds differently: the small ones install themselves, and for the big ones you make a backup, read what changes, and pick an evening when nobody needs the photos.
+
 ## So who should do what?
 
 <FigureTable
@@ -83,7 +94,8 @@ By the way, we look after DataDeal’s servers ourselves too. So we don’t thin
 
 - **Keep it off the open internet.** Use a VPN of your own, such as WireGuard or Tailscale. Your phone can then reach your server, and the bots can’t.
 - **Check from outside.** Turn off the Wi-Fi on your phone and open your server’s address. If something answers that you didn’t expect, you have found the open door before others do.
-- **Let updates install themselves,** or put a fixed day in your calendar.
+- **Let the small updates install themselves.** Many guides tell you to use the version called “latest”. That one also brings the major updates, overnight and without asking. Some apps let you stay on one major version instead: with Immich, that is [a tag such as `:v4`](https://docs.immich.app/install/upgrading/).
+- **Do the major updates yourself,** with a fresh backup and the release notes. Waiting a week or two is fine, as long as the old version still gets its security fixes.
 - **Change the default password** before you do anything else.
 - **Keep a backup somewhere else,** and restore it once as a test. A backup that you have never tried is only a hope.
 - **Run less.** Every program that you no longer use is one that you forget to update.
@@ -94,7 +106,7 @@ By the way, we look after DataDeal’s servers ourselves too. So we don’t thin
 
 ## Where this comes from
 
-The count of open Ollama servers comes from SentinelLABS and Censys, published in January 2026. They counted all the addresses they saw in 293 days, so fewer were open at any one time. The advice on Docker, Immich and Ollama is in the linked manuals, read at the end of December 2026.
+The count of open Ollama servers comes from SentinelLABS and Censys, published in January 2026. They counted all the addresses they saw in 293 days, so fewer were open at any one time. The advice on Docker, Immich, Nextcloud and Ollama is in the linked manuals, read at the end of December 2026.
 
 The year in the game is invented. Real years are less tidy.
 
