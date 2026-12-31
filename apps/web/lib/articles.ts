@@ -7,6 +7,15 @@ import type { AuthorSlug } from "./authors";
  */
 export const articles = [
   {
+    slug: "companies-that-see-you-most",
+    title: "The companies that see you on the most websites",
+    description:
+      "Google did advertising or analytics on 77 of 129 sites we scanned, Microsoft on 40, Meta on 35. Who else is there, and what “Reject all” changes.",
+    published: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Study",
+  },
+  {
     slug: "pay-or-okay",
     title: "Pay or okay: what you get for clicking okay",
     description:

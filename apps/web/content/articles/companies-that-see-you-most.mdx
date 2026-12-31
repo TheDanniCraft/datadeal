@@ -1,0 +1,123 @@
+You visit a news site, a shop and your bank. For you, those are three separate visits. For a company whose code runs on all three, they can be one. So I wanted to know which companies are in that position, and how often.
+
+Our [December overview](/articles/state-of-tracking-december-2026) already listed the companies we met most, whatever they were there for. This article asks a narrower question. I only counted connections we classed as advertising or analytics, and I left out every company’s own websites: Google doesn’t get a point for being on YouTube.
+
+## The short version
+
+- **Google** did advertising or analytics on **77 of 129** sites. Microsoft follows with 40, Meta with 35.
+- If you add Microsoft, Meta and Amazon to Google, you reach only **2 more sites**. Where one of them is, Google is almost always there too.
+- We counted **241 companies** in total. Half of them, 121, appeared on a single site.
+- “Reject all” works very differently from company to company. On the 33 sites where we could compare, Meta dropped from 18 sites to 1, Google from 22 to 7.
+
+<Ad />
+
+## The companies with the widest view
+
+<FigureTable
+  label="Companies doing advertising or analytics on the most sites"
+  columns={[
+    "Company",
+    "All sites (129)",
+    "Before you choose (117)",
+    "Where we could accept (58)",
+  ]}
+  rows={[
+    ["Google", "77", "53", "45"],
+    ["Microsoft", "40", "11", "28"],
+    ["Meta", "35", "8", "27"],
+    ["Criteo", "22", "2", "15"],
+    ["Amazon", "21", "3", "17"],
+    ["Adform", "20", "3", "18"],
+    ["ID5", "19", "1", "15"],
+    ["The Trade Desk", "18", "1", "17"],
+    ["Teads", "18", "0", "17"],
+    ["Adobe", "15", "8", "12"],
+    ["Virtual Minds", "15", "2", "10"],
+  ]}
+  caption="Number of sites where our browser contacted the company for advertising or analytics, without the company’s own sites. The number in brackets is how many sites we could check. Scans from 28 November to 9 December 2026."
+/>
+
+The last column matters. On 71 of the 129 sites, we have no measured visit after “Accept all”, for example because our browser found no button it could press with confidence. There, we only saw part of the picture. On the 58 sites where we did get through, Google was present on 45, which is 78%. The first column is therefore more likely too low than too high.
+
+My own site is one of the 77, by the way. DataDeal loads Google’s advertising code, and [our own report](/report/datadeal.app) says so.
+
+## Why Google is so far ahead
+
+Google isn’t one tracker but several services that different sites use for different reasons. DoubleClick, its advertising network, and Google Tag Manager, a tool that loads other scripts, each appeared on 59 sites.
+
+That second one deserves a fair note. Tag Manager is mostly a delivery van: what matters is what it carries. On 9 of the 77 sites, it was the only Google service we counted. Even without those, Google would lead with 68 sites.
+
+Microsoft is less obvious. Its 40 sites come mainly from Bing’s advertising code, the ad exchange Xandr, the LinkedIn tag and Clarity, a tool that shows site owners how visitors use a page. Most people would not think of Microsoft when they read about online tracking, but it is ahead of Meta here.
+
+## Names you have probably never heard
+
+Below the big names, the table fills up with companies that don’t sell anything to you. [Criteo](/insights?g=company:criteo) is known for ads that follow you around after you looked at a product. Adform and The Trade Desk run platforms where advertisers buy ad space. ID5 supplies an ID that other ad companies can use to recognise a browser. Teads, which now includes Outbrain, places ads and recommended articles on news sites. Virtual Minds is a German ad technology group.
+
+Where you meet them depends on what you read. Compare the 26 news sites with the other 103:
+
+<FigureTable
+  label="Company presence on news sites and other sites"
+  columns={["Company", "News sites (26)", "Other sites (103)"]}
+  rows={[
+    ["Google", "85%", "53%"],
+    ["Amazon", "58%", "6%"],
+    ["ID5", "58%", "4%"],
+    ["Microsoft", "54%", "25%"],
+    ["Criteo", "50%", "9%"],
+    ["The Trade Desk", "42%", "7%"],
+    ["Meta", "19%", "29%"],
+  ]}
+  caption="Share of sites where the company did advertising or analytics, in any of our visits. 26 news sites are a small group, so read the percentages as a rough picture."
+/>
+
+Amazon is the surprise. Away from news sites, its advertising network barely shows up. On news sites, we met it on more than half. Meta is the exception in the other direction: it is more common on shops, banks and travel sites, where it typically measures their own ads.
+
+The number of companies differs just as much. On sites where we could accept, a typical news site brought in 21 advertising and analytics companies, a typical other site 5. The most we saw was 55, on [n-tv.de](/report/n-tv.de).
+
+<Ad />
+
+## What “Reject all” does to the list
+
+On 33 sites, we could measure both a visit where we rejected and one where we accepted. None of them is a news site, so the big ad auctions are missing here. For the three largest companies, it looked like this:
+
+<FigureTable
+  label="Sites where each company was contacted, by choice"
+  columns={[
+    "Company",
+    "Before you choose",
+    "After “Reject all”",
+    "After “Accept all”",
+  ]}
+  rows={[
+    ["Google", "14", "7", "22"],
+    ["Meta", "2", "1", "18"],
+    ["Microsoft", "3", "1", "15"],
+  ]}
+  emphasis={2}
+  caption="33 sites where we measured both choices. “After” counts only contact after our click, not what happened before it."
+/>
+
+For Meta and Microsoft, the button did nearly all it promised. Google is more stubborn. On 7 sites, including [airbnb.de](/report/airbnb.de), [n26.com](/report/n26.com) and [slack.com](/report/slack.com), our browser still contacted one of its advertising or analytics services after we had said no. On all 7, Google had also been there before we chose.
+
+That doesn’t tell us what Google did with those requests. Some of its services can run in a reduced mode without consent. But the request itself still reaches Google, and with it your IP address and some details about your browser.
+
+## Seeing you is not the same as knowing you
+
+Being present on 77 sites doesn’t mean Google joins those 77 visits into one profile. To link visits, a company needs something that stays the same between them, usually [an advertising ID](/articles/advertising-ids-explained), a login or a fingerprint. Whether it then does so is decided on its own servers, where no scan can look.
+
+What the numbers show is opportunity. A company that appears on one site can learn about one visit. A company that appears on six in ten can, if it recognises your browser, learn what your day looked like.
+
+There is good news in here too. On 25 of the sites where we could measure the visit before the choice, we counted no outside advertising or analytics company in any visit, among them [wikipedia.org](/report/wikipedia.org), [bahn.de](/report/bahn.de), [tk.de](/report/tk.de) and [python.org](/report/python.org).
+
+## What you can do
+
+- **Reject where you can.** For Meta and Microsoft, it made almost all the difference on the sites we compared.
+- **Block third-party trackers.** Because so few companies cover so many sites, a browser with tracking protection or a content blocker has a large effect with a short list.
+- **Separate your logins.** If you stay signed in to Google or Facebook, use a different browser or profile for everything else. It makes it harder to connect your visits to your account.
+- **Look a site up.** Every [DataDeal report](/reports) lists the companies we saw there.
+
+## How we measured
+
+DataDeal opens each site’s homepage, and where it can a few other pages, in a fresh browser on a server in the EU, without an account or history. It records what happens before any choice, after “Reject all” and after “Accept all”, and groups every outside connection by the company behind it. For this article, a company counts once per site if at least one connection to it was classed as advertising or analytics. Fonts, video hosting, security checks and similar services are left out, unless we classed them that way. That is why Google has 77 sites here and 87 in the December overview.
+
+The figures come from the scans behind the 129 public reports, taken between 28 November and 9 December 2026. Some sites have been scanned again since, so a report may already show something newer. Company names were grouped by owner, for example TikTok under ByteDance and LinkedIn under Microsoft. The classification can be wrong in single cases, and each visit is short, so trackers that load later or only after a login are missing. The 129 sites are mostly big German names and not a random sample of the web. [The full methodology](/methodology) · [The live figures](/insights)

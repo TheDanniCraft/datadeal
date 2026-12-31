@@ -17,6 +17,7 @@ import { adsenseSlots, sampleDisplayUnit } from "../../../lib/ads/adsense";
 import NewsSites from "../../../content/articles/news-sites-before-you-accept.mdx";
 import OnlineShops from "../../../content/articles/online-shops-few-cookies.mdx";
 import RejectAll from "../../../content/articles/what-reject-all-does.mdx";
+import CompaniesThatSeeYouMost from "../../../content/articles/companies-that-see-you-most.mdx";
 import PayOrOkay from "../../../content/articles/pay-or-okay.mdx";
 import StateDec2026 from "../../../content/articles/state-of-tracking-december-2026.mdx";
 import BanksHealth from "../../../content/articles/banks-and-health-insurers.mdx";
@@ -26,6 +27,7 @@ import { FigureTable } from "./figure-table";
 
 /** Each article's body, written in content/articles. */
 const bodies: Record<ArticleSlug, MDXContent> = {
+  "companies-that-see-you-most": CompaniesThatSeeYouMost,
   "pay-or-okay": PayOrOkay,
   "state-of-tracking-december-2026": StateDec2026,
   "banks-and-health-insurers": BanksHealth,
