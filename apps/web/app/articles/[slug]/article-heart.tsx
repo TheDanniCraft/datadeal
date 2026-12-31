@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@heroui/react";
 import { heartsPerVisit } from "../../../lib/article-hearts";
 
 const heart =
   "M32 56c-2 0-3.7-.8-5.2-2C12.6 43 4 34.4 4 21.8 4 12.5 11 5.5 19.6 5.5c5.2 0 9.7 2.5 12.4 6.7 2.7-4.2 7.2-6.7 12.4-6.7C53 5.5 60 12.5 60 21.8 60 34.4 51.4 43 37.2 54c-1.5 1.2-3.2 2-5.2 2z";
+
+/** Fast at first, then settling: how everything here moves. */
+const settle = "cubic-bezier(0.16, 1, 0.3, 1)";
 
 /** Plays an animation, unless the reader asked for less motion. */
 function play(
@@ -15,61 +18,132 @@ function play(
 ) {
   if (!element || matchMedia("(prefers-reduced-motion: reduce)").matches)
     return;
-  element.animate(frames, options);
+  return element.animate(frames, options);
 }
 
-/** One small hop per press, and a few happy ones when the heart is full. */
-const press = [
-  { transform: "scale(1)" },
-  { transform: "scale(0.82)", offset: 0.3 },
-  { transform: "scale(1.12)", offset: 0.65 },
-  { transform: "scale(1)" },
-];
-const joy = [
-  { transform: "translateY(0) scale(1)" },
-  { transform: "translateY(2px) scale(1.18, 0.8)", offset: 0.12 },
-  {
-    transform: "translateY(-16px) scale(0.92, 1.12) rotate(-9deg)",
-    offset: 0.3,
-  },
-  { transform: "translateY(0) scale(1.14, 0.86)", offset: 0.46 },
-  {
-    transform: "translateY(-9px) scale(0.96, 1.06) rotate(8deg)",
-    offset: 0.62,
-  },
-  { transform: "translateY(0) scale(1.08, 0.93)", offset: 0.76 },
-  { transform: "translateY(-3px) scale(1)", offset: 0.88 },
-  { transform: "translateY(0) scale(1)" },
-];
-
-/** The "+1" that floats up from the heart. */
-function Rising({ text, onDone }: { text: string; onDone: () => void }) {
+/** The small "+1" behind the number: there at once, gone in a moment. */
+function Note({ text }: { text: string }) {
   const span = useRef<HTMLSpanElement>(null);
-  const done = useRef(onDone);
   useEffect(() => {
+    const max = text === "MAX";
     const animation = span.current!.animate(
       [
-        { transform: "translate(-50%, 0) scale(0.6)", opacity: 0 },
+        { transform: `translateY(0) scale(${max ? 0.65 : 1})`, opacity: 1 },
         {
-          transform: "translate(-50%, -14px) scale(1)",
-          opacity: 1,
-          offset: 0.25,
+          transform: `translateY(${max ? -5 : -12}px) scale(${max ? 1.2 : 1})`,
+          opacity: 0,
         },
-        { transform: "translate(-50%, -34px) scale(1)", opacity: 0 },
       ],
-      { duration: 800, easing: "ease-out", fill: "both" },
+      {
+        duration: 1500,
+        easing: "cubic-bezier(0.2, 0.7, 0.3, 1)",
+        fill: "both",
+      },
     );
-    animation.onfinish = () => done.current();
     return () => animation.cancel();
-  }, []);
+  }, [text]);
   return (
     <span
       ref={span}
       aria-hidden="true"
-      className="pointer-events-none absolute top-0 left-1/2 text-sm font-bold whitespace-nowrap text-danger motion-reduce:hidden"
+      className="absolute top-0 left-full ml-1 origin-left text-xs leading-4 font-bold whitespace-nowrap text-muted motion-reduce:hidden"
     >
       {text}
     </span>
+  );
+}
+
+const confetti = [
+  ["#ff9a6b", 58, -34],
+  ["#ffc53d", 40, 34],
+  ["#7c6cff", 12, -50],
+  ["#ff4f7b", -36, -42],
+  ["#3ecf8e", -58, -8],
+  ["#ffc53d", -40, 32],
+  ["#7c6cff", 4, 46],
+  ["#3ecf8e", 62, 6],
+] as const;
+
+/** Little hearts and dots that burst out once, when the heart is full. */
+function Confetti() {
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    [...box.current!.children].forEach((piece, index) => {
+      const [, x, y] = confetti[index]!;
+      const turn = index % 2 ? 160 : -160;
+      play(
+        piece,
+        [
+          { transform: "translate(0, 0) rotate(0) scale(0.4)", opacity: 1 },
+          {
+            transform: `translate(${x * 0.97}px, ${y * 0.97}px) rotate(${turn * 0.9}deg) scale(1)`,
+            opacity: 1,
+            offset: 0.45,
+          },
+          {
+            transform: `translate(${x}px, ${y}px) rotate(${turn}deg) scale(1)`,
+            opacity: 0,
+          },
+        ],
+        { duration: 900, easing: settle, fill: "both" },
+      );
+    });
+  }, []);
+  return (
+    <span
+      ref={box}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 grid place-items-center motion-reduce:hidden"
+    >
+      {confetti.map(([color, x, y], index) => (
+        <svg
+          key={`${x} ${y}`}
+          viewBox="0 0 64 60"
+          className="col-start-1 row-start-1 size-2.5 opacity-0"
+          fill={color}
+        >
+          {index % 3 === 2 ? (
+            <circle cx={32} cy={30} r={22} />
+          ) : (
+            <path d={heart} />
+          )}
+        </svg>
+      ))}
+    </span>
+  );
+}
+
+/** Friendly from the start, and laughing once the heart is full. */
+function Face({ happy }: { happy: boolean }) {
+  return (
+    <g
+      className={happy ? "text-[#4a0a22]" : "text-foreground"}
+      stroke="currentColor"
+      strokeWidth={2.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    >
+      {happy ? (
+        <>
+          <path d="M17.5 27.5q3.5-5 7 0M39.5 27.5q3.5-5 7 0" />
+          <path d="M26 32.5h12q-.6 7.5-6 7.5t-6-7.5z" fill="currentColor" />
+          <path d="M29.5 38.3q2.5-1.9 5 0" stroke="#ff8fa9" strokeWidth={2.2} />
+        </>
+      ) : (
+        <>
+          <g fill="currentColor" stroke="none">
+            <ellipse cx={21.5} cy={26} rx={2.5} ry={3.1} />
+            <ellipse cx={42.5} cy={26} rx={2.5} ry={3.1} />
+          </g>
+          <path d="M26.5 32.5q5.5 5.5 11 0" />
+        </>
+      )}
+      <g fill="#ff7d9c" stroke="none" opacity={0.55}>
+        <ellipse cx={15.5} cy={32} rx={3.4} ry={2} />
+        <ellipse cx={48.5} cy={32} rx={3.4} ry={2} />
+      </g>
+    </g>
   );
 }
 
@@ -80,13 +154,14 @@ function Rising({ text, onDone }: { text: string; onDone: () => void }) {
 export function ArticleHeart({ slug }: { slug: string }) {
   const [total, setTotal] = useState<number>();
   const [given, setGiven] = useState(0);
-  const [rising, setRising] = useState<{ id: number; text: string }[]>([]);
-  const nextId = useRef(0);
+  const [presses, setPresses] = useState(0);
+  const id = useId();
+  const jumper = useRef<HTMLSpanElement>(null);
   const drawing = useRef<SVGSVGElement>(null);
-  const count = useRef<HTMLSpanElement>(null);
   const unsent = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const url = `/api/v1/articles/${slug}/hearts`;
+  const full = given >= heartsPerVisit;
 
   useEffect(() => {
     const abort = new AbortController();
@@ -97,18 +172,21 @@ export function ArticleHeart({ slug }: { slug: string }) {
     return () => abort.abort();
   }, [url]);
 
-  // Every new number rolls in from below.
+  // A full heart jumps for joy, for about five seconds after each press.
   useEffect(() => {
-    if (!given) return;
-    play(
-      count.current,
-      [
-        { transform: "translateY(70%)", opacity: 0 },
-        { transform: "translateY(0)", opacity: 1 },
-      ],
-      { duration: 220, easing: "cubic-bezier(0.2, 0.9, 0.3, 1.3)" },
+    if (!full) return;
+    const jumping = play(
+      jumper.current,
+      [{ transform: "translateY(0)" }, { transform: "translateY(-8px)" }],
+      {
+        duration: 400,
+        easing: "cubic-bezier(0.2, 0.7, 0.4, 1)",
+        direction: "alternate",
+        iterations: 12,
+      },
     );
-  }, [given]);
+    return () => jumping?.cancel();
+  }, [full, presses]);
 
   // Without a count there is nowhere to add to.
   if (total === undefined) return null;
@@ -123,26 +201,29 @@ export function ArticleHeart({ slug }: { slug: string }) {
       keepalive: true,
     }).catch(() => {});
   };
-  const full = given >= heartsPerVisit;
 
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex items-center gap-2">
       <div className="relative">
+        {full && <Confetti />}
         <Button
           isIconOnly
           variant="ghost"
           aria-label={full ? "Thank you" : "Give this article a heart"}
-          className="size-18 min-w-18 rounded-full bg-transparent! transform-none!"
+          className="group size-18 min-w-18 overflow-visible rounded-full bg-transparent! shadow-none! transform-none!"
           onPress={() => {
-            const last = given + 1 >= heartsPerVisit;
-            play(drawing.current, last ? joy : press, {
-              duration: last ? 1100 : 260,
-              easing: "ease-in-out",
-            });
-            setRising((now) => [
-              ...now,
-              { id: nextId.current++, text: last ? "Max!" : "+1" },
-            ]);
+            play(
+              drawing.current,
+              [
+                { transform: "scale(1) rotate(0)" },
+                { transform: "scale(1.14) rotate(-7deg)", offset: 0.25 },
+                { transform: "scale(0.98) rotate(5deg)", offset: 0.55 },
+                { transform: "scale(1.02) rotate(-2deg)", offset: 0.8 },
+                { transform: "scale(1) rotate(0)" },
+              ],
+              { duration: 320, easing: "ease-out" },
+            );
+            setPresses(presses + 1);
             if (full) return;
             setGiven(given + 1);
             setTotal(total + 1);
@@ -152,57 +233,58 @@ export function ArticleHeart({ slug }: { slug: string }) {
             timer.current = setTimeout(send, 800);
           }}
         >
-          <svg
-            ref={drawing}
-            viewBox="0 0 64 60"
-            aria-hidden="true"
-            className="m-0! size-14 origin-bottom overflow-visible"
-          >
-            <defs>
-              <linearGradient id="heart-colour" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#ff9a6b" />
-                <stop offset="0.45" stopColor="#ff4f7b" />
-                <stop offset="1" stopColor="#d81b60" />
-              </linearGradient>
-              <clipPath id="heart-level">
-                <rect
-                  width={64}
-                  height={60}
-                  className="transition-transform duration-300 ease-out motion-reduce:transition-none"
-                  style={{
-                    transform: `translateY(${58 - (56 * given) / heartsPerVisit}px)`,
-                  }}
+          <span ref={jumper} className="block">
+            <span className="block transition-[scale,rotate] duration-500 ease-out group-hover:scale-110 group-hover:-rotate-8 motion-reduce:transition-none">
+              <svg
+                ref={drawing}
+                viewBox="0 0 64 60"
+                aria-hidden="true"
+                className="m-0! size-14 overflow-visible"
+              >
+                <defs>
+                  <linearGradient
+                    id={`${id}colour`}
+                    x1="0"
+                    y1="0"
+                    x2="1"
+                    y2="1"
+                  >
+                    <stop offset="0" stopColor="#ff9a6b" />
+                    <stop offset="0.45" stopColor="#ff4f7b" />
+                    <stop offset="1" stopColor="#d81b60" />
+                  </linearGradient>
+                  <clipPath id={`${id}level`}>
+                    <rect
+                      width={64}
+                      height={60}
+                      className="transition-transform duration-600 motion-reduce:transition-none"
+                      style={{
+                        transform: `translateY(${58 - (56 * given) / heartsPerVisit}px)`,
+                        transitionTimingFunction: settle,
+                      }}
+                    />
+                  </clipPath>
+                </defs>
+                <path d={heart} className="fill-foreground/15" />
+                <path
+                  d={heart}
+                  fill={`url(#${id}colour)`}
+                  clipPath={`url(#${id}level)`}
                 />
-              </clipPath>
-            </defs>
-            <path d={heart} className="fill-foreground/15" />
-            <path
-              d={heart}
-              fill="url(#heart-colour)"
-              clipPath="url(#heart-level)"
-            />
-          </svg>
+                <Face happy={full} />
+              </svg>
+            </span>
+          </span>
         </Button>
-        {rising.map(({ id, text }) => (
-          <Rising
-            key={id}
-            text={text}
-            onDone={() =>
-              setRising((now) => now.filter((one) => one.id !== id))
-            }
-          />
-        ))}
       </div>
-      <p aria-live="polite" className="overflow-hidden">
+      <p className="relative text-xl leading-8 font-semibold tabular-nums">
         <span
-          ref={count}
-          className="block text-2xl leading-8 font-semibold text-foreground tabular-nums"
+          aria-live="polite"
+          className={given ? "text-[#ff4f7b]" : "text-muted"}
         >
           {total.toLocaleString("en")}
         </span>
-        <span className="block text-sm text-muted">
-          {full ? "Max. Thank you!" : "Liked it?"}
-        </span>
+        {presses > 0 && <Note key={presses} text={full ? "MAX" : "+1"} />}
       </p>
     </div>
   );
