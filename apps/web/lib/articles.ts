@@ -7,6 +7,28 @@ import type { AuthorSlug } from "./authors";
  */
 export const articles = [
   {
+    slug: "delete-your-advertising-id",
+    title: "Your phone has an advertising number. Delete it",
+    searchTitle: "Delete your advertising ID: Android, iPhone, Windows",
+    description:
+      "Apps recognise you by it, and it takes less than a minute to get rid of. The steps for Android, iPhone and Windows, and what changes afterwards.",
+    published: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Guide",
+    minutes: 4,
+  },
+  {
+    slug: "what-is-doubleclick",
+    title: "What is doubleclick.net doing in your browser?",
+    searchTitle: "What is doubleclick.net? Virus, tracker or harmless?",
+    description:
+      "You never visited it, but it is on almost half the sites we checked. Who is behind the address, whether it is dangerous, and how to block it.",
+    published: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Explainer",
+    minutes: 5,
+  },
+  {
     slug: "be-private-online",
     title: "How to be completely private online, in one click",
     searchTitle: "How to be private online: what really helps",

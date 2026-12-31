@@ -1,0 +1,94 @@
+Your phone has a number that you probably never asked for. It isn’t your phone number. It looks something like `38400000-8cf0-11bd-b23e-10b96e40000d`, and it was made for one purpose: so that apps and advertising companies can recognise you.
+
+This is the **advertising ID**. On Android it is often called AdID or GAID, on the iPhone it is IDFA. Your Windows PC has one too.
+
+The good news: getting rid of it takes less than a minute, costs nothing and breaks nothing. First, look at what it does. Three apps, one phone:
+
+<AdIdSwitch />
+
+<ShortVersion>
+
+- **Android:** Settings → Privacy → Ads → **Delete advertising ID**.
+- **iPhone and iPad:** Settings → Privacy & Security → Tracking → turn off **Allow Apps to Request to Track**.
+- **Windows 11:** Settings → Privacy & security → General → turn off the switch with **advertising ID** in its name.
+- You will still see ads. They just know less about you.
+
+</ShortVersion>
+
+<Ad />
+
+## Why three apps need one number
+
+A weather app knows where you are. A game knows when you can’t sleep. A shopping app knows what you nearly bought. Each of them alone knows only a small piece.
+
+But many apps contain a building block from the same advertising company. If every one of them reports the same number, the company can put the pieces together. It doesn’t need your name for that. The number is enough.
+
+In a browser, cookies do this job. Apps can’t read each other’s cookies, so the makers of the phones built in a number for everybody.
+
+## Android
+
+1. Open **Settings**.
+2. Tap **Privacy**. On some phones it is called **Security & privacy**.
+3. Tap **Ads**.
+4. Tap **Delete advertising ID** and confirm.
+
+The names differ a little from maker to maker. If you can’t find it, type “ads” into the search field of the settings.
+
+From then on, an app that asks for the ID gets [a row of zeros](https://support.google.com/googleplay/android-developer/answer/6048248?hl=en) from Android. Everybody who deletes it has the same zeros, so nobody can be told apart by them.
+
+In the same place you can also **reset** the ID. Then you get a new number, and the collecting starts again from the beginning. Deleting is better.
+
+## iPhone and iPad
+
+1. Open **Settings**.
+2. Tap **Privacy & Security**, then **Tracking**.
+3. Turn off **Allow Apps to Request to Track**.
+
+Apple turns it around: an app has to ask you before it may have the number. With this switch you say no to all of them at once, and the question doesn’t come up any more. An app that tries anyway [can’t get at the ID](https://support.apple.com/en-us/102420).
+
+Look at the list under the switch as well. It shows the apps that you once allowed to track you, perhaps because you were in a hurry.
+
+Apple shows ads of its own in the App Store, and they have a switch of their own. You find it under **Privacy & Security**, at the very bottom, as **Apple Advertising**.
+
+## Windows
+
+1. Open **Settings**, then **Privacy & security**.
+2. Click **General**. On newer versions the page is called **Recommendations & offers**.
+3. Turn off the switch about personalized ads and your **advertising ID**.
+
+[Microsoft says it openly](https://support.microsoft.com/en-us/windows/general-privacy-settings-in-windows-7c7f6a09-cebd-5589-c376-7f505e5bf65a): apps can use this ID in much the same way as websites use a cookie. If you turn it on again later, you get a new one.
+
+It only concerns apps for Windows. Your browser has nothing to do with it.
+
+<Ad />
+
+## What it doesn’t do
+
+<Highlight>
+  Deleting the ID takes away the easiest way to recognise you. It doesn’t take
+  away the others.
+</Highlight>
+
+- **You still see ads.** Just as many as before. They only fit you less well, which is rather the point.
+- **Your account still knows you.** If you sign in to an app, it recognises you by your sign-in. It doesn’t need a number for that.
+- **What was collected stays collected.** Nobody deletes the old profile for you. If you want that, you can [ask the company for your data](/articles/ask-a-company-for-your-data) and have it erased.
+- **There are other tricks.** Some companies recognise a device by its properties. That is called [fingerprinting](/articles/browser-fingerprinting), and there is no switch for it.
+- **Your browser has IDs of its own.** They sit in cookies, and they are [a story of their own](/articles/advertising-ids-explained).
+
+<Advice>
+
+## While you are in the settings
+
+- **Look through the location permissions.** Few apps need to know where you are all the time. “Only while using the app” is enough for most, and an approximate location is enough for the weather.
+- **Delete apps you no longer use.** An app that is gone reports nothing.
+- **Do it for your family too.** One minute per phone, and children’s phones first.
+
+</Advice>
+
+<Method>
+
+## Where this comes from
+
+The steps are taken from the help pages of Google, Apple and Microsoft that are linked in the text, read on 31 December 2026. Menus change with updates, so a name may be slightly different on your device. The apps in the example and what they report are invented, the zeros are not.
+
+</Method>

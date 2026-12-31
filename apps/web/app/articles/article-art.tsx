@@ -293,6 +293,63 @@ const art: Record<ArticleSlug, { tone: string; picture: ReactNode }> = {
       </>
     ),
   },
+  "delete-your-advertising-id": {
+    tone: "text-danger",
+    picture: (
+      <>
+        <Panel x={104} y={14} w={112} h={190} r={20} />
+        <rect
+          x={142}
+          y={24}
+          width={36}
+          height={6}
+          rx={3}
+          className="fill-foreground/15"
+        />
+        <Text x={160} y={62} size={11} middle className="fill-muted">
+          Advertising ID
+        </Text>
+        <Text x={160} y={90} size={17} middle>
+          3840…00d
+        </Text>
+        <path
+          d="M112 97 208 73"
+          className="fill-none stroke-current"
+          strokeWidth={5}
+          strokeLinecap="round"
+        />
+        <Button x={120} y={118} w={80}>
+          Delete
+        </Button>
+        <Cursor x={178} y={136} />
+      </>
+    ),
+  },
+  "what-is-doubleclick": {
+    tone: "text-warning",
+    picture: (
+      <>
+        <Panel x={40} y={34} w={240} h={160} />
+        <circle cx={58} cy={51} r={4} className="fill-foreground/20" />
+        <circle cx={71} cy={51} r={4} className="fill-foreground/20" />
+        <circle cx={84} cy={51} r={4} className="fill-foreground/20" />
+        <Line x={60} y={78} w={92} />
+        <rect
+          x={52}
+          y={98}
+          width={216}
+          height={36}
+          rx={10}
+          className="fill-current"
+        />
+        <Text x={160} y={122} size={18} middle className="fill-background">
+          doubleclick.net?
+        </Text>
+        <Line x={60} y={148} w={128} />
+        <Line x={60} y={164} w={76} />
+      </>
+    ),
+  },
   "email-aliases-explained": {
     tone: "text-success",
     picture: (
