@@ -1,0 +1,93 @@
+You have deleted your cookies. You open the shop again, and there they are: the trainers you looked at last week. How does it know?
+
+Because a cookie is only one of the places where a website can write something down. Try to shake off this shop:
+
+<HidingPlaces />
+
+<ShortVersion>
+
+- Websites can store data in your browser in **several places**. Cookies are only the best known.
+- Local storage **has no expiry date**. What is in it stays until somebody deletes it.
+- So don’t delete single cookies, delete **“cookies and other site data”**. And in the EU, the rules for cookies apply to the other places too.
+
+</ShortVersion>
+
+<Ad />
+
+## The places in your browser
+
+Think of a hotel. The cookie is the key card: you show it at every door, and it stops working at some point. The other places are more like the cupboard in your room.
+
+**Cookies** are small notes that your browser sends along with every visit. They usually have an expiry date. [How long they last](/articles/how-long-cookies-last) is up to the website.
+
+**Local storage** is the cupboard. A website can put a lot more in it, and your browser doesn’t send it along by itself. A script on the page has to fetch it. It [has no expiry date](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage).
+
+**Session storage** works the same way, but it is emptied when you close the tab.
+
+There are others, such as small databases for apps that also work offline. For you they all behave like local storage.
+
+## Most of it is useful
+
+None of this was invented for tracking. Local storage remembers that you like dark mode. It keeps the half-written comment when your train enters a tunnel. It can even be better for your privacy than a cookie, because what is in it stays on your computer until a script sends it off.
+
+What matters is what is in there. A setting such as “dark” fits a million people. A long random number fits only you.
+
+<Highlight>
+  It doesn’t matter whether a number is in a cookie or in a cupboard. What
+  matters is whether it stands for you.
+</Highlight>
+
+## What we found
+
+<Guess
+  question="Out of 175 websites, how many kept a lasting number for ads or statistics outside the cookies?"
+  answer={102}
+  total={175}
+  unit="of 175 sites"
+>
+  On 63 of them it was there before we had answered the cookie banner. The most
+  common owner of such a number was Google Ads. Microsoft and Amazon were common
+  too.
+</Guess>
+
+Almost every site uses these places for something: 154 of the 175 stored at least one item outside the cookies.
+
+Often the same number is stored twice, once as a cookie and once in local storage. This has an effect you may have noticed in the demo. If one of them disappears, the script can restore it from the other. For the person who deleted it, it looks as though nothing had happened.
+
+<Ad />
+
+## The law doesn’t care where it is
+
+Many people talk about a “cookie law”. But the European rule doesn’t mention only cookies. It covers any information that is stored on your device or read from it. In Germany this is in [section 25 of the TDDDG](https://www.gesetze-im-internet.de/ttdsg/__25.html): without your consent it is only allowed if it is strictly necessary for something you asked for, or for transmitting a message.
+
+So a website can’t get around the banner by using the cupboard. A banner that only talks about cookies, while the site stores your number somewhere else, isn’t telling you the whole story.
+
+## What browsers do about it
+
+**Safari** is the strictest. If you use the browser for seven days without doing anything on a site, it [deletes what scripts have stored there](https://webkit.org/tracking-prevention/), including local storage.
+
+**Firefox and Chrome** don’t have this limit for ordinary websites. But all three clear the other places as well when you delete site data. You only have to pick the right entry.
+
+And in a [private window](/articles/private-window-and-vpn) everything disappears when you close the last one.
+
+<Advice>
+
+## What you can do
+
+- **Choose the right entry.** In Chrome it is called “Cookies and other site data”, in Firefox “Cookies and site data”. That empties the cupboard too.
+- **Clear a single site** if you don’t want to be signed out everywhere. In Chrome and Firefox you find it by clicking the symbol next to the address.
+- **Let the browser do it.** Firefox can delete cookies and site data every time you close it. You can make exceptions for sites where you want to stay signed in.
+- **Reject in the banner.** What isn’t stored doesn’t need to be deleted.
+- **Look for yourself.** Press F12, open “Application” in Chrome or “Storage” in Firefox, and you see all the places side by side. [This guide](/articles/check-a-website-yourself) shows how.
+
+</Advice>
+
+<Method>
+
+## How we counted
+
+We looked at the 175 public DataDeal reports with a full inventory at the end of December 2026. We counted entries in local storage that last, look like a number for one browser, and were put down to advertising or statistics. Whether a value looks like such a number is decided by its form, so single entries can be wrong. Where the scanner could click “Accept all”, the state after that is included.
+
+The shop in the demo is made up. It stores nothing in your browser, it only pretends to.
+
+</Method>

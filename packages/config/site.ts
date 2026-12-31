@@ -75,6 +75,12 @@ export type SiteConfig = {
     /** Local outbox file, relative to the process working directory. */
     localOutbox: string;
   };
+  /**
+   * The article newsletter. Readers sign up to a useSend contact book, which
+   * must have double opt-in turned on. Cloudflare Turnstile keeps programs
+   * from signing up strangers. Null switches the newsletter off.
+   */
+  newsletter: { contactBookId: string; turnstileSiteKey: string } | null;
   worker: {
     claudeModel: string;
     claudeEffort: ClaudeEffort;
@@ -160,6 +166,11 @@ export const siteProfiles: Record<SiteProfile, SiteConfig> = {
       websiteId: "eeb2ddca-3ee8-4c41-aac9-db53f26b57da",
     },
     mail: { ...shared.mail, transport: "usesend" },
+    // Stays off until TURNSTILE_SECRET_KEY is set as well.
+    newsletter: {
+      contactBookId: "cmybprviv01tlp63covzmn70t",
+      turnstileSiteKey: "0x4AAAAAAHLRxo991SPU6TH1",
+    },
     worker: { ...shared.worker, browserProxy: "http://browser-egress:8080" },
   },
   development: {
@@ -190,6 +201,12 @@ export const siteProfiles: Record<SiteProfile, SiteConfig> = {
       websiteId: "8f552bfd-2bb7-4c53-93a0-ff339c45d74c",
     },
     mail: { ...shared.mail, transport: "local" },
+    // The local mail transport only pretends to sign readers up.
+    // Cloudflare's published test key always passes.
+    newsletter: {
+      contactBookId: "local",
+      turnstileSiteKey: "1x00000000000000000000AA",
+    },
     worker: { ...shared.worker, browserProxy: null },
   },
 };

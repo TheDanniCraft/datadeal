@@ -1,0 +1,154 @@
+You reject all cookies, delete the old ones and open a private window. You should be a stranger to every website now. For some of them, you may not be.
+
+There is a way to recognise a browser without storing anything in it. It works a bit like recognising a person by their walk. A script asks your browser many small questions: how big is your screen, which fonts are installed, how does your graphics card draw this line? Each answer is harmless. Together, they can be so unusual that hardly anyone else has the same set. This is called **browser fingerprinting**.
+
+The unpleasant part is that you can’t delete it. A cookie is a note in your pocket that you can throw away. A fingerprint is a description of you.
+
+It sounds like a method from the dark corners of the web, so I went through our scans to see who really uses it. Most of the names are ones you know, and their reasons are more mixed than I expected.
+
+<ShortVersion>
+
+- On **39 of the 166** sites we could check, a script read our browser in a way that is typical of fingerprinting.
+- On **32** of them, it happened **before** we had answered the cookie banner.
+- “Reject all” didn’t help. On all **17** sites where fingerprinting ran on arrival and we could measure a rejection, it was there in that visit too.
+- Several of the scripts we could identify belong to fraud and bot protection, not advertising. But on 7 sites, an advertising pixel from X did it too.
+
+</ShortVersion>
+
+<Ad />
+
+## What a fingerprint is made of
+
+No single answer gives you away. Millions of people use the same browser in the same language. It is the mix that gets rare: this graphics card with these fonts, this screen and this set of voices.
+
+DataDeal looks for 14 techniques. Five of them can tell browsers apart largely on their own:
+
+- **Canvas.** The script draws text and shapes on a hidden canvas and reads back the pixels. Graphics card, drivers and fonts each round the edges a little differently, so the same drawing gives a slightly different picture. [More on canvas fingerprinting](https://en.wikipedia.org/wiki/Canvas_fingerprinting)
+- **Graphics card (WebGL).** The script asks for the exact name of your graphics chip and its limits. [More on the interface](https://developer.mozilla.org/en-US/docs/Web/API/WEBGL_debug_renderer_info)
+- **Audio.** It computes a tone you never hear and compares tiny differences in the numbers. [More](https://developer.mozilla.org/en-US/docs/Web/API/OfflineAudioContext)
+- **Fonts.** It measures how wide a word is in dozens of fonts, which shows which of them are installed.
+- **Local network (WebRTC).** It prepares a video call that never happens, because setting one up can reveal details of your network. [More](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API)
+
+The other nine are weak alone and strong together. We only report them when one script combines at least three:
+
+- **Browser properties:** version, language, operating system, processor cores, memory.
+- **Screen:** size, colour depth, zoom and the space your taskbar takes.
+- **Time zone and formats:** how your browser writes dates and numbers.
+- **Permissions:** which ones you have granted or blocked, checked one after the other.
+- **Cameras and microphones:** how many there are, without switching them on.
+- **Battery:** charge level and whether it is charging. It changes quickly, but it can link two visits a few minutes apart. [More](https://developer.mozilla.org/en-US/docs/Web/API/Battery_Status_API)
+- **Voices:** which text-to-speech voices are installed.
+- **Display settings:** dark mode, reduced motion, high contrast and others.
+- **Element sizes:** the measurements of rotated or scaled elements, down to fractions of a pixel.
+
+This is how often we saw each of them:
+
+<FigureTable
+  label="Fingerprinting techniques we saw"
+  total={39}
+  columns={["Technique", "Sites"]}
+  rows={[
+    ["Screen", "36"],
+    ["Browser properties", "35"],
+    ["Voices", "25"],
+    ["Graphics card", "24"],
+    ["Battery", "23"],
+    ["Audio", "17"],
+    ["Canvas", "16"],
+    ["Cameras and microphones", "16"],
+    ["Permissions", "16"],
+    ["Fonts", "13"],
+    ["Display settings", "13"],
+    ["Local network", "12"],
+    ["Time zone and formats", "4"],
+    ["Element sizes", "0"],
+  ]}
+  caption="Number of the 39 sites where we saw the technique in at least one visit. On 30 of them, at least one of the five strong techniques was used."
+/>
+
+Our list isn’t complete. Wikipedia’s overview of [device fingerprinting](https://en.wikipedia.org/wiki/Device_fingerprint) names more methods, and some of them need no script at all:
+
+- **Extensions.** Which ones you have installed, sometimes betrayed by what they change on a page.
+- **Speed.** How fast your processor finishes small tasks, which says something about the model.
+- **The connection itself.** The order in which your browser sends its details, and how it sets up an encrypted connection. The server sees this without asking you anything.
+- **The clock.** Every device’s clock runs a tiny bit fast or slow, and that error can be measured from afar.
+
+We can’t see the last two, because they happen on the server. So our numbers are a lower limit.
+
+None of this needs your permission, and your browser doesn’t show you that it happens. A site can also have ordinary reasons to use the same functions: a map uses the graphics card, a chart is drawn on a canvas. We only count patterns that go beyond that, such as a hidden picture that is read back, or a single script that combines several unusual checks.
+
+<BrowserAnswers />
+
+## Who does it
+
+That is the theory. Now to the sites where we really saw it.
+
+The 39 sites are not obscure. Thirteen are shops or marketplaces, among them [otto.de](/report/otto.de), [amazon.com](/report/amazon.com), [mediamarkt.de](/report/mediamarkt.de), [nike.com](/report/nike.com), [temu.com](/report/temu.com) and [kleinanzeigen.de](/report/kleinanzeigen.de). Five are places to meet people: [linkedin.com](/report/linkedin.com), [pinterest.com](/report/pinterest.com), [tiktok.com](/report/tiktok.com), and the dating sites [tinder.com](/report/tinder.com) and [parship.de](/report/parship.de). There is one bank, [dkb.de](/report/dkb.de).
+
+News sites lead most of our tracking statistics, but not this one. We saw fingerprinting on 5 of 34, for example on [stern.de](/report/stern.de) and [nzz.ch](/report/nzz.ch). Among the shops, it was 13 of 32.
+
+The most thorough script was on parship.de: Cloudflare’s bot check combined thirteen techniques before we had clicked anything. Otto, Nike and [dropbox.com](/report/dropbox.com) follow with eleven. Dropbox’s file name even contains the words “fingerprint agent”. At least nobody is hiding it.
+
+<Ad />
+
+## Protection or tracking?
+
+This is where it gets less clear-cut. A shop that wants to stop bots from buying up its stock, or thieves from paying with stolen cards, has the same question as an advertiser: have I seen this browser before?
+
+Where we could tell who was behind a script, both answers came up:
+
+- **Fraud and bot protection.** MediaMarkt and Saturn load Forter, a fraud prevention service. LinkedIn loads HUMAN, which detects bots. [wetransfer.com](/report/wetransfer.com) runs a script from the payment company Stripe. The file path on Otto, Nike and [twitch.tv](/report/twitch.tv) matches one described for Kasada, a bot protection service.
+- **Advertising and analytics.** On [wix.com](/report/wix.com), [cloudflare.com](/report/cloudflare.com), [samsung.com](/report/samsung.com), [playstation.com](/report/playstation.com), [theverge.com](/report/theverge.com), [atlassian.com](/report/atlassian.com) and nzz.ch, the advertising pixel of X read browser and screen details and the battery. On [techcrunch.com](/report/techcrunch.com) and [anthropic.com](/report/anthropic.com), it was the analytics script from HubSpot. (Anthropic makes the AI that helps write our reports. It gets no discount here.)
+- **Unknown.** On sites such as stern.de, kleinanzeigen.de and Pinterest, the script comes from the site’s own address. We can see what it reads, but not what for.
+
+We only see the questions a script asks. We don’t see what happens to the answers. A fingerprint collected against fraud can stay in the fraud department, or not. The site’s privacy policy is the only place that can tell you, and you have to take its word for it.
+
+## What “Reject all” does
+
+If fingerprinting needs no cookie, does the cookie banner have any effect on it? We compared the visits:
+
+<FigureTable
+  label="Sites with fingerprinting, by visit"
+  columns={["Visit", "Sites checked", "With fingerprinting"]}
+  rows={[
+    ["Before you choose", "166", "32"],
+    ["With “Reject all”", "70", "18"],
+    ["With “Accept all”", "89", "25"],
+  ]}
+  emphasis={2}
+  caption="The two visits with a choice include what happened before the click. We couldn’t press both buttons on every site, so the groups differ."
+/>
+
+Of the 18 sites in the middle row, 17 had already done it on arrival. In other words, on none of the sites we could compare did rejecting prevent it. The script had usually finished its work before the banner was answered. The 18th is playstation.com, where a script from the site’s own address only started after we had said no.
+
+On 6 sites, fingerprinting only started once we accepted. On five of those, X’s pixel or HubSpot did it: wix.com, cloudflare.com, nzz.ch, theverge.com and anthropic.com. The sixth is twitch.tv. So most of the advertising and analytics scripts we could name waited for a yes, while most of the scripts that look like security, or that we can’t place, did not.
+
+## Is that allowed?
+
+In the EU, the cookie rule is not really about cookies. It covers any access to information on your device, and the European data protection authorities have said for years that [fingerprinting falls under it](https://www.edpb.europa.eu/system/files/2024-10/edpb_guidelines_202302_technical_scope_art_53_eprivacydirective_v2_en_0.pdf). A site needs your consent, unless the access is strictly necessary for the service you asked for.
+
+Whether fraud protection on a homepage counts as strictly necessary is a legal question, and it depends on the case. I’m not a lawyer, and a scan can’t answer it. What it can say is that none of the 32 sites waited for an answer.
+
+<Advice>
+
+## What you can do
+
+- **Don’t rely on clearing cookies.** Clearing them removes stored IDs, but a fingerprint is worked out fresh on each visit.
+- **Use a browser that fights back.** Firefox has [extra protection against fingerprinting](https://blog.mozilla.org/en/firefox/fingerprinting-protections/) in private windows and with Enhanced Tracking Protection set to “Strict”. Brave and Tor Browser are built with this in mind too.
+- **Go easy on unusual tweaks.** Rare fonts and exotic extensions can make your browser easier to recognise, not harder.
+- **Still reject.** It didn’t stop fingerprinting here, but it does [reduce cookies and outside connections](/articles/what-reject-all-does).
+- **Look a site up.** Each [DataDeal report](/reports) shows whether we saw fingerprinting, which technique and which script.
+
+</Advice>
+
+<Method>
+
+## How we measured
+
+DataDeal opens each homepage in a fresh browser on a computer in the EU: once without a choice, and where possible once with “Reject all” and once with “Accept all”. Before the page loads, we add a small probe that counts how scripts use the functions fingerprinting depends on. We report a script if it uses a technique that is telling on its own, such as reading back a hidden canvas, or if it combines at least three weaker ones. We also note requests to known fraud and bot detection services.
+
+The figures come from the public reports as of 31 December 2026, from scans between 28 November and 31 December. Of the 182 public reports, 166 had a fingerprinting measurement we could use here. The [December overview](/articles/state-of-tracking-december-2026) named 18 of 129 sites; it was based on older scans and counted all sites, including those without a measurement. Results can change between visits: [docmorris.de](/report/docmorris.de) fingerprinted our browser in an earlier scan, but not in the latest one.
+
+Our browser is automated, and some protection scripts may treat it differently from yours. Scripts that only run at login or checkout are missing, and so is anything that recognises you by your connection alone. The sites are mostly big German names and not a random sample. [The full methodology](/methodology) · [The live figures](/insights)
+
+</Method>

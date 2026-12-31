@@ -1,0 +1,92 @@
+You open a newsletter, skim two lines and close it again. You didn’t click anything, and you didn’t reply. Still, the sender may now know that you read it, at what time and on which device.
+
+The mail told them. Try it out:
+
+<MailPixel />
+
+<ShortVersion>
+
+- A mail can contain an **invisible picture**. When your mail program loads it, the sender’s server notices.
+- This is **not a rare trick**. And some newsletters also pass your email address on to other companies.
+- Gmail and Apple Mail hide part of it. **Turning pictures off** stops it completely, until you click a link.
+
+</ShortVersion>
+
+<Ad />
+
+## A picture nobody is meant to see
+
+A mail can’t run programs, as a website can. Mail programs remove them. But it can contain pictures, and a picture doesn’t have to travel with the mail. The mail can just contain an address, and your mail program fetches the picture from there when you open it.
+
+That is all it takes. The sender puts a picture of one single pixel into the mail and gives everybody a different address for it:
+
+```
+https://shop.example/open.gif?reader=48151623
+```
+
+As soon as somebody asks for this picture, the sender knows that reader 48151623 is looking at the mail right now. The request also carries an IP address, which reveals roughly where you are, and usually something about your device.
+
+<Highlight>
+  You can’t see the picture. That is the point: you aren’t meant to look at it,
+  it looks at you.
+</Highlight>
+
+## How common is it?
+
+<Guess
+  question="Out of 100 newsletters, how many contain a tracker?"
+  answer={70}
+  total={100}
+  unit="of 100"
+>
+  This comes from a study by Princeton University. The mails were collected in
+  2016 and 2017, so today’s share may be different.
+</Guess>
+
+The researchers [signed up for the newsletters of thousands of websites](https://blog.citp.princeton.edu/2017/09/28/i-never-signed-up-for-this-privacy-implications-of-email-tracking/) and received 12,618 mails from 902 senders. Opening one often didn’t just inform the sender. In 29% of all mails, the reader’s email address went to at least one other company, sometimes in scrambled form.
+
+That matters more than it sounds. You can delete a cookie. But you use the same email address for years, on your phone and on your computer, in the shop and at the doctor’s. A company that gets it from many senders can put those pieces together.
+
+## Why senders do it
+
+Not every sender is out to spy on you. Somebody who writes a newsletter wants to know whether anybody reads it. If hardly anybody opens it, the subject line was bad, or the mails end up in the spam folder. And mailing people who haven’t looked in years annoys them and costs money.
+
+For that, a number is enough: 40 out of 100 opened it. It takes no list of who did so at 23:14 on a phone. The trouble is that most tools collect the list anyway, because it comes for free.
+
+<Ad />
+
+## What your mail program does about it
+
+**Gmail** fetches pictures through Google’s own servers. According to Google, senders [can’t learn anything about your computer or location](https://support.google.com/mail/answer/145919) from them. They may still find out that you opened the mail.
+
+**Apple Mail** goes about it differently. If you turn on Protect Mail Activity, it [loads all pictures in the background](https://www.apple.com/legal/privacy/data/en/mail-privacy-protection/), even for mails you never open. The sender sees everybody “reading” everything, which makes the number useless. Your IP address stays hidden too.
+
+This protects you, but it only works in Apple’s own mail program. If you read the same mailbox in another app, that app’s rules apply.
+
+## The click gives you away
+
+Did you click on the socks above? Then you will have noticed that none of the settings helped.
+
+Links in newsletters often don’t lead straight to the shop. They first go to a counting address with your number in it, and only then to the page. Your browser opens that address itself, with everything that comes with a normal visit. The mail program has no say any more.
+
+<Advice>
+
+## What you can do
+
+- **Turn pictures off.** Most mail programs have a setting such as “Ask before displaying external images”. You can still load them with one tap for mails you trust.
+- **On an iPhone or Mac,** check that Protect Mail Activity is on: Settings, Apps, Mail, Privacy Protection.
+- **Type the address yourself.** If a shop interests you, open its website directly instead of clicking the link.
+- **Use a separate address** for newsletters and shops. Many mail providers offer aliases that you can simply delete later.
+- **Unsubscribe** from what you no longer read. With senders you know, that is safe. With obvious spam, don’t click anything, because it confirms that your address works.
+
+</Advice>
+
+<Method>
+
+## Where this comes from
+
+DataDeal scans websites, not mails, so there are no figures of our own here. The figures come from the study “I never signed up for this! Privacy implications of email tracking” by Steven Englehardt, Jeffrey Han and Arvind Narayanan, published in [Proceedings on Privacy Enhancing Technologies 2018](https://petsymposium.org/popets/2018/popets-2018-0006.php). What Gmail and Apple Mail do is what the companies themselves describe.
+
+The mail on this page is made up. The time and device you see come from your own browser and don’t leave it.
+
+</Method>

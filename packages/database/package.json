@@ -2,7 +2,7 @@
   "type": "module",
   "name": "@datadeal/database",
   "dependencies": {
-    "postgres": "^3",
+    "postgres": "^3.4.12",
     "drizzle-orm": "0.45.4",
     "@datadeal/config": "workspace:*",
     "@datadeal/contracts": "workspace:*",

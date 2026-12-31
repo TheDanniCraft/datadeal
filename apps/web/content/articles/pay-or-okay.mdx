@@ -1,13 +1,23 @@
-Some cookie banners don’t offer a “Reject” button at all. Instead they offer two doors: agree to tracking and read for free, or take out a subscription and read without it. This model is usually called “pay or okay”, and it is debated in the EU. I didn’t want to argue about it here. I wanted to know what you actually get when you click “okay”.
+“Read with advertising for free, or without tracking for €4.99 a month.” If you read German news online, you know this kind of banner. There is a button for yes and a button for paying. A button for no is missing.
 
-Of the 129 sites with a public DataDeal report, 19 use this kind of banner. Most of them are German-language news and magazine sites, from [spiegel.de](/report/spiegel.de) and [welt.de](/report/welt.de) to [heise.de](/report/heise.de) and [derstandard.at](/report/derstandard.at).
+The model is called “pay or okay”. Publishers say that journalism has to be paid for, one way or the other. Critics say that a choice you have to pay for isn’t a free choice. The EU is still arguing about it, and I won’t settle that here.
 
-## The short version
+I was interested in something more practical. If you click “okay”, like most people in a hurry, **what exactly do you agree to?** Is it a bit more than on other sites, or a lot more?
+
+Of the 129 sites with a public DataDeal report, 19 use this kind of banner. Most of them are German-language news and magazine sites, from [spiegel.de](/report/spiegel.de) and [welt.de](/report/welt.de) to [heise.de](/report/heise.de) and [derstandard.at](/report/derstandard.at). This is what we found on them.
+
+You can click it here without consequences:
+
+<PressTheButton sites="payOrOkay" />
+
+<ShortVersion>
 
 - After “okay”, a typical pay-or-okay site left **44 cookies** in our browser and contacted **32 outside companies**, 25 of them in advertising. Sites with a free reject button stopped at 22 cookies and 6 companies, even after “Accept all”.
 - 14 of the 16 pay-or-okay sites we could measure reached 25 companies or more. Among the 42 other sites we could measure, only one did.
 - Before the click, the same sites are fairly quiet: about 6 cookies and 4 companies. Only one of the 19 stored an advertising ID before we chose.
 - The typical pay-or-okay site scores 35 out of 100, against 43 for all sites where we could measure “Accept all”.
+
+</ShortVersion>
 
 <Ad />
 
@@ -85,6 +95,8 @@ The best measured score in the group was 43 for [derstandard.at](/report/derstan
 
 <Ad />
 
+<Advice>
+
 ## What you can do
 
 - **Know what the free version costs.** On these sites, reading for free means agreeing to a large ad auction, typically around 30 companies. That isn’t hidden, but the banner rarely puts a number on it. The reports do.
@@ -92,8 +104,14 @@ The best measured score in the group was 43 for [derstandard.at](/report/derstan
 - **Clear up afterwards.** If you click “okay”, deleting the site’s cookies when you leave, or using your browser’s tracking protection, limits how long those IDs follow you.
 - **Look before you read.** Every site in this article has a free report showing what it loads before and after you choose.
 
+</Advice>
+
+<Method>
+
 ## How we measured
 
 DataDeal opens each site’s homepage, and where it can a few other pages, in a fresh browser on a server in the EU, without an account or history. It records what happens before any choice and after pressing the banner’s accept button, and tries the reject button where there is one. It groups every outside connection by the company behind it and labels what each one is for. On a pay-or-okay banner the only alternative to accepting is a subscription, which we don’t buy, so we can’t say what the paid version loads.
 
 The figures come from the scans behind the 129 public reports, taken between 26 November and 19 December 2026; the pay-or-okay sites were scanned between 1 and 16 December. The figures are a snapshot of those scans; individual reports may already show a newer scan. Company counts are a lower bound, because a few outside domains on each site couldn’t be matched to a company. Each visit lasts a few seconds on a few public pages, so trackers that load later, or after you log in, aren’t counted. Nineteen sites is a small group, so treat the comparison as a strong hint rather than a census. [The full methodology](/methodology) · [All reports](/reports)
+
+</Method>

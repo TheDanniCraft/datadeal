@@ -3,6 +3,7 @@ import { PrivacySettingsLink } from "../../lib/ads/privacy-settings";
 import { buttonVariants } from "@heroui/styles/components/button";
 import { operator } from "@datadeal/config";
 import { rewardedAdUnit } from "../../lib/local-reward";
+import { newsletterOpen } from "../../lib/newsletter";
 import { umamiConfig } from "../../lib/umami";
 import { OnThisPage, PageHeader } from "../page-header";
 import { link, textLink } from "../../lib/link-style";
@@ -11,6 +12,7 @@ const sections = [
   ["reports", "Reports and ads"],
   ["scans", "Website scans"],
   ["account", "Your account"],
+  ["newsletter", "Newsletter"],
   ["payments", "Payments and points"],
   ["extension", "Browser extension"],
   ["cookies", "Cookies and similar technologies"],
@@ -20,6 +22,7 @@ const sections = [
 export function PrivacyPage() {
   const measured = Boolean(umamiConfig());
   const rewardedAds = Boolean(rewardedAdUnit());
+  const newsletter = newsletterOpen();
   return (
     <article className="space-y-10 py-10 md:space-y-12 md:py-16">
       <PageHeader title="Privacy at DataDeal">
@@ -28,7 +31,12 @@ export function PrivacyPage() {
         paying for Pro each involve different information.
       </PageHeader>
       <div className="grid gap-12 md:grid-cols-[12rem_minmax(0,1fr)] lg:gap-20">
-        <OnThisPage label="Privacy topics" sections={sections} />
+        <OnThisPage
+          label="Privacy topics"
+          sections={sections.filter(
+            ([id]) => newsletter || id !== "newsletter",
+          )}
+        />
         <div className="max-w-prose space-y-10 leading-relaxed [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:tracking-tight [&_p]:mt-3 [&_section]:scroll-mt-6">
           <section aria-labelledby="reports">
             <h2 id="reports">Reports and ads</h2>
@@ -150,6 +158,39 @@ export function PrivacyPage() {
               </Link>
             </p>
           </section>
+          {newsletter && (
+            <section aria-labelledby="newsletter">
+              <h2 id="newsletter">Newsletter</h2>
+              <p>
+                If you sign up for new articles by email, we store your email
+                address in our self-hosted mail service, which delivers through
+                Amazon Simple Email Service. You get mail only after you confirm
+                the address. The legal basis is your consent (Art. 6(1)(a)
+                GDPR).
+              </p>
+              <p>
+                So that programs can’t sign up strangers, Cloudflare Turnstile
+                checks the form. It loads only when you start to fill it in, and
+                then receives your IP address and technical details about your
+                browser. The legal basis is our interest in preventing abuse
+                (Art. 6(1)(f) GDPR). Cloudflare describes this in its{" "}
+                <a
+                  className={textLink}
+                  href="https://www.cloudflare.com/turnstile-privacy-policy/"
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  Turnstile privacy addendum
+                </a>
+                .
+              </p>
+              <p>
+                Every mail has a link to unsubscribe. We then keep the address
+                marked as unsubscribed, so that it doesn’t get mail again by
+                mistake. To have it deleted, write to us.
+              </p>
+            </section>
+          )}
           <section aria-labelledby="payments">
             <h2 id="payments">Payments and points</h2>
             <p>

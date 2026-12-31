@@ -4,7 +4,7 @@
   "dependencies": {
     "cheerio": "^1",
     "ipaddr.js": "^2",
-    "tldts": "7.5.5",
+    "tldts": "7.6.10",
     "@datadeal/contracts": "workspace:*"
   },
   "exports": {

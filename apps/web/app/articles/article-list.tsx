@@ -1,41 +1,72 @@
 import Link from "next/link";
 import { cardVariants } from "@heroui/styles";
 import { articleDate, type Article } from "../../lib/articles";
+import { ArticleArt } from "./article-art";
 
-/** Article cards: topic, date, title and summary, each linking to the article. */
+/** Article cards: picture, topic, title and summary, each linking to the article. */
 export function ArticleList({
   articles,
   heading: Heading = "h2",
+  featured = false,
+  threeColumns = false,
 }: {
   articles: readonly Article[];
   heading?: "h2" | "h3";
+  /** Shows the first article across the full width. */
+  featured?: boolean;
+  /** Three beside each other instead of two, where there is room. */
+  threeColumns?: boolean;
 }) {
   return (
-    <ul className="grid list-none gap-4 p-0 md:grid-cols-2">
-      {articles.map((article) => (
-        <li key={article.slug}>
-          <Link
-            href={`/articles/${article.slug}`}
-            className={cardVariants().base({
-              className:
-                "h-full content-start gap-3 p-6 transition-colors hover:bg-surface-secondary",
-            })}
-          >
-            <p className="text-sm text-muted">
-              {article.topic} ·{" "}
-              <time dateTime={article.published}>
-                {articleDate(article.published)}
-              </time>
-            </p>
-            <Heading className="text-xl font-semibold tracking-tight">
-              {article.title}
-            </Heading>
-            <p className="text-sm leading-relaxed text-muted">
-              {article.description}
-            </p>
-          </Link>
-        </li>
-      ))}
+    <ul
+      className={`grid list-none gap-5 p-0 ${threeColumns ? "md:grid-cols-3" : "md:grid-cols-2"}`}
+    >
+      {articles.map((article, index) => {
+        const wide = featured && index === 0;
+        return (
+          <li key={article.slug} className={wide ? "md:col-span-2" : undefined}>
+            <Link
+              href={`/articles/${article.slug}`}
+              className={cardVariants().base({
+                className:
+                  "h-full gap-0 overflow-hidden p-0 transition-colors hover:bg-surface-secondary" +
+                  (wide ? " md:grid md:grid-cols-2" : ""),
+              })}
+            >
+              <ArticleArt slug={article.slug} className="aspect-video" />
+              <div className="grid content-center gap-3 p-6">
+                <p className="text-sm text-muted">
+                  <span className="font-medium text-accent">
+                    {article.topic}
+                  </span>{" "}
+                  · {article.minutes} min read
+                </p>
+                <Heading
+                  className={
+                    "font-semibold tracking-tight text-balance " +
+                    (wide ? "text-2xl md:text-3xl" : "text-xl")
+                  }
+                >
+                  {article.title}
+                </Heading>
+                <p
+                  className={
+                    "leading-relaxed text-muted" + (wide ? "" : " text-sm")
+                  }
+                >
+                  {article.description}
+                </p>
+                <time
+                  className="text-sm text-muted"
+                  dateTime={article.published}
+                >
+                  {articleDate(article.published)}
+                </time>
+              </div>
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }

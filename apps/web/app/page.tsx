@@ -5,6 +5,8 @@ import { RecentReportList } from "./recent-report-list";
 import { database } from "../lib/reports";
 import { link } from "../lib/link-style";
 import { pageMetadata } from "../lib/page-metadata";
+import { articles } from "../lib/articles";
+import { ArticleList } from "./articles/article-list";
 import { HomeAbout } from "./home-about";
 
 export const metadata = pageMetadata({
@@ -52,6 +54,27 @@ export default async function Home() {
           <RecentReportList reports={recent.slice(0, 6)} />
         </section>
       )}
+      <section className="mb-16 grid gap-4" aria-labelledby="articles">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+          <div className="grid gap-1">
+            <h2 className="text-2xl font-semibold" id="articles">
+              Articles to try out
+            </h2>
+            <p className="text-sm text-muted">
+              How tracking works and what you can do about it, with something to
+              click in each one.
+            </p>
+          </div>
+          <Link className={`${link} text-sm`} href="/articles">
+            See all articles
+          </Link>
+        </div>
+        <ArticleList
+          articles={articles.slice(0, 3)}
+          heading="h3"
+          threeColumns
+        />
+      </section>
       <HomeAbout />
     </>
   );

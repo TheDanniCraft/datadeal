@@ -70,6 +70,8 @@ services:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set a strong account session secret}
       DATADEAL_SCAN_LIMIT_SECRET: ${DATADEAL_SCAN_LIMIT_SECRET:?Set a strong guest scan limit secret}
       USESEND_API_KEY: ${USESEND_API_KEY:?Set the useSend API key for sign-in emails}
+      # Checks newsletter sign-ups (unset = newsletter off).
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       CREEM_API_KEY: ${CREEM_API_KEY:-}
       CREEM_WEBHOOK_SECRET: ${CREEM_WEBHOOK_SECRET:-}
       # Lets a trusted local worker publish reports (unset = import off).

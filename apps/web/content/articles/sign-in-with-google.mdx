@@ -1,0 +1,104 @@
+A new website wants you to create an account. You could think up a password, confirm your email address and forget both by Friday. Or you press “Continue with Google”, and you’re in.
+
+It is convenient, and in some ways it is even safer. But a third company now stands in the doorway. What does it see?
+
+<SignInChoice />
+
+<ShortVersion>
+
+- The website gets **your name, your email address and your picture** from Google, but never your password.
+- Google learns **which sites you sign in to, and when**. It doesn’t learn through the sign-in what you do there.
+- The biggest risk isn’t spying, it is **dependence**: without that one account, you may lose many others.
+
+</ShortVersion>
+
+<Ad />
+
+## What happens when you press the button
+
+You can picture it as a doorman who knows you:
+
+1. The website sends you to Google and asks: “Who is this?”
+2. Google checks that you are signed in, and asks you the first time whether that is all right.
+3. Google gives the website a signed note: “This is Alex, and this is their email address.”
+4. The website lets you in.
+
+Your password stays with Google the whole time. According to Google, the website gets [your name, your email address and your profile picture](https://support.google.com/accounts/answer/12849458?hl=en). That sounds harmless, but the email address is the key to a lot. If you use the same one everywhere, companies can use it to recognize you across websites.
+
+## Be careful if it wants more
+
+Signing in is one thing. Some apps use the same window to ask for much more: to read your calendar, your contacts or your mail. The window looks nearly the same, only the list is longer.
+
+A calendar app needs your calendar. A quiz doesn’t. Read the list before you press “Allow”, because this permission stays until you take it back.
+
+<Highlight>
+  “Who are you?” is a fair question from a website. “May I read your mail?” is a
+  different one.
+</Highlight>
+
+## Apple hides your address
+
+With Apple you can choose “Hide My Email”. The site then gets [a random address that only it uses](https://support.apple.com/en-us/105078), and Apple forwards the mail to you. If the site sells the address or loses it, you know who it was, and you can switch it off.
+
+Apple also says that it [doesn’t track or profile you](https://support.apple.com/en-us/102609) when you sign in this way. Like most such statements, this can’t be checked from outside. But the hidden address works regardless of whether you believe it.
+
+And Facebook? The principle is the same. Researchers who compared the sign-in services found that [they hand over different things](https://arxiv.org/abs/2103.02579), and that people hardly notice.
+
+<Ad />
+
+## What do most people choose?
+
+<Guess
+  question="In a study, people could choose between Google, Facebook, Apple and a password of their own. How many out of 100 chose the password?"
+  answer={45}
+  total={100}
+  unit="of 100"
+>
+  Of those who used one of the other buttons, about 8 in 10 chose Google. The
+  study had 200 participants, and a common reason against the buttons was the
+  worry that one company would link all the accounts.
+</Guess>
+
+## Is it safer?
+
+For many people, yes. If you use the same password on 30 websites, a single break-in is enough to put all 30 at risk. With Google or Apple there is no password at the recipe site that could be stolen. And your main account is probably better protected than the recipe site ever will be.
+
+But everything now hangs on that one account. If somebody gets into it, the other doors are open too. And if it is locked, for whatever reason, you may be locked out of the rest as well.
+
+A password manager gives you both: a different password for every site, and nobody in the doorway. It is a little more work on the first day.
+
+<FigureTable
+  label="Which way to sign in fits what"
+  columns={["For", "I would choose"]}
+  rows={[
+    ["A site you try out once", "Apple with a hidden address, or no account"],
+    ["Shops and forums", "Password manager"],
+    ["Bank, health, taxes", "Never through another company"],
+    [
+      "If you otherwise reuse passwords",
+      "Google or Apple, with two-step sign-in",
+    ],
+  ]}
+  caption="This is a recommendation, not a measurement."
+/>
+
+<Advice>
+
+## What you can do
+
+- **Tidy up.** Google lists [all apps linked to your account](https://myaccount.google.com/connections). Remove what you no longer use. You’ll probably find something you had forgotten.
+- **Remember that this isn’t a deletion.** The website keeps what it already has. To get rid of that, [write to the website](/articles/ask-a-company-for-your-data).
+- **Protect the main account** with two-step sign-in, and keep the backup codes somewhere other than in that account.
+- **Add a second way in.** Many sites let you set a password in addition. Do that wherever losing the account would hurt.
+
+</Advice>
+
+<Method>
+
+## Where this comes from
+
+What is passed on is what Google and Apple describe in their own help pages, as of December 2026. The figure about people’s choices comes from a study by Srivathsan Morkonda, Sonia Chiasson and Paul van Oorschot of Carleton University, [published in 2023](https://arxiv.org/abs/2308.13074): 90 of 200 participants first chose a password. In real life the share may be different, because people behave differently in a study.
+
+The recipe site and the details in the demo are made up.
+
+</Method>

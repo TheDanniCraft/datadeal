@@ -1,0 +1,125 @@
+You want to buy a concert ticket, and the page asks you to click on every picture with a bicycle. You do it, you get one wrong, you get new pictures. By then you may be wondering who came up with this.
+
+The puzzle is called a captcha, and it is there to keep out bots: programs that use websites automatically, far faster than any person could. Today, most bot checks don’t show you a puzzle at all. They look at your browser in the background and decide by themselves whether you seem human.
+
+That puts me in an odd position. On this site, I usually warn about pages that examine your browser without asking. Bot checks do exactly that, with much the same tools. And yet I think that you are often better off with them than without.
+
+In this article, I’ll explain what bots do and why it costs you money too, how a site tells you from a bot, and where protection turns into plain surveillance.
+
+<ShortVersion>
+
+- By one industry estimate, bots cause **more than half** of all web traffic, and 40% of the total comes from harmful ones.
+- To tell bots from people, sites use the same methods that trackers use: cookies, IDs and sometimes browser fingerprints.
+- The most common bot check in our scans is a Cloudflare cookie. We found it on **49 of 175** sites, and it is made to expire after about 30 minutes.
+- Protection is a good reason to look at your browser. It is no excuse to keep what was learned, or to use it for advertising.
+
+</ShortVersion>
+
+<Ad />
+
+## What bots do all day
+
+To see why sites go to all this trouble, it helps to know what they are up against. Not every bot is bad. Some are useful. Search engines use them to find pages, and DataDeal’s scanner is one as well. Others are the reason you can’t have nice things:
+
+- They buy up tickets and limited sneakers within seconds, to resell them at a higher price.
+- They try stolen passwords on thousands of sites, hoping you used yours twice.
+- They test stolen credit cards with small purchases.
+- They fill comments, forums and contact forms with spam.
+- They create fake accounts by the thousand, to use up free trials or write reviews.
+
+The security company Thales estimates that [40% of all internet traffic in 2025](https://www.helpnetsecurity.com/2026/04/30/thales-ai-driven-bot-traffic-rise-report/) came from bad bots. Thales sells protection against bots, so treat the number with some care. But anyone who has ever put an open contact form online knows that the problem is real.
+
+## Why it concerns you too
+
+It is easy to see what site owners get out of it: less spam, less fraud, smaller server bills. But the bill for bots doesn’t stop with them.
+
+If a free service is used up by fake accounts, it gets limits, a price, or it closes. If a shop loses money to card fraud, it has to earn it back somewhere, and that somewhere is usually the price. If bots buy all the tickets, you pay the reseller. And if somebody tries your old password on your email account, a bot check may be what stops them.
+
+I can’t give you a figure for how much more expensive the web would be without any protection. But I am fairly sure that it would be more expensive, and that small sites would feel it first. They have no fraud department. For many of them, a free bot check is all the protection there is.
+
+## How a site tells you from a bot
+
+So a site has every reason to sort people from programs. The difficult part is that both arrive as the same thing: a browser asking for a page.
+
+The old way was a puzzle: read these wobbly letters. That worked until computers got better at it than people. (You can [try all the kinds yourself](/articles/captchas-to-try).) Today, most checks happen without you noticing.
+
+- **How your browser looks.** A bot often pretends to be a normal browser but gets details wrong: no fonts, a strange graphics card, a screen that can’t exist. To notice this, the check asks your browser the same questions as a [fingerprinting script](/articles/browser-fingerprinting).
+- **How you behave.** Nobody fills in a form in 0.2 seconds, or opens 500 pages a minute.
+- **Where you come from.** An address that has just attacked ten other sites is not a good sign.
+
+The result is a kind of trust score. Google’s reCAPTCHA v3, for example, [returns a score](https://developers.google.com/recaptcha/docs/v3) and leaves it to the site what to do with it. If it looks good, you see nothing. If it doesn’t, you get the bicycles.
+
+There is also a kinder way. Some checks, such as the open-source tool [Cap](https://capjs.js.org/), don’t look at you much. They give your computer a small calculation to do. You can see how that feels here:
+
+<RobotCheck />
+
+<Ad />
+
+## What we found
+
+How common is this? In our scans, we can see some of the checks, because they leave a cookie or load a script from a known address.
+
+<FigureTable
+  label="Bot checks in our scans"
+  total={175}
+  columns={["Bot check", "Sites"]}
+  rows={[
+    ["Cloudflare (__cf_bm)", "49"],
+    ["Akamai Bot Manager", "14"],
+    ["Google reCAPTCHA", "12"],
+    ["DataDome", "8"],
+  ]}
+  caption="Number of the 175 sites where we saw the check in at least one visit. It may belong to the site itself or to a service it embeds. Many checks run only at login or checkout, which we don’t visit, so the real numbers are higher."
+/>
+
+The Cloudflare cookie is a good example of doing it with restraint. According to [Cloudflare’s documentation](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/), it expires after 30 minutes without activity, and each site gets its own, so it can’t be used to follow you from one site to the next. We can’t check what happens on Cloudflare’s servers, but the cookie itself fits that description.
+
+Compare that with an advertising cookie, which is often set for [more than a year](/articles/how-long-cookies-last). Same technique, very different intention.
+
+## Where it goes wrong
+
+A good reason doesn’t make every bot check a good one.
+
+- **It can lock people out.** Picture puzzles are hard or impossible for many people with disabilities. The web’s standards body has [warned about this](https://www.w3.org/TR/turingtest/) for years.
+- **It punishes privacy.** If you use a VPN, the Tor browser or strong tracking protection, you look unusual, and unusual looks suspicious. So the careful get the most puzzles.
+- **A few companies see a lot.** A check that runs on millions of sites passes by a large part of the web. With Google, it comes from a company that also sells advertising.
+- **“Security” is a convenient word.** Nobody can see from outside what a script does with a fingerprint once it has left the browser.
+
+The law gives no free pass either. Whether a check needs your consent depends on whether it is strictly necessary for what you asked for. For a login, that is easier to argue than for simply reading an article.
+
+## What a fair check looks like
+
+If you ask me, there are four questions:
+
+1. **Does it run where it’s needed?** At the login and the checkout, rather than on every page.
+2. **Does it forget quickly?** Minutes or hours, not months.
+3. **Does it stay on the site?** No ID that works across other sites.
+4. **Does it do only this?** What was collected for security isn’t reused for advertising.
+
+<Highlight>
+  Looking at your browser to protect a login is fine. Remembering it to sell you
+  shoes is not.
+</Highlight>
+
+This is also how we treat it. In DataDeal’s score, a cookie that we class as security costs nothing. Fingerprinting always costs points, even when it is probably there against fraud, because we can’t see from outside what happens to the answers and you can’t delete them.
+
+To be fair, we are on the other side of this as well. Our scanner is a bot, and its browser doesn’t announce that to the sites it visits, because some of them behave differently when they know. We want to measure what a real visitor gets. But we don’t solve captchas. If a site stops us with one, that is its right, and the visit stays unmeasured.
+
+<Advice>
+
+## What you can do
+
+- **Don’t take it personally.** Seeing many puzzles usually means your connection or browser looks unusual, not that you did something wrong. Switching off the VPN for that one site often helps.
+- **Let the harmless ones live.** If you clean up cookies by hand, `__cf_bm` and `cf_clearance` are not your enemies. Without them, you are simply checked again.
+- **Be suspicious of a “captcha” that wants more than a click.** A real one never asks you to press a key combination, paste something or install a program. Pages that do are trying to infect your computer.
+- **If you run a site,** use a check that doesn’t puzzle people, only where you need it, and say so in your privacy policy.
+
+</Advice>
+
+<Method>
+
+## Where the numbers come from
+
+The figures come from 175 DataDeal scans between 28 November and 31 December 2026, of big websites, many of them German. We recognise a check by its cookies, stored values and addresses, so we miss those that leave no trace in the browser. The estimate on bot traffic is from Thales’ 2026 Bad Bot Report. The rest is my opinion. This is not legal advice. [How we scan and score](/methodology)
+
+</Method>

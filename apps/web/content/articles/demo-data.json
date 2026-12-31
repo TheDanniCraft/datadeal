@@ -1,0 +1,219 @@
+{
+  "rejectable": [
+    {
+      "site": "lidl.de",
+      "before": [2, 5],
+      "accept": [44, 20],
+      "reject": [4, 5]
+    },
+    {
+      "site": "deutsche-bank.de",
+      "before": [4, 2],
+      "accept": [27, 16],
+      "reject": [4, 2]
+    },
+    {
+      "site": "telekom.de",
+      "before": [5, 3],
+      "accept": [39, 15],
+      "reject": [7, 3]
+    },
+    {
+      "site": "ebay.de",
+      "before": [22, 7],
+      "accept": [22, 6],
+      "reject": [22, 6]
+    },
+    {
+      "site": "otto.de",
+      "before": [8, 2],
+      "accept": [27, 3],
+      "reject": [10, 2]
+    },
+    {
+      "site": "20min.ch",
+      "before": [6, 15],
+      "accept": [39, 65],
+      "reject": [10, 50]
+    },
+    {
+      "site": "rtl.de",
+      "before": [1, 7],
+      "accept": [33, 49],
+      "reject": [12, 11]
+    },
+    {
+      "site": "strato.de",
+      "before": [3, 3],
+      "accept": [30, 17],
+      "reject": [6, 3]
+    },
+    {
+      "site": "ikea.com",
+      "before": [2, 2],
+      "accept": [7, 5],
+      "reject": [3, 2]
+    },
+    {
+      "site": "aok.de",
+      "before": [2, 1],
+      "accept": [16, 7],
+      "reject": [3, 1]
+    }
+  ],
+  "payOrOkay": [
+    {
+      "site": "spiegel.de",
+      "before": [4, 2],
+      "accept": [47, 51]
+    },
+    {
+      "site": "bild.de",
+      "before": [13, 10],
+      "accept": [38, 32]
+    },
+    {
+      "site": "t-online.de",
+      "before": [3, 3],
+      "accept": [33, 53]
+    },
+    {
+      "site": "welt.de",
+      "before": [14, 8],
+      "accept": [44, 48]
+    },
+    {
+      "site": "heise.de",
+      "before": [7, 2],
+      "accept": [29, 47]
+    },
+    {
+      "site": "derstandard.at",
+      "before": [6, 1],
+      "accept": [39, 35]
+    },
+    {
+      "site": "transfermarkt.de",
+      "before": [4, 4],
+      "accept": [36, 63]
+    }
+  ],
+  "day": [
+    {
+      "site": "spiegel.de",
+      "companies": [
+        "Google",
+        "Microsoft",
+        "Amazon",
+        "Criteo",
+        "TikTok",
+        "Adobe",
+        "The Trade Desk",
+        "ID5",
+        "Adform",
+        "Magnite",
+        "Virtual Minds"
+      ]
+    },
+    {
+      "site": "t-online.de",
+      "companies": [
+        "Google",
+        "Microsoft",
+        "Meta",
+        "Amazon",
+        "Criteo",
+        "The Trade Desk",
+        "ID5",
+        "Adform",
+        "Teads",
+        "Taboola",
+        "Magnite",
+        "Virtual Minds"
+      ]
+    },
+    {
+      "site": "wetteronline.de",
+      "companies": [
+        "Google",
+        "Microsoft",
+        "Amazon",
+        "Criteo",
+        "Adobe",
+        "The Trade Desk",
+        "ID5",
+        "Adform",
+        "Teads",
+        "Magnite"
+      ]
+    },
+    {
+      "site": "lidl.de",
+      "companies": [
+        "Google",
+        "Microsoft",
+        "Meta",
+        "Criteo",
+        "The Trade Desk",
+        "Virtual Minds"
+      ]
+    },
+    {
+      "site": "ikea.com",
+      "companies": ["Google", "Meta", "Adform"]
+    },
+    {
+      "site": "transfermarkt.de",
+      "companies": [
+        "Google",
+        "Microsoft",
+        "Amazon",
+        "Criteo",
+        "Adobe",
+        "The Trade Desk",
+        "ID5",
+        "Adform",
+        "Teads",
+        "Magnite",
+        "Virtual Minds"
+      ]
+    },
+    {
+      "site": "chip.de",
+      "companies": [
+        "Google",
+        "Microsoft",
+        "Amazon",
+        "Criteo",
+        "The Trade Desk",
+        "ID5",
+        "Adform",
+        "Teads",
+        "Magnite",
+        "Virtual Minds"
+      ]
+    },
+    {
+      "site": "telekom.de",
+      "companies": ["Google", "Microsoft", "Meta", "The Trade Desk", "Adform"]
+    },
+    {
+      "site": "deutsche-bank.de",
+      "companies": [
+        "Google",
+        "Microsoft",
+        "Meta",
+        "Criteo",
+        "Adobe",
+        "The Trade Desk",
+        "Adform",
+        "Taboola",
+        "Virtual Minds"
+      ]
+    },
+    {
+      "site": "dkb.de",
+      "companies": ["Google", "Microsoft", "Meta"]
+    }
+  ]
+}

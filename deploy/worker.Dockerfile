@@ -48,7 +48,7 @@ COPY --from=worker-deps /app /app
 WORKDIR /app/apps/worker
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright
 # The non-root worker uses deploy/chromium-seccomp.json, based on
-# https://raw.githubusercontent.com/microsoft/playwright/v1.65.1/utils/docker/seccomp_profile.json
+# https://raw.githubusercontent.com/microsoft/playwright/v1.66.1/utils/docker/seccomp_profile.json
 # It additionally permits the zygote's chroot syscall inside a user namespace
 # with all capabilities dropped in the outer container.
 RUN apt-get update \

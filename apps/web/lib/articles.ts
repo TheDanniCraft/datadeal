@@ -7,6 +7,136 @@ import type { AuthorSlug } from "./authors";
  */
 export const articles = [
   {
+    slug: "be-private-online",
+    title: "How to be completely private online, in one click",
+    description:
+      "It really works. But you may not like how. A joke, a small game, and the steps that are worth your time, including what a VPN can’t promise.",
+    published: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Guide",
+    minutes: 5,
+  },
+  {
+    slug: "data-leaks-of-2026",
+    title: "Your data was leaked again. How they got in this time",
+    description:
+      "IKEA, Yazio, even 1Password: a look at the leaks of 2026, the side doors the attackers used, and what you can do before the next one.",
+    published: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Explainer",
+    minutes: 4,
+  },
+  {
+    slug: "is-self-hosting-always-better",
+    title: "Is hosting it yourself always better?",
+    description:
+      "No big company sees your data any more. But who installs the updates? Run your own server for a year and see how it goes.",
+    published: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Explainer",
+    minutes: 5,
+  },
+  {
+    slug: "email-aliases-explained",
+    title: "Give every website its own email address",
+    description:
+      "One leaks it, all the spam comes to you. How aliases put an end to that, which services are free, and how your password manager helps.",
+    published: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Guide",
+    minutes: 4,
+  },
+  {
+    slug: "data-removal-services",
+    title: "They promise to delete your data. Look who’s behind them",
+    description:
+      "Incogni and others write to data brokers for you. How well that works, what it costs you, and why some of them are related to companies that collect data.",
+    published: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Explainer",
+    minutes: 6,
+  },
+  {
+    slug: "ask-a-company-for-your-data",
+    title: "How to find out what a company knows about you",
+    description:
+      "You are allowed to ask, and they have to answer. Put your letter together in a minute, in English or German, and see what happens next.",
+    published: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Guide",
+    minutes: 4,
+  },
+  {
+    slug: "sign-in-with-google",
+    title: "What happens when you sign in with Google",
+    description:
+      "One click instead of another password. Compare what the website and Google learn, how Apple does it, and when your own password is better.",
+    published: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Explainer",
+    minutes: 4,
+  },
+  {
+    slug: "deleting-cookies-is-not-enough",
+    title: "You deleted your cookies. The shop still knows you",
+    description:
+      "Websites can write things down in more places than cookies. Try to shake off a shop, and learn which button really clears everything.",
+    published: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Explainer",
+    minutes: 4,
+  },
+  {
+    slug: "the-auction-behind-every-ad",
+    title: "The auction behind every ad",
+    description:
+      "While a page loads, companies bid for you. Run such an auction in slow motion and see what the bidders learn about you.",
+    published: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Explainer",
+    minutes: 4,
+  },
+  {
+    slug: "private-window-and-vpn",
+    title: "What a private window and a VPN really hide",
+    description:
+      "One tidies up on your computer, the other moves the trust. Flip the switches and see who can still watch you.",
+    published: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Explainer",
+    minutes: 5,
+  },
+  {
+    slug: "read-a-privacy-policy",
+    title: "How to read a privacy policy in three minutes",
+    description:
+      "Nobody reads them, and you don’t have to. Five words to search for, and the sentences that should make you suspicious.",
+    published: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Guide",
+    minutes: 4,
+  },
+  {
+    slug: "fake-captchas-that-install-malware",
+    title: "The captcha that installs malware",
+    description:
+      "Fake Cloudflare checks get people to infect their own computers. Try a harmless copy, learn to spot the real ones, and see what to do if it happened to you.",
+    published: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Guide",
+    minutes: 4,
+  },
+  {
+    slug: "tracking-pixels-in-emails",
+    title: "How a mail tells its sender that you opened it",
+    description:
+      "An invisible picture is enough. Open a mail and see what the sender finds out, and what Gmail, Apple Mail and you can do about it.",
+    published: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Explainer",
+    minutes: 4,
+  },
+  {
     slug: "companies-that-see-you-most",
     title: "The companies that see you on the most websites",
     description:
@@ -14,6 +144,117 @@ export const articles = [
     published: "2026-12-31",
     author: "thedannicraft",
     topic: "Study",
+    minutes: 7,
+  },
+  {
+    slug: "why-captchas-get-weirder",
+    title: "Why captchas are turning into a fever dream",
+    description:
+      "Captchas used to be five crooked letters. Now they ask for things that don’t exist. Race a bot over three levels and see why.",
+    published: "2026-12-30",
+    updated: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Guide",
+    minutes: 6,
+  },
+  {
+    slug: "captchas-to-try",
+    title: "Every type of captcha, and how bots solve them",
+    description:
+      "Letters, bicycles, dice, puzzle pieces and tests you never see. Solve them all yourself, and watch how a bot does it.",
+    published: "2026-12-29",
+    updated: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Guide",
+    minutes: 11,
+  },
+  {
+    slug: "when-tracking-protects-you",
+    title: "Why websites want to know if you’re a robot",
+    description:
+      "Captchas and bot checks examine your browser, much like trackers do. Why you often benefit from that, where it goes wrong and what a fair check looks like.",
+    published: "2026-12-28",
+    updated: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Opinion",
+    minutes: 7,
+  },
+  {
+    slug: "cookie-banner-tricks",
+    title: "How cookie banners nudge you",
+    description:
+      "Build the worst cookie banner you can and see why small tricks work so well, which ones are allowed and how to spot them.",
+    published: "2026-12-27",
+    updated: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Guide",
+    minutes: 5,
+  },
+  {
+    slug: "why-websites-want-cookies",
+    title: "Why websites want you to accept cookies",
+    description:
+      "It isn’t always about selling your data. What site owners hope to learn, why a “no” costs small projects more, and how to help the ones you like anyway.",
+    published: "2026-12-26",
+    updated: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Opinion",
+    minutes: 7,
+  },
+  {
+    slug: "how-long-cookies-last",
+    title: "How long cookies stay in your browser",
+    description:
+      "We sorted 4,067 cookies by lifetime. The ones a site needs are mostly gone within a day; 30% of advertising cookies are set for more than a year.",
+    published: "2026-12-25",
+    updated: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Study",
+    minutes: 6,
+  },
+  {
+    slug: "check-a-website-yourself",
+    title: "How to check a website’s tracking yourself",
+    description:
+      "Five minutes, no extra software: see which cookies a site sets before you choose, who else is listening, and what “Reject all” really changes.",
+    published: "2026-12-24",
+    updated: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Guide",
+    minutes: 5,
+  },
+  {
+    slug: "cookie-banner-check",
+    title: "How fair are cookie banners? We checked 94",
+    description:
+      "45 of 94 banners let you reject with one click, 17 only offer a subscription instead. Size, colours, hidden switches and 16 banners that pass.",
+    published: "2026-12-23",
+    updated: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Study",
+    minutes: 5,
+  },
+  {
+    slug: "browser-fingerprinting",
+    title: "Browser fingerprinting: the tracking you can’t delete",
+    description:
+      "39 of 166 sites we checked read our browser in a way typical of fingerprinting, 32 of them before we chose. Who does it, why, and what “Reject all” changes.",
+    published: "2026-12-22",
+    updated: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Study",
+    minutes: 8,
+  },
+  {
+    slug: "where-websites-are-hosted",
+    title: "Where the websites you visit really come from",
+    description:
+      "139 of 174 sites we scanned are delivered by an American company. How many German ones are among them, what such a provider can see, and when it matters.",
+    published: "2026-12-21",
+    updated: "2026-12-31",
+    author: "thedannicraft",
+    topic: "Study",
+    minutes: 5,
   },
   {
     slug: "pay-or-okay",
@@ -23,6 +264,7 @@ export const articles = [
     published: "2026-12-20",
     author: "thedannicraft",
     topic: "Study",
+    minutes: 6,
   },
   {
     slug: "state-of-tracking-december-2026",
@@ -32,15 +274,17 @@ export const articles = [
     published: "2026-12-20",
     author: "thedannicraft",
     topic: "Report",
+    minutes: 7,
   },
   {
     slug: "banks-and-health-insurers",
     title: "What banks and health insurers do in your browser",
     description:
-      "Every bank we could rate sent data to Google and Meta. Two of three health insurers contacted no outside server, and health services split in two.",
+      "Who finds out when you open your bank’s website? Two of three health insurers contacted no outside server, and health services split in two.",
     published: "2026-12-20",
     author: "thedannicraft",
     topic: "Study",
+    minutes: 7,
   },
   {
     slug: "advertising-ids-explained",
@@ -50,6 +294,7 @@ export const articles = [
     published: "2026-12-20",
     author: "thedannicraft",
     topic: "Guide",
+    minutes: 8,
   },
   {
     slug: "what-reject-all-does",
@@ -59,6 +304,7 @@ export const articles = [
     published: "2026-12-20",
     author: "thedannicraft",
     topic: "Study",
+    minutes: 6,
   },
   {
     slug: "online-shops-few-cookies",
@@ -68,6 +314,7 @@ export const articles = [
     published: "2026-12-19",
     author: "thedannicraft",
     topic: "Study",
+    minutes: 5,
   },
   {
     slug: "news-sites-before-you-accept",
@@ -77,18 +324,27 @@ export const articles = [
     published: "2026-12-19",
     author: "thedannicraft",
     topic: "Study",
+    minutes: 4,
   },
 ] as const satisfies readonly {
   slug: string;
   title: string;
   description: string;
   published: string;
+  /** When the text or its figures last changed, if later. */
+  updated?: string;
   author: AuthorSlug;
   topic: string;
+  /** Reading time, checked against the text by a test. */
+  minutes: number;
 }[];
 
 export type Article = (typeof articles)[number];
 export type ArticleSlug = Article["slug"];
+
+/** The day an article last changed. */
+export const articleChanged = (article: Article) =>
+  "updated" in article ? article.updated : article.published;
 
 export const findArticle = (slug: string) =>
   articles.find((article) => article.slug === slug);

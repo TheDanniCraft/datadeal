@@ -17,7 +17,7 @@ Full and production-only registry audits initially reported one high-severity ad
 
 Other declared licenses worth tracking on a dependency update include MPL-2.0 for Lightning CSS, CC-BY-4.0 for the caniuse-lite dataset and EPL-2.0 for the Zowe keyring dependency. The package inventory covers build-time and optional packages as well as application dependencies. The shipped notices are derived separately from release output.
 
-The Compose worker's [Chromium seccomp profile](deploy/chromium-seccomp.json) is adapted from Playwright 1.65.1's Docker profile under Apache-2.0. It also permits the Chromium zygote to use `chroot` in its user namespace with outer container capabilities dropped. [Upstream profile](https://github.com/microsoft/playwright/blob/v1.65.1/utils/docker/seccomp_profile.json) · [Apache license text](apps/web/scripts/notices/Apache-2.0.txt)
+The Compose worker's [Chromium seccomp profile](deploy/chromium-seccomp.json) is adapted from Playwright 1.66.1's Docker profile under Apache-2.0. It also permits the Chromium zygote to use `chroot` in its user namespace with outer container capabilities dropped. [Upstream profile](https://github.com/microsoft/playwright/blob/v1.66.1/utils/docker/seccomp_profile.json) · [Apache license text](apps/web/scripts/notices/Apache-2.0.txt)
 
 ## Repeating the review
 

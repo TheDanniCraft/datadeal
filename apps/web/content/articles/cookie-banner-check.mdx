@@ -1,0 +1,110 @@
+You open a website, and before you can read a single line, a box covers it: “Accept all” in bright blue. You’d rather not. So where is the button for no?
+
+Cookie banners exist because of a simple rule. In the EU, a site has to ask before it stores anything on your device that isn’t strictly necessary. Asking only makes sense if you can also refuse. That is why data protection authorities expect saying no to be about as easy as saying yes.
+
+Everybody has a banner they hate, and I could have written an angry article about mine. I preferred to count. When DataDeal scans a site, it records where each button is, how big it is and what colour it has. I went through 94 banners to find out how many of them really give you a choice.
+
+The result is better than I expected in one respect and worse in another.
+
+<ShortVersion>
+
+- Of 94 banners, **45** let you reject with one click, right next to “Accept”.
+- On **17**, the only way around accepting was a paid subscription. On 10, “Reject all” was hidden one step deeper.
+- Where the button was there, it was nearly always of equal size and contrast. On 7 of the 41 sites where we could compare the two, “Accept” had the colour and “Reject” was plain.
+- On **28 of 74** sites, we found no way to change the choice later.
+
+</ShortVersion>
+
+<Ad />
+
+## Can you say no?
+
+The most important question first. For each banner, we followed the shortest way to refuse everything and noted what it took:
+
+<FigureTable
+  label="How to refuse, on 94 cookie banners"
+  total={94}
+  columns={["What it takes to refuse", "Sites"]}
+  rows={[
+    ["One click, next to “Accept”", "45"],
+    ["Pay for a subscription", "17"],
+    ["One step deeper, in the settings", "10"],
+    ["Several steps, or no “Reject all” at all", "10"],
+    ["Not possible, the banner only informs", "6"],
+    ["We couldn’t tell", "6"],
+  ]}
+  caption="Banners on sites that set or load something that isn’t strictly necessary."
+/>
+
+Almost half is better than I had feared. But it also means that on the other half, “no” is harder than “yes”, or we found no way to say it. European data protection authorities looked at exactly this in a [joint report on cookie banners](https://www.edpb.europa.eu/system/files/2023-01/edpb_20230118_report_cookie_banner_taskforce_en.pdf). A large majority of them considers a banner with an accept button but no way to refuse on the same level a violation of the rules.
+
+The subscription group consists almost entirely of news, weather and sports sites, such as [spiegel.de](/report/spiegel.de), [wetteronline.de](/report/wetteronline.de) and [transfermarkt.de](/report/transfermarkt.de). We looked at them separately in [Pay or okay](/articles/pay-or-okay).
+
+To feel the difference between one click and several, try this one:
+
+<BannerGame />
+
+## Size, colour and other tricks
+
+A reject button alone doesn’t make a banner fair. It also has to be one that you notice. Why small things like colour have such an effect is explained in [How cookie banners nudge you](/articles/cookie-banner-tricks).
+
+The classic trick is a big green “Accept” and a tiny grey link for everything else. I expected to find a lot of it. On 41 banners, we could compare both buttons on the first page. There was not one where “Reject” was only a link, and none where it was clearly smaller. On [duolingo.com](/report/duolingo.com), it was hard to read, white on light blue, but so was “Accept”.
+
+What remains is colour. On [otto.de](/report/otto.de), “OK” is red and the reject button light grey. On [lidl.de](/report/lidl.de), “Zustimmen” is blue and “Ablehnen” white. [cloudflare.com](/report/cloudflare.com) and [strato.de](/report/strato.de) do the same with orange and blue. That is allowed, and we don’t deduct points for it. But nobody picks a signal colour by accident.
+
+The honest version isn’t hard. [slack.com](/report/slack.com), [netflix.com](/report/netflix.com), [github.com](/report/github.com) and [zdf.de](/report/zdf.de) show two buttons in the same colour and nearly the same size.
+
+<Ad />
+
+## The switches you don’t see
+
+So much for the first page. Many decisions are hidden one level deeper.
+
+If you open the settings instead, you find switches for each purpose. The rules say optional ones have to start switched off. On 45 of the 47 sites where we could check, they did. The two exceptions were [kleinanzeigen.de](/report/kleinanzeigen.de) and [autoscout24.de](/report/autoscout24.de).
+
+More interesting is the category you can’t switch off, usually called “strictly necessary”. On 20 sites, we could read the list of what the site files there. On 13 of them, it contained at least one item that we would call something else, for example analytics or preferences. Twenty sites are too few to generalise, and the line is not always sharp. But it is a good reason not to take the word “necessary” too literally.
+
+## Changing your mind
+
+Suppose you clicked “Accept” in a hurry, and regret it a day later.
+
+Withdrawing consent has to be as easy as giving it. In practice, that means a button that stays on the page or a link at the bottom. We found one of the two on 46 of 74 sites. On the other 28, we found nothing.
+
+<Highlight>One click to say yes, and no visible way to take it back.</Highlight>
+
+That doesn’t prove there is none. It may be somewhere in the privacy policy. But if our scanner can’t find it on the page, most people won’t either.
+
+## Your turn
+
+Enough numbers. How would you rank the different kinds of banner?
+
+<BannerTierList />
+
+## Sixteen banners that pass
+
+Sixteen of the 94 banners passed every check we could measure, with both buttons recorded: [aldi-sued.de](/report/aldi-sued.de), [aok.de](/report/aok.de), [bolt.eu](/report/bolt.eu), [discord.com](/report/discord.com), [github.com](/report/github.com), [mediamarkt.de](/report/mediamarkt.de), [morgen.so](/report/morgen.so), [netflix.com](/report/netflix.com), [nintendo.com](/report/nintendo.com), [roblox.com](/report/roblox.com), [saturn.de](/report/saturn.de), [slack.com](/report/slack.com), [taz.de](/report/taz.de), [verivox.de](/report/verivox.de), [weather.com](/report/weather.com) and [zdf.de](/report/zdf.de).
+
+A fair banner is not the same as a private site. Some of these load plenty of trackers once you agree, and a few start before you do. It means only that you get a real choice, and that using it takes one click.
+
+<Advice>
+
+## What you can do
+
+- **Look for the plain button.** If one is colourful and the other isn’t, the plain one is usually the one that says no.
+- **No reject button? Open the settings.** On 10 sites, “Reject all” was waiting there. If you only find “Save”, check that the optional switches are off and press it.
+- **Look at the bottom of the page.** “Cookie settings” or “Privacy settings” in the footer reopens the banner on many sites.
+- **Check the report.** Every [DataDeal report](/reports) with a banner shows how easy it was to refuse.
+
+</Advice>
+
+<Method>
+
+## How we measured
+
+DataDeal reads the banner on the first visit: its buttons, their labels, size, colours and contrast, and where it can the settings behind it. It then follows how to refuse. “Clearly smaller” means less than 70% of the area of the accept button, “fainter” a contrast below 3 to 1.
+
+Our 175 reports contain 98 recorded banners. I left out 4, because we found nothing on those sites that needs your consent. Sites without a recorded banner either show none, or were scanned in a way that didn’t capture it. For single questions, the numbers are smaller, because not every banner could be read completely.
+
+The scans were taken between 28 November and 31 December 2026 from the EU, so visitors elsewhere may see a different banner or none. The sites are big names, many of them German, not a random sample. None of this is legal advice. [The full methodology](/methodology) · [The live figures](/insights)
+
+</Method>

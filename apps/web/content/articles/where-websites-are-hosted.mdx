@@ -1,0 +1,109 @@
+When you open the website of a German newspaper, you probably don’t think about where it comes from. It is a German paper, in German, for readers in Germany. In many cases, though, it reaches you through an American company.
+
+Every website has to be delivered by a computer somewhere. Hardly any company runs that computer itself. Most rent the service from a specialist, much like a shop that hands its parcels to a delivery firm. And like the delivery firm, that specialist knows who gets something, and when.
+
+This is worth knowing because the company in the middle has to follow the laws of its own country. If it is American, US authorities can demand data from it, even if the computer stands in Frankfurt.
+
+So I looked up who delivers the 174 websites in our scans for which we know it. This article shows who they are, what they can see, and when you should care.
+
+<Guess
+  question="Of 75 websites with a German .de address, how many reach you through an American company?"
+  answer={56}
+  total={75}
+  unit="of 75 sites"
+>
+  56 of 75, three in four. Among all 174 sites, it is 139.
+</Guess>
+
+<ShortVersion>
+
+- **139 of 174** sites are delivered by an American company. Among the 75 sites with a .de address, it is **56**.
+- Four companies carry two thirds of all sites: Akamai, Amazon, Cloudflare and Fastly.
+- It is possible without them. [spiegel.de](/report/spiegel.de), [heise.de](/report/heise.de), [tk.de](/report/tk.de) and [commerzbank.de](/report/commerzbank.de) are delivered by German companies.
+- A provider outside the EU doesn’t mean your data is misused. It means one more company, under another country’s law, is involved in every visit.
+
+</ShortVersion>
+
+<Ad />
+
+## Four companies, two thirds of the sites
+
+When your browser opens a page, it first contacts one particular computer. We looked up which company that computer’s network belongs to. This is who answered:
+
+<FigureTable
+  label="Who delivers the websites we scanned"
+  total={174}
+  columns={["Provider", "Country", "Sites"]}
+  rows={[
+    ["Akamai", "US", "38"],
+    ["Amazon Web Services", "US", "34"],
+    ["Cloudflare", "US", "33"],
+    ["Fastly", "US", "14"],
+    ["Google Cloud", "US", "6"],
+    ["Microsoft Azure", "US", "4"],
+    ["Hetzner", "Germany", "4"],
+    ["SOPRADO", "Germany", "3"],
+    ["All others", "", "38"],
+  ]}
+  emphasis={2}
+  caption="The company whose network answered when we opened the homepage of 174 sites."
+/>
+
+Most of these names are not hosting companies in the old sense. Akamai, Cloudflare and Fastly run delivery networks: thousands of computers around the world that keep copies of a site close to its visitors and shield it from attacks. The site’s own server may stand somewhere else entirely, even in Germany. But your browser never talks to it directly. It talks to the network in front.
+
+That is why a big site rarely goes without one. It is faster, and it survives an attack that would knock out a single server.
+
+## Who does it differently
+
+So is there a way around the big four? For some, there is. It depends a lot on the kind of site.
+
+Banks are the most cautious group. [commerzbank.de](/report/commerzbank.de) answers from its own network, [dkb.de](/report/dkb.de) and [sparkasse.de](/report/sparkasse.de) from the German provider SOPRADO. But [deutsche-bank.de](/report/deutsche-bank.de) and [n26.com](/report/n26.com) use Amazon.
+
+News sites are the opposite: 29 of 35 are delivered by an American company. That includes public broadcasters. [tagesschau.de](/report/tagesschau.de), [zdf.de](/report/zdf.de) and [ardmediathek.de](/report/ardmediathek.de), all paid for by the German licence fee, come through Akamai. The exceptions include Der Spiegel, which uses Link11, heise with Plus.line and [golem.de](/report/golem.de) with SysEleven, all German companies.
+
+In health, [tk.de](/report/tk.de) runs on the insurer’s own network, while the doctor booking site [doctolib.de](/report/doctolib.de) sits behind Cloudflare.
+
+And we are no better: [datadeal.app](/report/datadeal.app) is behind Cloudflare too, and [our own report](/report/datadeal.app) deducts points for it.
+
+<Ad />
+
+## What the provider can see
+
+Is any of this a problem for you? That depends on what the company in the middle gets to know.
+
+Whoever delivers a page knows your IP address, the time and the address of the page you opened. A delivery network usually also has to decrypt the connection to do its job, so technically, it can see what passes through it, including what you type into a form. These companies are bound by contracts with the site, and I have no indication that any of them reads along.
+
+<Highlight>
+  The question isn’t who reads along. It is who could be made to.
+</Highlight>
+
+American companies can be obliged by US law to hand over data to authorities, even when it is stored on a server in Europe. So “our servers are in Frankfurt” is only half an answer if the company behind them is American.
+
+## Is it allowed?
+
+Yes, in principle. Since 2023, an agreement between the EU and the US allows personal data to be sent to American companies that have signed up to its rules. The EU’s General Court confirmed it in September 2025. An appeal is [still before the Court of Justice](https://www.dataguidance.com/news/eu-cjeu-admits-microsoft-intervener-appeal-concerning), which has struck down both predecessors.
+
+So this is not an accusation. In our score, hosting outside the EU costs points because your data ends up in the reach of a law you have no say in, not because the site did something forbidden. Compared with [advertising trackers](/articles/companies-that-see-you-most), it is a small deduction.
+
+<Advice>
+
+## What you can do
+
+- **Don’t panic about a news site.** That a delivery network knows you read an article is a minor matter next to the advertising companies on the same page.
+- **Look closer when it’s sensitive.** For your bank, your doctor or your email, it is fair to ask where the data goes. The privacy policy has to name recipients and transfers outside the EU.
+- **Choose where you can.** For many services, there are European alternatives. Each [DataDeal report](/reports) shows who delivers the site.
+- **A VPN doesn’t solve this.** It hides your IP address from the site, but everything you send still passes through the same provider.
+
+</Advice>
+
+<Method>
+
+## How we measured
+
+For each homepage, we look up which network its address belongs to and which company runs that network. The country is the company’s home country, not the place where the server stands. That place can’t be determined reliably from outside, because delivery networks answer from many locations.
+
+We only see the first computer. What stands behind it, for example a database at another provider, is invisible to us. Two sites, [instagram.com](/report/instagram.com) and [whatsapp.com](/report/whatsapp.com), don’t count as American here because Meta’s network is registered to its Irish company, although the parent company is American. The real number is therefore rather higher than 139.
+
+The figures come from scans between 28 November and 31 December 2026. The sites are big names, many of them German, not a random sample. None of this is legal advice. [The full methodology](/methodology) · [The live figures](/insights)
+
+</Method>

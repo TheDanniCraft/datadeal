@@ -1,12 +1,24 @@
-Most cookies are boring. One remembers your language, one keeps you logged in, one stores your answer to the cookie banner. The ones that matter for your privacy are a much smaller group: advertising IDs. They are the reason an ad for the shoes you looked at follows you to a weather site. This guide explains what such an ID is, how it differs from a harmless cookie, and who received one in the 128 sites we have scanned so far.
+You look at a pair of shoes in an online shop. You don’t buy them. An hour later, the same shoes appear next to the weather forecast, on a completely different website. How does the weather site know?
 
-## The short version
+It doesn’t. But an advertising company that works with both sites does, because it has given your browser a number. That number is called an **advertising ID**. It usually sits in a cookie, a small note that a website stores in your browser.
+
+Most cookies are boring. One remembers your language, one keeps you logged in, one stores your answer to the cookie banner. Advertising IDs are a much smaller group, and the one that matters most for your privacy.
+
+This guide explains what such an ID is, how it differs from a harmless cookie, and who received one on the 128 sites we have scanned so far.
+
+Try it out. You are the shopper, and you can watch what the advertising company writes down about you:
+
+<AdNumber />
+
+<ShortVersion>
 
 - An advertising ID is a random code stored in your browser that lets an ad company recognise you again, on the same site and often on others.
 - On 70 of 128 sites, our browser ended up with at least one advertising ID. Google stored or received one on 57 of them, Meta on 32 and Microsoft on 29.
 - On 25 sites, an advertising ID was already there **before** we answered the cookie banner.
 - After “Accept all”, a typical site left **15 advertising IDs** from **6 companies** in our browser. On news sites, the typical figure was 14 companies.
 - Most of these IDs are meant to last: 88% of advertising ID cookies were set to live longer than a month, a third longer than a year.
+
+</ShortVersion>
 
 <Ad />
 
@@ -100,6 +112,8 @@ Advertising IDs are built to last, because an ID that disappears after an hour c
 
 Google’s `IDE` cookie, for example, was set to last more than a year on all 41 sites where we found it. Unless you delete it, the same ID can follow your browser for that whole time.
 
+<Advice>
+
 ## What you can do
 
 - **Reject when you can.** Where a site offers a working reject button, it keeps most advertising IDs away. See our study of [what “Reject all” really does](/articles/what-reject-all-does).
@@ -107,8 +121,14 @@ Google’s `IDE` cookie, for example, was set to last more than a year on all 41
 - **Use a browser with tracking protection.** Firefox, Safari and Brave block or limit many third-party IDs by default. First-party IDs like `_fbp` are harder to block, but clearing them regularly helps.
 - **Check a site before you agree.** Every DataDeal report lists the companies that stored or received an ID, and whether that happened before you had a say.
 
+</Advice>
+
+<Method>
+
 ## How we measured
 
 DataDeal opens each site in a fresh browser on a server in the EU, without an account or history: once leaving the banner alone, once after “Reject all” and once after “Accept all”. It records every cookie and stored value, checks whether the value looks like an identifier, and classifies each item by company and purpose. For this guide, an advertising ID is a stored value or outside connection that carries an identifier and is classified as advertising.
 
 The figures come from the scans behind the public reports, taken between 28 November and 9 December 2026. 128 of the 129 sites had a stored-data inventory; we could press “Accept all” on 57. Each visit lasts a few seconds on the homepage and a few more pages, without logging in or buying anything, so some IDs load later and are missing here. Our classification can also miss an ID or assign it to the wrong purpose, and vendor names were grouped into parent companies by hand. [The full methodology](/methodology) · [All reports](/reports)
+
+</Method>

@@ -3,10 +3,10 @@
   "name": "@datadeal/collector",
   "dependencies": {
     "@datadeal/contracts": "workspace:*",
-    "tldts": "7.5.5"
+    "tldts": "7.6.10"
   },
   "devDependencies": {
-    "playwright": "1.65.1"
+    "playwright": "1.66.1"
   },
   "exports": {
     "./request-fields": "./request-fields.ts",

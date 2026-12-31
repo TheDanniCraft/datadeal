@@ -1,0 +1,112 @@
+You want to be completely private on the internet? Good news. There is a method that really works, and it takes one click:
+
+<GetPrivate />
+
+<ShortVersion>
+
+- **Nobody is invisible online.** Every page you open learns your IP address and a few things about your browser. It can’t work without that.
+- You can still **share a lot less**, and most of it takes minutes, not a new life.
+- Begin with **a content blocker, a password manager and the word “no”**. The VPN comes later.
+
+</ShortVersion>
+
+<Ad />
+
+## Being online means giving something away
+
+It isn’t a conspiracy, it’s how the thing works. If you order a pizza, the restaurant needs an address to send it to. A website needs one too, and that is your **IP address**. Without it, the page couldn’t find its way to you.
+
+Your browser introduces itself as well. It says what it is called, which system it runs on and which language you would like. That is the **user agent** and its companions. And if a website asks further, it learns the size of your screen, the time zone and much more. Put together, this makes [a fingerprint](/articles/browser-fingerprinting) that often fits only you.
+
+You can’t turn all of that off. You could only stay away.
+
+So the question isn’t “How do I become invisible?” but “Who gets to see how much, and do I want that?”. And there you can do quite a lot.
+
+<Highlight>
+  Privacy isn’t a switch. It’s more like brushing your teeth: a little every day
+  helps more than one heroic weekend.
+</Highlight>
+
+## Let somebody else do the blocking
+
+On many pages, most of the requests have nothing to do with what you came for. Somebody would have to sort them out, very quickly. You, for example:
+
+<TrackerGame />
+
+Exhausting, isn’t it? A **content blocker** does exactly this, on every page, in milliseconds. uBlock Origin for Firefox is a good one, and it’s free. Some browsers, such as Brave, have one built in.
+
+You may have noticed the other side too. If you block too much, the page breaks. That happens to real blockers as well. Then you turn it off for this one page and carry on.
+
+<Ad />
+
+## And the VPN?
+
+If you watch YouTube, you might think that a VPN is the first step. I’d say it is the fifth.
+
+It does do something: websites see the address of the VPN company instead of yours, and your internet provider no longer sees which sites you visit. But somebody still sees it, and that is **the VPN company**. You haven’t got rid of the person watching. You have swapped them.
+
+Of course, they all say the same: no logs, we store nothing, we know nothing. That may well be true. You just can’t check it from your sofa. There are examples of both:
+
+- In 2017, the FBI was looking for a stalker. The provider **PureVPN**, which advertised with “no logs”, [could tell them](https://www.theregister.com/2017/10/08/vpn_logs_helped_unmask_alleged_net_stalker_say_feds/) that the same customer had connected from two particular addresses. It is good that the suspect was found. But it wasn’t what customers had been led to expect.
+- In 2023, at least six police officers with a search warrant stood in the office of **Mullvad** in Sweden. According to the company, [they left with nothing](https://mullvad.net/en/blog/mullvad-vpn-was-subject-to-a-search-warrant-customer-data-not-compromised), because there was no customer data to take.
+
+So a promise is worth as much as the company that makes it. If you want one, choose one that has been checked by others, and that you pay for. What a VPN hides from whom is something you can [try out here](/articles/private-window-and-vpn).
+
+### Even the good ones know your card
+
+Proton is one of the companies that people trust with their private mail, and there are good reasons for that. It can’t read what is stored in your mailbox. Even so, one of its customers was identified, and the mail had nothing to do with it.
+
+The FBI wanted to know who was behind an anonymous Proton address used by a protest group in Atlanta. It asked the authorities in Switzerland, where Proton is based, and they ordered Proton to hand over what it had. That wasn’t the mail. It was **the trace of a credit card payment**, and behind a card there is a name. The case [became public in March 2026](https://www.404media.co/proton-mail-helped-fbi-unmask-anonymous-stop-cop-city-protestor/).
+
+Proton [points out](https://cyberinsider.com/proton-mail-payment-data-helped-fbi-identify-stop-cop-city-account-holder/) that it gave nothing to the FBI directly, that it has to follow Swiss law, and that you can pay with cash or cryptocurrency too. All fair. But who thinks of that when the payment form is already open?
+
+<Highlight>
+  Encryption protects what you write. It doesn’t hide who paid for it.
+</Highlight>
+
+For most of us, that’s no reason to leave. A shop or an ad company can’t simply ask Proton for your name. It only shows the difference between **private** and **anonymous**: private means that nobody reads along. Anonymous means that nobody knows it’s you. The second one is much harder, and one card payment is enough to lose it.
+
+## What is really worth it?
+
+<FigureTable
+  label="Steps to more privacy, sorted by how much they bring for the effort"
+  columns={["Step", "Effort", "Helps against"]}
+  rows={[
+    ["Say no in cookie banners", "One click", "Ad companies"],
+    ["Install a content blocker", "Two minutes", "Ad companies, trackers"],
+    ["Clear out app permissions", "Ten minutes", "Curious apps"],
+    ["Password manager", "One evening", "Leaks, break-ins"],
+    ["Email aliases", "Seconds per sign-up", "Leaks, spam, matching"],
+    ["VPN", "A few euros a month", "Your provider, open Wi-Fi"],
+    ["Your own server", "Your weekends", "Big companies"],
+    ["Uninstall the browser", "One click", "Everything, including fun"],
+  ]}
+  caption="The order is our opinion, not a measurement. If you’re in danger, for example from a violent ex-partner, other things come first."
+/>
+
+You don’t need all of it. The first three take a quarter of an hour together and bring more than most things that are sold to you.
+
+<Advice>
+
+## Your quarter of an hour
+
+- **Minutes 1 to 2:** install a content blocker.
+- **Minutes 3 to 8:** go through the permissions on your phone. Which app may see your location, and why does the torch want your contacts?
+- **Minutes 9 to 11:** delete [the advertising ID](/articles/advertising-ids-explained) on your phone, or turn off tracking.
+- **Minutes 12 to 15:** delete one account that you no longer need. Just one. Next week, another one.
+- **From then on:** say no in banners, and give new accounts [their own email address](/articles/email-aliases-explained) and a password of their own.
+- **For the curious:** the EFF’s [Cover Your Tracks](https://coveryourtracks.eff.org/) shows how recognizable your browser is.
+
+</Advice>
+
+And if it all gets too much: the button at the top still works.
+
+<Method>
+
+## Where this comes from
+
+The two VPN cases are described in the linked reports. The one about Mullvad comes from the company itself. The Proton case was uncovered by 404 Media from a court document; at the time of the reports, in March 2026, the person hadn’t been charged. In the PureVPN case, the details come from the investigators’ complaint.
+
+The trackers in the game are made up, their kinds aren’t. No browser was harmed in the making of this article.
+
+</Method>

@@ -831,6 +831,43 @@ export function connect(url: string, { reusePool = false } = {}) {
         set scanning = excluded.scanning, reason = excluded.reason, seen_at = now()`;
       await sql`delete from worker_heartbeats where seen_at < now() - interval '1 day'`;
     },
+    /** Hearts readers gave an article; 0 before the first one. */
+    async articleHearts(article: string) {
+      const [row] = await sql<{ hearts: number }[]>`
+        select hearts from article_hearts where article = ${article}`;
+      return row?.hearts ?? 0;
+    },
+    /** Adds hearts to an article and returns its new total. */
+    async addArticleHearts(article: string, hearts: number) {
+      const [row] = await sql<{ hearts: number }[]>`
+        insert into article_hearts (article, hearts) values (${article}, ${hearts})
+        on conflict (article) do update
+        set hearts = article_hearts.hearts + excluded.hearts
+        returning hearts`;
+      return row!.hearts;
+    },
+    /**
+     * Claims the articles nobody has been told about yet, so only one server
+     * announces each. The very first call only remembers what is already
+     * online and claims nothing.
+     */
+    async claimUnannouncedArticles(articles: readonly string[]) {
+      return sql.begin(async (tx) => {
+        await tx`lock table announced_articles in exclusive mode`;
+        const [{ first }] = await tx<[{ first: boolean }]>`
+          select not exists (select 1 from announced_articles) as first`;
+        const added = await tx<{ article: string }[]>`
+          insert into announced_articles (article)
+          select unnest(${[...articles]}::text[])
+          on conflict (article) do nothing returning article`;
+        return first ? [] : added.map((row) => row.article);
+      });
+    },
+    /** Gives claimed articles back when their mail was refused. */
+    async releaseArticles(articles: readonly string[]) {
+      await sql`delete from announced_articles
+        where article = any(${[...articles]}::text[])`;
+    },
     /**
      * Whether scans run: a worker that can scan checked in within the last
      * three minutes. False while every worker lacks its AI key or is down.

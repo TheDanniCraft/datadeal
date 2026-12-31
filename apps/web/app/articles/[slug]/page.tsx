@@ -3,8 +3,9 @@ import type { MDXContent } from "mdx/types";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { appOrigin, brand, siteConfig } from "@datadeal/config";
-import { PageHeader } from "../../page-header";
+import { buttonVariants } from "@heroui/styles";
 import {
+  articleChanged,
   articleDate,
   articles,
   findArticle,
@@ -17,16 +18,158 @@ import { adsenseSlots, sampleDisplayUnit } from "../../../lib/ads/adsense";
 import NewsSites from "../../../content/articles/news-sites-before-you-accept.mdx";
 import OnlineShops from "../../../content/articles/online-shops-few-cookies.mdx";
 import RejectAll from "../../../content/articles/what-reject-all-does.mdx";
+import BePrivate from "../../../content/articles/be-private-online.mdx";
+import DataLeaks from "../../../content/articles/data-leaks-of-2026.mdx";
+import SelfHosting from "../../../content/articles/is-self-hosting-always-better.mdx";
+import EmailAliases from "../../../content/articles/email-aliases-explained.mdx";
+import DataRemoval from "../../../content/articles/data-removal-services.mdx";
+import AskForData from "../../../content/articles/ask-a-company-for-your-data.mdx";
+import SignInWithGoogle from "../../../content/articles/sign-in-with-google.mdx";
+import DeletingCookies from "../../../content/articles/deleting-cookies-is-not-enough.mdx";
+import AuctionBehindAds from "../../../content/articles/the-auction-behind-every-ad.mdx";
+import PrivateWindow from "../../../content/articles/private-window-and-vpn.mdx";
+import ReadPolicy from "../../../content/articles/read-a-privacy-policy.mdx";
+import FakeCaptchas from "../../../content/articles/fake-captchas-that-install-malware.mdx";
+import TrackingPixels from "../../../content/articles/tracking-pixels-in-emails.mdx";
+import CaptchasGetWeirder from "../../../content/articles/why-captchas-get-weirder.mdx";
+import CaptchasToTry from "../../../content/articles/captchas-to-try.mdx";
+import CookieBannerTricks from "../../../content/articles/cookie-banner-tricks.mdx";
+import WhenTrackingProtects from "../../../content/articles/when-tracking-protects-you.mdx";
+import WhyWebsitesWantCookies from "../../../content/articles/why-websites-want-cookies.mdx";
+import CheckWebsiteYourself from "../../../content/articles/check-a-website-yourself.mdx";
+import HowLongCookiesLast from "../../../content/articles/how-long-cookies-last.mdx";
+import CookieBannerCheck from "../../../content/articles/cookie-banner-check.mdx";
+import WhereWebsitesAreHosted from "../../../content/articles/where-websites-are-hosted.mdx";
+import BrowserFingerprinting from "../../../content/articles/browser-fingerprinting.mdx";
 import CompaniesThatSeeYouMost from "../../../content/articles/companies-that-see-you-most.mdx";
 import PayOrOkay from "../../../content/articles/pay-or-okay.mdx";
 import StateDec2026 from "../../../content/articles/state-of-tracking-december-2026.mdx";
 import BanksHealth from "../../../content/articles/banks-and-health-insurers.mdx";
 import AdIds from "../../../content/articles/advertising-ids-explained.mdx";
+import { ArticleArt } from "../article-art";
+import { ArticleList } from "../article-list";
 import { ArticleAd } from "./article-ad";
+import { Advice, Highlight, Method, ShortVersion } from "./article-boxes";
+import { BannerTierList, BannerWorkshop } from "./banner-demos";
+import { CaptchaRace } from "./captcha-race";
+import {
+  DiceCaptcha,
+  HoldCaptcha,
+  LetterCaptcha,
+  OrderCaptcha,
+  PictureCaptcha,
+  PointerPath,
+  SliderCaptcha,
+  SoundCaptcha,
+  SumCaptcha,
+  TrapCaptcha,
+  TrustScore,
+  TurnCaptcha,
+} from "./captchas";
+import { NewsletterForm } from "../newsletter-form";
+import { newsletterSiteKey } from "../../../lib/newsletter";
+import { AliasGame } from "./alias-game";
+import { GetPrivate } from "./get-private";
+import { HowTheyGotIn } from "./how-they-got-in";
+import { ServerYear } from "./server-year";
+import { TrackerGame } from "./tracker-game";
+import { AdAuction } from "./ad-auction";
+import { WhoDeletes } from "./who-deletes";
+import { HidingPlaces } from "./hiding-places";
+import { LetterBuilder } from "./letter-builder";
+import { SignInChoice } from "./sign-in-choice";
+import { PolicyHunt } from "./policy-hunt";
+import { WhoSeesIt } from "./who-sees-it";
+import { ArmsRace } from "./arms-race";
+import { ArrowCaptcha } from "./arrow-captcha";
+import { HashCompare } from "./hash-compare";
+import { WorkCaptcha } from "./work-captcha";
+import { CookieQuiz } from "./cookie-quiz";
+import { AdNumber, PressTheButton, YourDay } from "./data-demos";
+import { Guess } from "./guess";
+import { BannerGame } from "./banner-game";
+import { BrowserAnswers } from "./browser-answers";
+import { FakeCaptcha } from "./fake-captcha";
+import { MailPixel } from "./mail-pixel";
+import { CookieClock } from "./cookie-clock";
+import { RobotCheck } from "./robot-check";
+import { SmallSite } from "./small-site";
+import { ArticleHeart } from "./article-heart";
+import { ArticleContents } from "./article-contents";
 import { FigureTable } from "./figure-table";
+
+/** The interactive parts articles can use. */
+const demos = {
+  AdAuction,
+  AdNumber,
+  AliasGame,
+  BannerGame,
+  BannerTierList,
+  BannerWorkshop,
+  BrowserAnswers,
+  CaptchaRace,
+  CookieClock,
+  CookieQuiz,
+  DiceCaptcha,
+  FakeCaptcha,
+  GetPrivate,
+  Guess,
+  HidingPlaces,
+  HoldCaptcha,
+  HowTheyGotIn,
+  LetterBuilder,
+  LetterCaptcha,
+  MailPixel,
+  OrderCaptcha,
+  PictureCaptcha,
+  PointerPath,
+  PolicyHunt,
+  PressTheButton,
+  RobotCheck,
+  ServerYear,
+  SignInChoice,
+  SliderCaptcha,
+  SmallSite,
+  SoundCaptcha,
+  SumCaptcha,
+  TrackerGame,
+  TrapCaptcha,
+  TrustScore,
+  TurnCaptcha,
+  WhoDeletes,
+  WhoSeesIt,
+  WorkCaptcha,
+  ArrowCaptcha,
+  ArmsRace,
+  HashCompare,
+  YourDay,
+};
 
 /** Each article's body, written in content/articles. */
 const bodies: Record<ArticleSlug, MDXContent> = {
+  "be-private-online": BePrivate,
+  "data-leaks-of-2026": DataLeaks,
+  "is-self-hosting-always-better": SelfHosting,
+  "email-aliases-explained": EmailAliases,
+  "data-removal-services": DataRemoval,
+  "ask-a-company-for-your-data": AskForData,
+  "sign-in-with-google": SignInWithGoogle,
+  "deleting-cookies-is-not-enough": DeletingCookies,
+  "the-auction-behind-every-ad": AuctionBehindAds,
+  "private-window-and-vpn": PrivateWindow,
+  "read-a-privacy-policy": ReadPolicy,
+  "fake-captchas-that-install-malware": FakeCaptchas,
+  "tracking-pixels-in-emails": TrackingPixels,
+  "why-captchas-get-weirder": CaptchasGetWeirder,
+  "captchas-to-try": CaptchasToTry,
+  "cookie-banner-tricks": CookieBannerTricks,
+  "when-tracking-protects-you": WhenTrackingProtects,
+  "why-websites-want-cookies": WhyWebsitesWantCookies,
+  "check-a-website-yourself": CheckWebsiteYourself,
+  "how-long-cookies-last": HowLongCookiesLast,
+  "cookie-banner-check": CookieBannerCheck,
+  "where-websites-are-hosted": WhereWebsitesAreHosted,
+  "browser-fingerprinting": BrowserFingerprinting,
   "companies-that-see-you-most": CompaniesThatSeeYouMost,
   "pay-or-okay": PayOrOkay,
   "state-of-tracking-december-2026": StateDec2026,
@@ -66,6 +209,7 @@ export async function generateMetadata({
       ...metadata.openGraph,
       type: "article",
       publishedTime: article.published,
+      modifiedTime: articleChanged(article),
       authors: [authors[article.author].name],
     },
   };
@@ -92,6 +236,11 @@ export default async function ArticlePage({
       }
     />
   );
+  // The two that follow in the list, starting over at its end.
+  const position = articles.indexOf(article);
+  const next = [1, 2].map(
+    (step) => articles[(position + step) % articles.length],
+  );
   const origin = appOrigin();
   // Tells search engines what the page is, who wrote it and when.
   const structured = {
@@ -100,6 +249,7 @@ export default async function ArticlePage({
     headline: article.title,
     description: article.description,
     datePublished: article.published,
+    dateModified: articleChanged(article),
     author: {
       "@type": "Person",
       name: author.name,
@@ -108,8 +258,9 @@ export default async function ArticlePage({
     publisher: { "@type": "Organization", name: brand.name, url: origin },
     mainEntityOfPage: `${origin}/articles/${article.slug}`,
   };
+  const siteKey = newsletterSiteKey();
   return (
-    <article className="mx-auto grid max-w-prose gap-8 py-10 md:py-16">
+    <article className="grid gap-12 py-10 md:gap-16 md:py-16">
       <script
         type="application/ld+json"
         // A fixed object of our own text, so nothing in it can close the tag.
@@ -117,25 +268,85 @@ export default async function ArticlePage({
           __html: JSON.stringify(structured).replace(/</g, "\\u003c"),
         }}
       />
-      <div className="grid gap-4">
-        <Link className={`${textLink} text-sm`} href="/articles">
-          All articles
-        </Link>
-        <PageHeader title={article.title}>{article.description}</PageHeader>
-        <p className="text-sm text-muted">
-          {article.topic} · By{" "}
-          <Link className={textLink} href={authorPath(article.author)}>
-            {author.name}
-          </Link>{" "}
-          ·{" "}
-          <time dateTime={article.published}>
-            {articleDate(article.published)}
-          </time>
-        </p>
+      <header className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
+        <div className="grid content-center gap-5">
+          <p className="text-sm text-muted">
+            <Link className={textLink} href="/articles">
+              Articles
+            </Link>{" "}
+            / {article.topic}
+          </p>
+          <h1 className="text-4xl leading-tight font-semibold tracking-tight text-balance md:text-5xl">
+            {article.title}
+          </h1>
+          <p className="max-w-prose text-lg leading-relaxed text-muted">
+            {article.description}
+          </p>
+          <p className="text-sm text-muted">
+            By{" "}
+            <Link className={textLink} href={authorPath(article.author)}>
+              {author.name}
+            </Link>{" "}
+            ·{" "}
+            <time dateTime={article.published}>
+              {articleDate(article.published)}
+            </time>{" "}
+            {articleChanged(article) !== article.published && (
+              <>
+                · Updated{" "}
+                <time dateTime={articleChanged(article)}>
+                  {articleDate(articleChanged(article))}
+                </time>{" "}
+              </>
+            )}
+            · {article.minutes} min read
+          </p>
+        </div>
+        <ArticleArt
+          slug={article.slug}
+          className="aspect-video self-center rounded-3xl"
+        />
+      </header>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-16">
+        <div
+          id="article"
+          className="w-full max-w-prose min-w-0 text-[1.0625rem] leading-relaxed [&_li]:mt-2 [&_ol]:mt-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mt-5 [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-6 [&_li]:marker:text-accent [&>p:first-child]:mt-0 [&>p:first-child]:text-xl [&>p:first-child]:leading-relaxed"
+        >
+          <Body
+            components={{
+              Ad: () => <div className="my-10 empty:hidden">{ad}</div>,
+              Advice,
+              FigureTable,
+              Highlight,
+              Method,
+              ShortVersion,
+              ...demos,
+            }}
+          />
+        </div>
+        <div className="grid content-start gap-8 self-start lg:sticky lg:top-8">
+          <ArticleContents articleId="article" />
+          <ArticleHeart slug={article.slug} />
+        </div>
       </div>
-      <div className="leading-relaxed [&_figure]:mt-6 [&_h2]:mt-10 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:tracking-tight [&_li]:mt-2 [&_ol]:mt-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mt-4 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-6">
-        <Body components={{ Ad: () => ad, FigureTable }} />
-      </div>
+      {siteKey && <NewsletterForm siteKey={siteKey} />}
+      <section
+        aria-labelledby="read-next"
+        className="grid gap-6 border-t border-border pt-10 md:pt-12"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 id="read-next" className="text-2xl font-semibold tracking-tight">
+            Read next
+          </h2>
+          <Link
+            href="/reports"
+            className={buttonVariants({ variant: "secondary" })}
+          >
+            Look up a website
+          </Link>
+        </div>
+        <ArticleList articles={next} heading="h3" />
+      </section>
     </article>
   );
 }

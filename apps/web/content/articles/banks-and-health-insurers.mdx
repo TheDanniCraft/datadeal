@@ -1,13 +1,29 @@
-Your bank knows what you earn. Your health insurer knows what you are treated for. So I was curious what their websites do before you have even logged in. We looked at the banks and health sites DataDeal has scanned so far: six banks, from [deutsche-bank.de](/report/deutsche-bank.de) and [commerzbank.de](/report/commerzbank.de) to [dkb.de](/report/dkb.de) and [n26.com](/report/n26.com), three statutory health insurers, [tk.de](/report/tk.de), [aok.de](/report/aok.de) and [barmer.de](/report/barmer.de), and four other health services, from the doctor booking site [doctolib.de](/report/doctolib.de) to the online pharmacy [docmorris.de](/report/docmorris.de).
+Your bank knows what you earn and what you spend it on. Your health insurer knows what you are treated for. There are few companies you have to trust more.
 
-The two groups turned out to be quite different. Banks behave much like ordinary websites. Health sites split into some of the quietest sites we have seen and some of the busiest.
+So you might expect their websites to be especially careful, and to keep advertising companies out. I was curious whether that is true, and looked at what happens in your browser when you open them, before you have even logged in.
 
-## The short version
+We have scanned six banks so far, from [deutsche-bank.de](/report/deutsche-bank.de) and [commerzbank.de](/report/commerzbank.de) to [dkb.de](/report/dkb.de) and [n26.com](/report/n26.com). On the health side, there are three statutory insurers, [tk.de](/report/tk.de), [aok.de](/report/aok.de) and [barmer.de](/report/barmer.de), and four other services, from the doctor booking site [doctolib.de](/report/doctolib.de) to the online pharmacy [docmorris.de](/report/docmorris.de).
+
+The two groups turned out to be quite different. Banks behave much like ordinary websites. Health sites split into some of the quietest we have seen and some of the busiest.
+
+<Guess
+  question="How many of the five banks we could rate sent data to Google and Meta once we accepted?"
+  answer={5}
+  total={5}
+  unit="of 5 banks"
+>
+  All of them. That doesn’t mean they passed on your account balance. It means
+  these companies learn that you visited your bank.
+</Guess>
+
+<ShortVersion>
 
 - Every bank we could rate sent data to **Google and Meta** once we accepted, and 4 of the 5 started tracking before we had made a choice.
 - On two of the three health insurers, [tk.de](/report/tk.de) and [barmer.de](/report/barmer.de), our browser contacted **no outside server at all**.
 - The other health services range from [doctolib.de](/report/doctolib.de) with 75 out of 100, the best score in this group, to [docmorris.de](/report/docmorris.de) with 24, the worst.
 - Rejecting made a real difference where we could test it. On [aok.de](/report/aok.de), it was worth **31 points** in our scan of 1 December.
+
+</ShortVersion>
 
 <Ad />
 
@@ -83,11 +99,17 @@ These are the companies we saw most often, counting a company once per site:
 
 All twelve rated sites are flagged for sending data outside the EU, against 91% of all sites. On most of them, that comes from Google, Meta and other US companies. On TK and Barmer, it rests on a single tool: Tealium, whose cookies sit on the insurer’s own address.
 
+<Advice>
+
 ## What you can do
 
 - **Reject when the button is there.** On deutsche-bank.de, aok.de and jameda.de, it removed most of the cookies.
 - **Clear cookies after rejecting.** IDs set before the choice, like those on dkb.de and barmer.de, stay in your browser when you reject.
 - **Check the services you use most.** Every site here has a free report, and the “Before you choose” part shows who your browser talked to before you had a say.
+
+</Advice>
+
+<Method>
 
 ## How we measured
 
@@ -96,3 +118,5 @@ DataDeal opens each site’s homepage, and where it can a few other pages, in a 
 Sites are sorted into categories automatically. We took the 6 sites filed under finance that are banks, leaving out check24.net, a comparison site. Health covers the 7 sites filed under health; shop-apotheke.com is filed under shops and isn’t counted here. ING has no score, so the shares count 5 banks.
 
 We never logged in. What happens inside online banking or a patient account is outside these figures, and so is anything that loads after the few seconds we watch each page. On commerzbank.de, tk.de and docmorris.de, our scanner didn’t find a privacy policy, which costs points; that may be a miss on our side. Twelve rated sites is a very small group: treat the comparisons as hints, not rules. [The full methodology](/methodology) · [The live figures for finance](/insights?g=category:finance) · [The live figures for health](/insights?g=category:health)
+
+</Method>

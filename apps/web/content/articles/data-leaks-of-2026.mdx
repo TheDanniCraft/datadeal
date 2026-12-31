@@ -1,0 +1,85 @@
+“We take the protection of your data very seriously.” If a letter starts like this, you already know what comes next.
+
+In December 2026 many people in Germany got such letters, some of them several. So let’s look at who lost what this year. But first, a little detective work:
+
+<HowTheyGotIn />
+
+<ShortVersion>
+
+- Attackers often don’t break into the company itself, but come in through **a service provider, an employee or an old program**.
+- A stolen password is annoying. A stolen **date of birth** is worse, because you can’t change it.
+- You can’t prevent leaks. But you can make sure that **one leak stays one leak**.
+
+</ShortVersion>
+
+<Ad />
+
+## Four from the last weeks
+
+**IKEA.** If you ever rated a wardrobe there, [your data may be gone](https://www.heise.de/en/news/Data-breaches-hit-IKEA-mydealz-Yodeck-Eurostar-and-Native-Instruments-11568159.html): first name, email address, order number. It wasn’t taken from IKEA, but from Yotpo, the company that runs the reviews. The same leak hit [a whole list of other brands](https://www.techradar.com/pro/security/ikea-confirms-some-customer-details-exposed-following-data-breach-at-third-party-provider), such as Casio and Patagonia. You had probably never heard of Yotpo. It knew you all the same.
+
+**Yazio.** The calorie counter from Erfurt lost names, dates of birth, weight and dietary goals. According to a report to the authorities in Texas, [26.5 million people](https://collectivebrain.de/yazio-datenleck/) are affected. Yazio says that no passwords were taken. That’s good, but most people would rather change a password than have their weight on the internet.
+
+**1Password.** Of all things, a password manager. An attacker offered a developer a job and gave them a “coding test” that [contained malware](https://1password.com/blog/security-incident-root-cause-remediation-nov-2026). In the end, names and email addresses of some customers were gone. The passwords weren’t: they are encrypted in such a way that [the company itself can’t read them](https://1password.com/blog/update-on-nov-2026-security-incident). More on that in a moment.
+
+**DoorDash.** The American delivery service noticed an attack in November. A collection with 274 million email addresses, names and postal addresses, said to come from it, [is now in the database of Have I Been Pwned](https://haveibeenpwned.com/PwnedWebsites). DoorDash hasn’t confirmed the number.
+
+## What usually gets lost
+
+<Guess
+  question="Out of 100 leaks that affected people in Germany, how many contained dates of birth?"
+  answer={92}
+  total={100}
+  unit="of 100 leaks"
+>
+  More than contained email addresses, at 75 of 100. A password can be changed
+  in two minutes. For a new birthday, you would need new parents.
+</Guess>
+
+The figure comes from the [situation report of the BSI](https://bsi-lagebericht.de/system/files/download/2026-11/Die%20Lage%20der%20IT-Sicherheit%20in%20Deutschland%202026_komplett_201126_0.pdf), Germany’s office for IT security. It counted 433 leaks between July 2025 and June 2026. The year before there were 461, so it is not even getting worse. It’s just staying bad.
+
+One of the main reasons the BSI gives is almost embarrassing: databases that can be reached from the internet and aren’t properly protected. Nobody has to break in there. That happens to large companies, and [to people with a server at home](/articles/is-self-hosting-always-better).
+
+<Ad />
+
+## Your data has more addresses than you think
+
+Every year Verizon evaluates thousands of break-ins worldwide. In [this year’s report](https://www.verizon.com/about/news/breach-industry-wide-dbir-finds), two figures stand out:
+
+- In **48 of 100** cases, another company was involved, such as a service provider. A year earlier it was far less.
+- **31 of 100** began with a hole in some software. For the first time, that is more than with stolen passwords.
+
+So it isn’t enough to trust the shop. You would also have to trust everybody the shop works with. How many there can be is something you see in our [reports](/reports): often it is dozens, and that is only what a browser can see.
+
+<Highlight>
+  The safest data is the data that nobody has. You can’t lose what you never
+  collected.
+</Highlight>
+
+This is why the case of 1Password is worth a second look. The break-in worked. But the most valuable things were useless to the attacker, because the company had never been able to read them. Yazio, on the other hand, had the names and birthdays right next to the weight, in the place where it analyses its users. For statistics, a number would have done.
+
+You can’t check that from the outside. But you can ask yourself before signing up: does a calorie counter really need my real date of birth?
+
+<Advice>
+
+## What you can do
+
+- **Look yourself up** at [Have I Been Pwned](https://haveibeenpwned.com/). It is free, shows known leaks, and can write to you when a new one is added.
+- **Use a different password everywhere.** Then a leak at the pizza place opens only the pizza place. A password manager remembers them for you. Yes, even after this article.
+- **Turn on two-step sign-in,** first for your email. Whoever has your inbox can reset everything else.
+- **Give away less.** Leave optional fields empty. If a date of birth is only there for a birthday voucher, it doesn’t have to be the right one.
+- **Use [an email alias](/articles/email-aliases-explained)** for every website. Then you can switch off the one that leaked.
+- **Don’t trust emails about a leak.** After every leak, fake ones go around, often with your real name. Don’t click on the link; open the website yourself.
+- **Ask.** The company has to tell you [what it had stored about you](/articles/ask-a-company-for-your-data).
+
+</Advice>
+
+<Method>
+
+## Where this comes from
+
+All cases and figures come from the linked statements, reports and press articles, as of 31 December 2026. Numbers of this kind often change for months. For Yazio, we rely on an article that evaluates the company’s statements and the report from Texas.
+
+The selection is ours, and not a ranking. The LastPass case in the game is from 2022, and [is described here](https://thehackernews.com/2023/03/lastpass-hack-engineers-failure-to.html).
+
+</Method>

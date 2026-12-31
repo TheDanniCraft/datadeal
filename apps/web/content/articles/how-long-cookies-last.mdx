@@ -1,0 +1,110 @@
+You read one article on a website you will never visit again. A year later, your browser may still carry a note from that visit.
+
+That note is a cookie: a small piece of text a website stores in your browser so that it can recognise it later. Every cookie comes with an instruction for when it should be deleted. Some disappear when you close the browser. Others are meant to stay for a year or more. The website decides, and it doesn’t have to tell you outside the small print.
+
+How long a cookie stays says a lot about what it is for. A shopping cart needs a few hours. Somebody who wants to know what you are interested in over the seasons needs much longer.
+
+So I took the **4,067 cookies** from our scans and sorted them by lifetime. This article shows which ones stay, who they belong to, and how to get rid of them.
+
+<ShortVersion>
+
+- **24%** of the cookies we found were set to last **more than a year**. Two thirds were set to last longer than a month.
+- More than half of the cookies a site needs to work are gone within a day. For advertising cookies, it is 11%.
+- After “Accept all”, a typical site left about **33 cookies**, 8 of them for more than a year.
+- On **55 of 175** sites, an analytics or advertising cookie with more than a year to live was there **before** we had answered the banner.
+
+</ShortVersion>
+
+<Ad />
+
+## Who stays how long
+
+Not every cookie does the same job, so I sorted them by purpose first. Read each row from left to right: the further left the big numbers are, the longer that kind of cookie stays.
+
+<FigureTable
+  label="How long cookies are set to last, by purpose"
+  columns={["Purpose", "Over a year", "Up to a year", "A month", "A day"]}
+  rows={[
+    ["Advertising", "30%", "51%", "9%", "11%"],
+    ["Analytics", "33%", "28%", "3%", "36%"],
+    ["Your banner choice", "15%", "66%", "11%", "8%"],
+    ["Security", "6%", "28%", "3%", "64%"],
+    ["Needed for the site", "7%", "14%", "23%", "57%"],
+    ["All cookies", "24%", "41%", "9%", "26%"],
+  ]}
+  caption="4,067 cookies from 175 sites, over all our visits. “A month” and “A day” mean up to that long; a day includes cookies that end with the browser session. Rows may not add up to 100% because of rounding."
+/>
+
+<CookieClock
+  rows={[
+    ["Advertising", 89, 80, 30],
+    ["Analytics", 64, 61, 33],
+    ["Security", 36, 33, 6],
+    ["Needed for the site", 43, 20, 7],
+  ]}
+/>
+
+There is a logic to it. A shopping cart or a login only has to survive your visit. A security check like Cloudflare’s `__cf_bm`, which we met on 49 sites, is only useful for minutes. But a cookie whose job is to recognise you is worth more the longer it lives.
+
+<Highlight>
+  The cookies you need are gone by tomorrow. The ones that watch you plan to
+  stay.
+</Highlight>
+
+One long-lived group is on your side, though: the cookies that remember your answer to the banner. If they were gone tomorrow, you would be asked again tomorrow.
+
+## The names behind the long ones
+
+Behind those percentages are a handful of companies whose cookies we met again and again.
+
+Google leads here too. On 77 of the 175 sites, at least one of its advertising or analytics cookies was set for more than a year. Microsoft follows with 41, Criteo with 24, TikTok and Adobe with 20 each.
+
+These are the ones you are most likely to find in your own browser:
+
+- **`IDE`** belongs to Google’s advertising network DoubleClick. We found it on 57 sites, every time with more than a year to live.
+- **`_ga`** is the visitor ID of Google Analytics, on 54 sites. Google’s own documentation gives it a default life of [two years](https://support.google.com/analytics/answer/11397207).
+- **`MUID`** is Microsoft’s advertising ID, on 39 sites.
+- **`_ttp`** belongs to TikTok, on 20 sites.
+
+What these IDs do is explained in [our guide to advertising IDs](/articles/advertising-ids-explained).
+
+<Ad />
+
+## Your browser has a say
+
+All of these figures are what the site asks for. Whether it gets it is another matter.
+
+A site can ask for any date it likes. Browsers don’t have to agree.
+
+Chrome cuts every cookie to [at most 400 days](https://developer.chrome.com/blog/cookie-max-age-expires), whatever the site asked for. So Google’s two years become a good thirteen months. Safari is much stricter with cookies that a script on the page creates: it deletes them after [seven days](https://webkit.org/tracking-prevention/) without you using the site.
+
+Our scans run in a browser with Chrome’s limit, so “over a year” here means between 365 and 400 days. But the date isn’t fixed. A site can set the cookie again on every visit, and the clock starts over. If you come back every few months, a cookie with a 400-day limit can stay with you for as long as you keep the device.
+
+## Does rejecting help?
+
+Partly. On 71 sites, we could measure a visit in which we rejected. On 23 of them, an analytics or advertising cookie with more than a year to live was still there at the end.
+
+Usually the reason isn’t that the button was ignored. The cookie had been set before we could press it, and rejecting rarely cleans up. That matches what we found in our [article on “Reject all”](/articles/what-reject-all-does).
+
+It also works without any of this. On [tk.de](/report/tk.de), [netzpolitik.org](/report/netzpolitik.org), [duckduckgo.com](/report/duckduckgo.com), [proton.me](/report/proton.me) and [signal.org](/report/signal.org), none of the cookies we saw was meant to last longer than a year. At the other end, [derstandard.at](/report/derstandard.at) left 23 such cookies after we accepted, and [nzz.ch](/report/nzz.ch) 22.
+
+<Advice>
+
+## What you can do
+
+- **Let your browser clean up.** Most browsers can delete cookies when you close them, with exceptions for the few sites where you want to stay signed in.
+- **Use a private window** for sites you visit once. Its cookies are gone when you close it, whatever date they carry.
+- **Reject, then delete.** If a site set cookies before you chose, clearing that site’s data once after rejecting removes them.
+- **Don’t delete the wrong ones.** If you clear everything, the banner choices go too, and every site asks again. That is annoying, not dangerous.
+
+</Advice>
+
+<Method>
+
+## How we measured
+
+DataDeal opens each homepage, and where it can a few other pages, in a fresh browser without an account or history: before any choice, after “Reject all” and after “Accept all”. For each cookie, it notes how long it is set to live at that moment. We sort that into groups and don’t keep the exact date, so this article can’t say more than “over a year”. The figures on “Accept all” come from the 90 sites where we could measure that visit.
+
+A cookie counts once per site and domain, even if we met it in several visits. The purpose is our classification and can be wrong in single cases; about 7% of the cookies stayed unclear. They and a few small groups, such as language settings, appear only in the last row. Other browser storage, such as local storage, has no expiry date at all and isn’t included. The scans were taken between 28 November and 31 December 2026, and the sites are big names, many of them German, not a random sample. [The full methodology](/methodology) · [The live figures](/insights)
+
+</Method>

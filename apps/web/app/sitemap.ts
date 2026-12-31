@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { appOrigin } from "@datadeal/config";
 import { database } from "../lib/reports";
-import { articles } from "../lib/articles";
+import { articleChanged, articles } from "../lib/articles";
 import { authorPath, authors, type AuthorSlug } from "../lib/authors";
 
 /** Pages that stand on their own, most important first. */
@@ -30,9 +30,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const reports = (await database?.publishedReportDomains()) ?? [];
   return [
     ...pages.map((path) => ({ url: origin + (path === "/" ? "" : path) })),
-    ...articles.map(({ slug, published }) => ({
-      url: `${origin}/articles/${slug}`,
-      lastModified: published,
+    ...articles.map((article) => ({
+      url: `${origin}/articles/${article.slug}`,
+      lastModified: articleChanged(article),
     })),
     ...Object.keys(authors).map((slug) => ({
       url: origin + authorPath(slug as AuthorSlug),

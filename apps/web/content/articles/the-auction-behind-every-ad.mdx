@@ -1,0 +1,104 @@
+You click on a news article. The text appears first, the ad a moment later. In that moment you were sold: your visit was offered to a crowd of companies, some of them bid for it, and the highest bidder got the space.
+
+It is over before you notice. So here it is in slow motion:
+
+<AdAuction />
+
+<ShortVersion>
+
+- Many ads are sold in an **auction that runs while the page loads**. It takes a fraction of a second.
+- To let companies bid, the website’s partners **send them details about you**: the page, your device, your rough location and often a number that stands for you.
+- **Everybody who is asked gets the details**, not just the winner. After “Reject all” there is usually much less to send.
+
+</ShortVersion>
+
+<Ad />
+
+## What happens in that moment
+
+The industry calls it real-time bidding. It goes roughly like this:
+
+1. The page tells one or more **ad exchanges** that there is space for an ad.
+2. The exchange writes a **bid request**, a short description of the space and of you, and sends it to many possible buyers.
+3. Each buyer decides within milliseconds what you are worth to them. Google gives them [between 80 and 1,000 milliseconds](https://developers.google.com/authorized-buyers/rtb/start) to answer.
+4. The best offer wins, and its ad appears.
+
+A shoe shop that knows you looked at boots yesterday pays more than one that only knows somebody is reading the news. That is why the profile is worth so much, and why so many companies want to recognize you.
+
+## What it says about you
+
+A bid request is a small file. Shortened, and with made-up values, it looks like this:
+
+```json
+{
+  "site": { "page": "https://news.example/rent-prices" },
+  "device": {
+    "ip": "203.0.113.0",
+    "geo": { "country": "DEU", "city": "Hamburg", "zip": "20095" },
+    "model": "Pixel",
+    "language": "de"
+  },
+  "user": { "id": "7f3a-91c2" }
+}
+```
+
+The fields are real. You can read about them in [Google’s guide for ad buyers](https://developers.google.com/authorized-buyers/rtb/request-guide). Your name isn’t in there. But the number stays the same for a while, so a company that sees it often can collect the pages that go with it. An article about rent says little. An article about rent, one about divorce and one about depression say a lot.
+
+Not every request contains everything. Google, for example, can cut off the last part of the IP address, and what is allowed depends on your choice in the cookie banner and on the country you are in.
+
+<Highlight>
+  Only one company wins the auction. But all of them have seen what was for
+  sale.
+</Highlight>
+
+## How often does this happen?
+
+The Irish Council for Civil Liberties looked into this in 2022. According to [its report](https://www.iccl.ie/digital-data/iccl-report-on-the-scale-of-real-time-bidding-data-broadcasts-in-the-u-s-and-europe/), the industry passes on data about people in the US and Europe 178 trillion times a year. For somebody in the US, that comes to 747 times a day. The council campaigns against this system, so it isn’t a neutral observer.
+
+We can’t see the auctions themselves, because many of them run between servers. But we can see which companies your browser contacts.
+
+<Guess
+  question="We clicked “Accept all” on 92 websites. How many of them then contacted a company from these auctions?"
+  answer={46}
+  total={92}
+  unit="of 92 sites"
+>
+  And hardly ever just one. On half of these 46 sites it was seven companies or
+  more, and on transfermarkt.de it was 24. Before the click, we saw it on 16
+  sites out of 175.
+</Guess>
+
+<Ad />
+
+## Is that even allowed?
+
+That has been argued about for years. The cookie banner writes your choice into a short code that travels along with the bid requests. In May 2025 a court in Brussels decided that [this code is itself personal data](https://www.dataprotectionauthority.be/the-market-court-rules-in-the-iab-europe-case) and that the industry association IAB Europe shares responsibility for it. The court didn’t hold the association responsible for what happens in the auctions afterwards.
+
+So the auctions carry on. What has become clearer is that nobody can say the code in the banner has nothing to do with you.
+
+## It also works without a profile
+
+An auction doesn’t need to know who you are. In the demo above, the bank wins without your data, because its ad suits the article. That is how newspaper ads have always worked: hiking boots next to the hiking report.
+
+For the website this often means less money per ad, and small sites in particular feel that. DataDeal shows ads as well, so we aren’t neutral here either. Our [advertising page](/advertising-disclosure) says what we use.
+
+<Advice>
+
+## What you can do
+
+- **Reject.** It is the one click that changes most here. Without your consent, much less about you should be passed on.
+- **Block third-party cookies.** Safari and Firefox largely do this by default. In Chrome you find it in the settings under privacy.
+- **Reset the advertising ID** on your phone, or delete it. [How that works](/articles/advertising-ids-explained) differs between iPhone and Android.
+- **Use a content blocker** if you want to be sure. The auction then often doesn’t start at all. Sites you like can be excepted, because they live on ads.
+
+</Advice>
+
+<Method>
+
+## How we counted
+
+We looked at the public DataDeal reports with a full inventory, 175 at the end of December 2026. On 92 of them our scanner could click “Accept all” and recorded who was contacted afterwards. We counted companies that run ad exchanges, sell ad space for websites or bid on it, such as Magnite, PubMatic, Index Exchange, Xandr and Criteo. We left out Google and Amazon, because contact with them can have many other reasons. A contact shows that the company was involved, not that an auction took place on that visit.
+
+The companies and prices in the demo are made up. Nothing about you is sent anywhere.
+
+</Method>

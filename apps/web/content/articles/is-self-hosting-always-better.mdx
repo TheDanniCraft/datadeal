@@ -1,0 +1,101 @@
+There is a sentence that ends many discussions about privacy: “Then just host it yourself.” Your photos, your notes, your passwords, all on your own little server. No Google, no Microsoft, no advertising. What could be better?
+
+Well. Try it for a year:
+
+<ServerYear />
+
+<ShortVersion>
+
+- For your **privacy**, hosting things yourself is hard to beat: no company sees your data.
+- For your **security**, it depends on you. Google has whole teams for that. You have a Sunday afternoon.
+- If you do it, **don’t put the app openly on the internet**. That single decision is worth more than most others.
+
+</ShortVersion>
+
+<Ad />
+
+## Private and secure are two different things
+
+The two words are often used as if they meant the same. They don’t.
+
+**Private** means: who is allowed to see my data? With a big provider, that is at least the provider. With your own server, it is only you.
+
+**Secure** means: who can get at it anyway? Here the big provider often does better. Somebody there watches at three in the morning. Holes are closed before you read about them. And if a hard disk dies, you don’t even notice.
+
+<Highlight>
+  With Google, you know who is looking. With a badly run server of your own, you
+  don’t.
+</Highlight>
+
+## “Nobody is interested in my little server”
+
+That is half true. Nobody is after you personally. A company with millions of customers is a far more rewarding target, and [this year’s leaks](/articles/data-leaks-of-2026) show how often it works.
+
+But most attacks aren’t personal. Programs go through all the addresses on the internet, one after the other, and try the door handles. They don’t know whose server it is, and they don’t care. An open door is enough.
+
+And there are plenty. Early in 2026, researchers looked for computers running **Ollama**, a program for using AI models at home. They found [about 175,000 in 130 countries](https://thehackernews.com/2026/01/researchers-find-175000-publicly.html) that anybody could reach, many of them on ordinary home connections. Out of the box, the program [only answers your own computer](https://docs.ollama.com/faq). So somebody had opened it up each time, probably just so it would work on the laptop too.
+
+## The app that trusts everybody
+
+Many self-hosted programs were built for the living room. Some have no password at all, because they assume that only the family is on the network. That is fine, as long as it is true.
+
+Then you rent a small server, copy the installation command from a guide, and it runs. For the whole world.
+
+There is a trap that even experienced people fall into. You set up the firewall, close everything, and feel safe. But if you use **Docker**, as most guides do, the ports you publish [go around the common firewall ufw](https://docs.docker.com/engine/network/packet-filtering-firewalls/). The firewall says “closed”, and the door is open. Docker’s own manual warns about it, but who reads that before the first evening is over?
+
+The makers of the apps know this. Immich, a popular replacement for Google Photos, writes in its manual that you should [never pass its port straight to the internet](https://docs.immich.app/guides/remote-access/) without further protection. The first way it suggests is a VPN.
+
+<Ad />
+
+## The home server that cracked a password manager
+
+How much damage can one forgotten program do? In 2022, attackers were after the password manager **LastPass**. They got in through the home computer of an employee, who was running Plex there, a server for films and series.
+
+Plex had closed the hole in question [more than two years earlier](https://thehackernews.com/2023/03/lastpass-hack-engineers-failure-to.html). The update just hadn’t been installed. According to Plex, about 75 newer versions had come out since.
+
+So a film server at home helped to break into a company that millions of people trusted with their passwords. You can read this story against either side: against the big company, or against the server at home. I think both are fair.
+
+## So who should do what?
+
+<FigureTable
+  label="What is better where"
+  columns={["Question", "Big provider", "Your own server"]}
+  rows={[
+    ["Who sees your data?", "The company", "Only you"],
+    ["Who installs updates?", "The company", "You"],
+    ["Is it a rewarding target?", "Very", "Hardly"],
+    ["Who notices a break-in?", "A team", "Often nobody"],
+    ["Who has the backup?", "The company", "Hopefully you"],
+    ["Can they close your account?", "Yes", "No"],
+  ]}
+  caption="In general. There are careless companies and very careful people with a server in the cellar."
+/>
+
+My advice: start with things that annoy you when they fail, but don’t ruin you. An ad filter for the home network, recipes, the film collection. Photos come next, once you have restored a backup successfully. Passwords and email come last, if at all.
+
+There is also something in between. Some providers encrypt your data so that they can’t read it themselves. You get most of the privacy, and somebody else gets up at night.
+
+By the way, we look after DataDeal’s servers ourselves too. So we don’t think it is a bad idea. We just know how much work it is.
+
+<Advice>
+
+## If you do it yourself
+
+- **Keep it off the open internet.** Use a VPN of your own, such as WireGuard or Tailscale. Your phone can then reach your server, and the bots can’t.
+- **Check from outside.** Turn off the Wi-Fi on your phone and open your server’s address. If something answers that you didn’t expect, you have found the open door before others do.
+- **Let updates install themselves,** or put a fixed day in your calendar.
+- **Change the default password** before you do anything else.
+- **Keep a backup somewhere else,** and restore it once as a test. A backup that you have never tried is only a hope.
+- **Run less.** Every program that you no longer use is one that you forget to update.
+
+</Advice>
+
+<Method>
+
+## Where this comes from
+
+The count of open Ollama servers comes from SentinelLABS and Censys, published in January 2026. They counted all the addresses they saw in 293 days, so fewer were open at any one time. The advice on Docker, Immich and Ollama is in the linked manuals, read at the end of December 2026.
+
+The year in the game is invented. Real years are less tidy.
+
+</Method>

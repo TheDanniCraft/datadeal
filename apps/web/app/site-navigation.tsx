@@ -8,6 +8,7 @@ import { DomainSearch } from "./search";
 const destinations = [
   ["/reports", "Reports"],
   ["/insights", "Insights"],
+  ["/articles", "Articles"],
   ["/methodology", "Methodology"],
   ["/pricing", "Pricing"],
   ["/account/developer", "Developers"],
@@ -20,7 +21,7 @@ export function SiteNavigation() {
   return (
     <div className="flex items-center gap-1 sm:gap-3">
       <nav
-        className="hidden items-center gap-6 md:flex"
+        className="hidden items-center gap-6 lg:flex"
         aria-label="Main navigation"
       >
         {destinations.map(([href, label]) => (
@@ -54,7 +55,7 @@ export function SiteNavigation() {
         <Button
           isIconOnly
           variant="ghost"
-          className="md:hidden"
+          className="lg:hidden"
           aria-label="Menu"
         >
           <svg

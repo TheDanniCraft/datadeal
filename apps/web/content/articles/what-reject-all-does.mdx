@@ -1,12 +1,20 @@
-Every cookie banner promises the same thing: you decide. So I wanted to know what deciding actually changes. DataDeal visits every site three times in a fresh browser: once without touching the banner, once after “Reject all” and once after “Accept all”. That makes it possible to put the three visits side by side and see what the reject button is worth.
+You click “Reject all”, the banner disappears, and you carry on reading. But did anything actually change? From the outside, the page looks exactly the same.
 
-The answer is: more than nothing, less than you would hope. And on most sites we couldn’t even find out, because there was no reject button to press.
+Every cookie banner promises that you decide. Whether that is true can be tested, and that is what DataDeal does. It visits each site three times in a fresh browser: once without touching the banner, once after “Reject all” and once after “Accept all”. If you put the three visits side by side, the difference between them is what the reject button is worth.
 
-## The short version
+The answer is: more than nothing, and less than you would hope. And on most sites, we couldn’t even find out, because there was no reject button to press.
+
+You can do the same comparison here, with ten real websites:
+
+<PressTheButton sites="rejectable" />
+
+<ShortVersion>
 
 - Of the 129 sites with a public report, our browser could press a reject button on **43**. On 19 more, mostly news sites, the only alternative to “Accept” was a paid subscription.
 - Where rejecting worked, a typical site ended the visit with **8 cookies instead of 19**, and our browser talked to **5 outside domains instead of 11**.
 - But rejecting doesn’t undo what already happened. 41 of the 43 sites had started tracking before we clicked anything, and where advertising IDs were still there after “Reject all”, nearly all of them had been set before the click.
+
+</ShortVersion>
 
 <Ad />
 
@@ -67,14 +75,22 @@ The 43 sites above are the ones where the question could be asked at all. On 19 
 
 On the rest of the sites, we either saw no cookie banner at all, which is fine when a site doesn’t need one, or our browser couldn’t find a reject button it could press with confidence. We count those as untested rather than guess.
 
+<Advice>
+
 ## What you can do
 
 - **Reject when you can.** On a typical site, it keeps more than half of the cookies and outside connections away. On sites like lidl.de or aok.de, it is the difference between a good score and a poor one.
 - **Clear what was set before you chose.** If a site tracks before its banner, rejecting won’t remove those IDs. Deleting the site’s cookies after rejecting, or using your browser’s tracking protection, does.
 - **Look at “Before you choose”.** Every DataDeal report shows who your browser talked to before you had a say. If that list is long, your click comes too late for part of it.
 
+</Advice>
+
+<Method>
+
 ## How we measured
 
 For each site, DataDeal opens the homepage three times in a fresh browser on a server in the EU, without an account or history: once leaving the banner alone, once pressing its reject button and once pressing “Accept all”. After the click, it watches the page for a few seconds and records every cookie, stored value and outside connection, then groups them by the company behind them. Where it can, it repeats this on a few more pages.
 
 The figures here come from the scans behind the 129 public reports, taken between 28 November and 9 December 2026. A few seconds on a few pages is a short look: some trackers load later, and what happens after you log in or buy something is outside these figures. Forty-three sites is a small group, so treat the comparison as a strong hint rather than a law. [The full methodology](/methodology) · [All reports](/reports)
+
+</Method>

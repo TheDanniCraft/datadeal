@@ -1,0 +1,103 @@
+You want to look something up that is nobody’s business. So you open a private window. Perhaps you turn on a VPN as well, because the ad promised that you would then be invisible.
+
+Are you? Flip the switches and see who is still watching:
+
+<WhoSeesIt />
+
+<ShortVersion>
+
+- A **private window** hides your visit from people who use the same computer. The website, your employer and your internet provider can still see it.
+- A **VPN** hides your visits from your internet provider and the Wi-Fi. Instead, the VPN company can see them.
+- **Neither helps once you sign in.** And neither stops a website from recognizing your browser by its fingerprint.
+
+</ShortVersion>
+
+<Ad />
+
+## A private window forgets, but it doesn’t hide
+
+When you close a private window, the browser throws away the history and the cookies of that visit. On a shared computer that is exactly what you want: nobody stumbles over the engagement ring or the doctor’s appointment.
+
+But it only tidies up on your side. Google says so itself: with Incognito, [websites, your school, your employer and your internet provider](https://support.google.com/chrome/answer/9845881?hl=en) may still be able to see what you do. Downloads and bookmarks stay too.
+
+It does have a second effect. Since the window starts without your old cookies, a website first takes you for somebody new. That makes tracking harder, but it doesn’t end it. Your IP address and [your browser’s fingerprint](/articles/browser-fingerprinting) are the same as before.
+
+<Guess
+  question="Out of 100 people, how many believed that Google can’t link their searches to them in a private window, even while signed in?"
+  answer={56}
+  total={100}
+  unit="of 100"
+>
+  That is wrong: if you are signed in, the account knows what you search for.
+  The figure comes from a 2018 study with 460 people in which the participants
+  had just read what a browser says about its private mode.
+</Guess>
+
+## The lawsuit about Incognito
+
+This misunderstanding ended up in court. Chrome users sued Google in 2020, because it had collected data about them in Incognito windows as well, through its services on other websites.
+
+In 2024 the two sides settled. Google agreed to [delete or change billions of records](https://www.theregister.com/2024/04/01/google_will_delete_data_incognito/), to explain more clearly what it collects, and to block third-party cookies in Incognito by default for five years. The users got no money from the settlement. Google called the lawsuit meritless and said it had never linked this data to individual people.
+
+## A VPN moves the trust
+
+Normally your internet provider sees which websites you open. It doesn’t see which pages, or what you type there, because almost all connections are encrypted these days. But the names of the sites alone can reveal a lot.
+
+A VPN sends everything through a tunnel to a company first. Your provider now only sees the tunnel. The website sees the company’s address instead of yours, so it no longer knows roughly where you are.
+
+But the company at the end of the tunnel now sees what your provider used to see. The Electronic Frontier Foundation [puts it the same way](https://ssd.eff.org/module/choosing-vpn-thats-right-you): you have to trust the VPN as much as you would otherwise trust your provider. With a free app from an unknown company, that can be a bad trade.
+
+<Highlight>
+  A VPN doesn’t remove the person who can look over your shoulder. It lets you
+  choose who it is.
+</Highlight>
+
+<Ad />
+
+## What a VPN doesn’t do
+
+The ads like to sell a VPN as protection against everything. It isn’t.
+
+- **Cookies** don’t care which way they travel. If you accept everything, you will be recognized with a VPN too.
+- **Accounts** know you by name. If you sign in to Google or Facebook, it makes no difference where you seem to be.
+- **Viruses and fake shops** come through the tunnel just as well.
+- **Open Wi-Fi** is less dangerous than it used to be, because websites now encrypt the connection themselves. A VPN still hides from the operator which sites you visit.
+
+## Which one for what?
+
+<FigureTable
+  label="What helps against whom"
+  columns={["You want to hide from", "This helps", "This doesn’t"]}
+  rows={[
+    ["People at your computer", "Private window", "VPN"],
+    ["The café’s Wi-Fi", "VPN", "Private window"],
+    ["Your internet provider", "VPN", "Private window"],
+    ["Ad companies", "Rejecting, a content blocker", "VPN alone"],
+    ["A website you sign in to", "Not signing in", "Both"],
+    ["Your employer, on their computer", "Your own device", "Both"],
+  ]}
+  caption="On a work computer, the employer may be able to see the screen itself. Neither a private window nor a VPN changes that."
+/>
+
+If you really need to stay anonymous, for example because you are talking to a journalist, look at the [Tor Browser](https://www.torproject.org/). It sends your connection through several stations, so that no single one knows both who you are and where you are going. In return it is slower.
+
+<Advice>
+
+## What you can do
+
+- **Shared computer?** Use a private window, and close all of them when you are done. The cookies stay until the last one is closed.
+- **Against ad tracking,** reject cookies and use a browser that blocks third-party cookies, such as Firefox or Safari. That does more than a VPN.
+- **If you want a VPN,** pay for one, and look for a company that says who it is and has had its promises checked by others.
+- **Sign out** of accounts that you don’t need. An open Google or Facebook account gives away more than your IP address.
+
+</Advice>
+
+<Method>
+
+## Where this comes from
+
+There are no figures from our own scans here. The 56 of 100 are from the study “Your Secrets Are Safe: How Browsers’ Explanations Impact Misconceptions About Private Browsing Mode”, presented at the Web Conference 2018. The University of Chicago has [a summary](https://computerscience.uchicago.edu/news/browser-info-doesnt-clear-up-privacy-mode-myths-finds-uchicago-cs-research/). The exact share is 56.3%, as shown in [the researchers’ slides](https://lists.w3.org/Archives/Public/public-privacy/2018JulSep/att-0028/privatebrowsing.pdf).
+
+The switches above show the usual case. An employer who manages your computer, or a provider that also runs your email, can see more.
+
+</Method>

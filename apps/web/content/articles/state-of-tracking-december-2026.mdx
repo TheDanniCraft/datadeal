@@ -1,13 +1,26 @@
-This is the first of a monthly overview: one look at every site with a public DataDeal report, with the same figures each time. On their own, the numbers below say how the web we scan looks right now. Next month, they become the baseline we compare against. This edition covers 129 sites, mostly big German names, with some international ones mixed in.
+How much are you being tracked on an ordinary day on the web? It is hard to say from a single website. One is spotless, the next is packed with trackers, and both could be exceptions.
 
-The picture is not dramatic, but it is consistent. Most sites land in the middle of the scale, almost all of them start tracking before you have answered their banner, and the same handful of companies show up nearly everywhere.
+That is why we look at all of them together once a month. This is the first edition: every site with a public DataDeal report, 129 in total, mostly big German names with some international ones mixed in. We’ll use the same figures each time, so that you can see whether things get better or worse.
 
-## The short version
+For now, the picture is not dramatic, but it is consistent. Most sites land in the middle of the scale, almost all of them start tracking before you have answered their banner, and the same handful of companies show up nearly everywhere.
+
+<Guess
+  question="0 is terrible, 100 is spotless. What does a typical website score?"
+  answer={51}
+  total={100}
+  unit="points"
+>
+  51 out of 100. Of the 115 sites we could rate, only 14 reach “Good” or better.
+</Guess>
+
+<ShortVersion>
 
 - Of the 115 sites we could rate, the typical one scores **51 out of 100**. Only 14 reach “Good” or better; 73 are rated “Concerning” or “Poor”.
 - **89%** of rated sites contacted tracking services or set tracking IDs **before** we answered their cookie banner.
 - **88%** of all 129 sites sent data to companies outside the EU or were served from outside it.
 - Google showed up on **87 of 129** sites. Microsoft, Meta and Amazon follow, far behind.
+
+</ShortVersion>
 
 <Ad />
 
@@ -17,6 +30,7 @@ DataDeal’s headline score rates the visit after “Accept all”, because that
 
 <FigureTable
   label="Sites by grade"
+  total={115}
   columns={["Grade", "Sites", "Score range"]}
   rows={[
     ["Excellent", "3", "90–100"],
@@ -124,14 +138,22 @@ Social networks score well for a similar reason to Instagram: most of them talke
 
 The next edition will put these figures side by side with new scans. The numbers to beat are a median score of 51, tracking before the choice on 89% of rated sites, and fingerprinting on 14%. If sites fix their banners, the first of those should move. If they don’t, we will see that too.
 
+<Advice>
+
 ## What you can do
 
 - **Check the sites you use most.** Every site here has a free report, and you can request a scan for one that is missing.
 - **Reject where you can.** It doesn’t stop what happens before the choice, but it stops a large part of what comes after.
 - **Look at “Before you choose”.** Every report shows who your browser talked to before you had a say. On almost nine in ten sites, that list isn’t empty.
 
+</Advice>
+
+<Method>
+
 ## How we measured
 
 For each site, DataDeal opens the homepage, and where it can a few more pages, in a fresh browser on a server in the EU, without an account or history. It records what happens before any choice, after “Reject all” and after “Accept all”, groups every outside connection by the company behind it, and reads the privacy policy. “Outside the EU” counts a site when the rating saw data reach a company outside the EU, or when the address serving the site was attributed to a country outside Europe.
 
 The figures here are a snapshot of the scans behind the 129 public reports, taken between 28 November and 9 December 2026. Sites are rescanned over time, so an individual report may already show a newer score, and the live insights page, which counts every scanned site, can show slightly different totals. A few seconds on a few pages is a short look: some trackers load later, and what happens after you log in or buy something is outside these figures. Many groups are small; treat the comparisons as strong hints, not a census of the web. [The full methodology](/methodology) · [The live figures](/insights)
+
+</Method>

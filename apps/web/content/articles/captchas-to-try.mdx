@@ -1,0 +1,226 @@
+“Select all squares with a bicycle.” You have done it dozens of times, and at some point you probably wondered whether the handlebar counts too.
+
+These little tests are called captchas. They all want to know the same thing: is there a person in front of the screen, or a program?
+
+<PictureCaptcha />
+
+I went looking for every type of captcha I could find and rebuilt each one for this page. You can solve them all. You can also watch how a bot does it. And if you feel confident afterwards, you can [race one](/articles/why-captchas-get-weirder).
+
+Everything runs only in your browser. Nothing you do here is sent or stored.
+
+<ShortVersion>
+
+- **Letters, pictures and puzzle pieces** are no longer much of an obstacle. In studies, programs solved them faster than people, and often more reliably.
+- **Counting, turning and pointing** still work better. Tasks that a child can do made a leading AI model fail.
+- **The most comfortable checks** don’t ask you anything. Either they look at your browser and your behaviour, or they let your computer do a bit of work.
+
+</ShortVersion>
+
+<Ad />
+
+## Reading and listening
+
+### Wobbly letters
+
+This is how it started, around the year 2000. Computers were bad at reading crooked letters, and people were good at it.
+
+<LetterCaptcha />
+
+You have just found the problem yourself. If the letters are easy, a program can read them. If they are hard, you can’t either.
+
+In a [large study from 2023](https://arxiv.org/abs/2307.12108), people needed 9 to 15 seconds for letters like these and got 50 to 84% of them right. For programs, the authors found results of under one second and 99.8%.
+
+That isn’t even new. Google wrote back in 2014 that its own software read [the hardest letters it had with 99.8% accuracy](https://security.googleblog.com/2014/12/are-you-robot-introducing-no-captcha.html), and that such letters were no longer a dependable test. Today’s AI models are on another level. In December 2026, a developer reported that GPT-6.3 Astra had [put shredded documents back together](https://hackernoon.com/can-openais-gpt-63-astra-really-reconstruct-shredded-documents-we-weighed-every-claim) from photos of the scraps. Nobody has independently repeated it so far. But five crooked letters won’t stop a machine that can even attempt it.
+
+For a while, all that typing was at least good for something. An early version called reCAPTCHA showed words from old books that scanners couldn’t read. In its first year, people [deciphered over 440 million words](https://www.cs.cmu.edu/~biglou/reCAPTCHA_Science.pdf) that way, enough for some 17,600 books.
+
+### Sums
+
+<SumCaptcha />
+
+It stops the simplest spam programs, the ones that fill in every form they find and never look at the question. Anybody who writes a bot for this one website gets past it with a single line of code.
+
+### Sounds
+
+If you can’t see the picture, a captcha is a locked door. That is why many of them have a small headphone symbol.
+
+<SoundCaptcha />
+
+It is a fair idea with a catch: the way in for blind people is also a way in for bots. In 2017, researchers at the University of Maryland sent Google’s audio captchas to ordinary speech recognition services. Their program [got 85% of them right](https://uncaptcha.cs.umd.edu/), in about five and a half seconds each.
+
+## Looking closely
+
+### Pictures
+
+You solved this one at the top. Recognising a bicycle used to be hard for a computer. In 2024, researchers from Zurich built a program that solved [every picture test](https://arxiv.org/abs/2409.08831) Google’s reCAPTCHA v2 gave it.
+
+Two years later, you don’t even have to build anything clever. In September 2026, researchers got through [92.6% of 500 real reCAPTCHA sessions](https://arxiv.org/abs/2609.18518) with free AI models on their own computer. They also showed that somebody without technical knowledge can do it, by simply asking an AI assistant.
+
+The Zurich team noticed something else that matters more to you. How many pictures you get seems to depend heavily on your cookies and your browsing history. So part of the test took place before you saw the first bicycle.
+
+<Highlight>The bicycles were never the whole test.</Highlight>
+
+### Clicking in order
+
+<OrderCaptcha />
+
+Now it isn’t enough to recognise a bus. You have to find it, hit it and remember what comes next. When researchers gave tasks like this to an AI model, it [got one in ten right](https://arxiv.org/abs/2512.02318), and one in four after they had shown it examples.
+
+### Counting
+
+If you have ever signed up for Twitch or a Microsoft account, you may have met this one.
+
+<DiceCaptcha />
+
+This is my favourite result of the whole research. In [the same study](https://arxiv.org/abs/2512.02318), presented in 2026, the model GPT-5 was asked to add up dice. With examples to learn from, it thought for a minute and a half per picture, and didn’t get a single one right.
+
+It probably won’t stay that way. Newer models are already better at puzzles that were considered safe a year earlier. That is also why captchas are becoming [stranger and stranger](/articles/why-captchas-get-weirder).
+
+<Ad />
+
+## Moving something
+
+### The puzzle piece
+
+<SliderCaptcha />
+
+Finding the gap is easy for a program. Moving like a person is harder. That is why such a test can look at the movement as well as the result.
+
+It has been beaten too. The 2023 study lists a program that solved a well-known version 96% of the time, in about 5 seconds. People needed around 29.
+
+### Turning
+
+<TurnCaptcha />
+
+You see at once what is crooked. A program first has to know which way up the world is. The AI model from the dice study failed at a turning task until it was shown examples, and then got half of them right.
+
+### Turning with arrows
+
+<ArrowCaptcha />
+
+This one is known as FunCaptcha, though few people would call it fun. It comes from Arkose Labs, which names [Microsoft and Roblox](https://www.arkoselabs.com/) among its customers. You often have to do several in a row.
+
+The company has built [a whole collection of small games](https://www.arkoselabs.com/arkose-matchkey/) like this. The idea is that a bot trained for one of them is helpless in front of the next.
+
+## Behaving like a person
+
+### The checkbox
+
+“I’m not a robot.” One click, and you’re in. Would a robot not simply lie?
+
+<PointerPath />
+
+The click itself proves nothing. What counts is everything around it: how you got there, how long you took, what your browser looks like and whether it has been seen before. If all of that looks normal, the tick appears. If it doesn’t, you get the pictures.
+
+Most providers don’t say exactly what they look at, because that would help the bots. The open-source captcha [Cap](https://trycap.dev/) is an exception. In [the public demo of its dashboard](https://trycap.dev/demo/) you can see which signs give bots away: a pointer that moved in a perfectly straight line, one that appeared on the box without moving there at all, a click on the exact centre, or a button pressed for less than 8 milliseconds.
+
+If you want to go deeper, its documentation is a good place to learn. It explains [how the browser check works](https://trycap.dev/guide/instrumentation.html), and also openly says what gets past it.
+
+### Press and hold
+
+<HoldCaptcha />
+
+You will find this one mostly in online shops. The provider HUMAN writes that its button [collects data about how you use it](https://docs.humansecurity.com/applications/human-challenge) while you hold it down. Holding a button isn’t hard for a program. Holding it like a person is.
+
+Couldn’t a bot simply move at random? It could, and computers are good at random numbers. But people aren’t random. We overshoot, correct and tire, and each of those leaves a pattern. A bot that wants to look human has to copy the pattern, not the chaos.
+
+## The ones you don’t notice
+
+### The trap
+
+<TrapCaptcha />
+
+It is called a honeypot. It costs nothing, bothers nobody and needs no data about you. Against a bot that was built for exactly this website, it doesn’t help. Against the masses of simple ones, it does surprisingly well.
+
+### The invisible score
+
+If the click on the checkbox isn’t what matters, you can leave it out. Google’s reCAPTCHA v3 gives every visitor [a score between 0.0 and 1.0](https://developers.google.com/recaptcha/docs/v3), and the website decides what to do with it.
+
+<TrustScore />
+
+This is the most comfortable type, and the one that bothers me most. You can’t see it, and nobody tells you your score. And it has a built-in unfairness: if you protect your privacy, you look unusual. Unusual looks like a bot.
+
+There are gentler versions. [Cloudflare’s Turnstile](https://blog.cloudflare.com/turnstile-private-captcha-alternative/) also decides in the background, but the company says it doesn’t read your cookies or set its own to collect information. On newer Apple devices, a check can even be [answered by the device itself](https://blog.cloudflare.com/eliminating-captchas-on-iphones-and-macs-using-new-standard/): it confirms that it is a real device, without telling the website who you are.
+
+### The one that makes your computer work
+
+The last type turns the question around. It doesn’t ask whether you are human. It asks whether you are willing to pay a tiny price.
+
+<WorkCaptcha />
+
+It works like a combination lock. Trying it out takes effort, but checking the answer takes one look. For you, it is a moment you don’t notice. For somebody who wants to create a million fake accounts, it adds up.
+
+The method itself needs no profile of you, and no company that sees you on thousands of other sites.
+
+But there is a catch, and it sits in the bot’s computer. A graphics card can do the same small calculation thousands of times at once. The attacker then no longer pays the same price as you.
+
+<HashCompare />
+
+SHA-256 is the usual method, and also the one your browser used in the puzzle above. [HashWX](https://trycap.dev/guide/hashwx.html) is a newer one that keeps changing the calculation. It is used by [Cap](https://trycap.dev/), a free captcha that a site can run on its own server. According to its documentation, a graphics card is about 150 times as fast as a processor with SHA-256, and only about twice as fast with HashWX.
+
+That doesn’t make it perfect. An old phone has to work harder than a new computer, and an attacker can still buy more machines. The puzzle slows bots down, it doesn’t recognise them. That is why Cap also checks whether a real browser is there, and can look at how the pointer moved. You can find out how fast your own device is in [Cap’s benchmark](https://trycap.dev/guide/benchmark).
+
+## Who is behind them
+
+You will meet most of these types under a few names:
+
+- **Google reCAPTCHA:** the checkbox, the pictures and the invisible score.
+- **Cloudflare Turnstile:** a short check in the background, sometimes with a box to tick.
+- **hCaptcha:** pictures and small picture puzzles.
+- **Arkose Labs:** turning, counting and other mini games.
+- **GeeTest:** puzzle pieces and clicking in order.
+- **HUMAN:** press and hold.
+- **Cap:** the computing puzzle, plus a check of the browser. You host it yourself.
+
+## Which one is best?
+
+There is no captcha that keeps out every bot and bothers nobody. Cap has [a comparison of ten providers](https://trycap.dev/guide/alternatives.html), from privacy to ease of use. It is made by one of the ten, so read it with that in mind. But you can compare what each type asks of you and what the site gets for it:
+
+<FigureTable
+  label="What each type of captcha asks of you"
+  columns={["Type", "Effort", "Learns about you", "Stops bots"]}
+  rows={[
+    ["Letters and sounds", "High", "Little", "Badly"],
+    ["Pictures", "High", "Varies", "Partly"],
+    ["Puzzles and games", "Medium", "How you move", "Partly"],
+    ["Checkbox, press and hold", "Low", "A lot", "Well"],
+    ["Invisible score", "None", "A lot", "Well"],
+    ["Computing puzzle", "None", "Almost nothing", "Only in bulk"],
+    ["Trap", "None", "Nothing", "Simple ones"],
+  ]}
+  caption="My own rough assessment. For stopping bots, it follows the studies above where there is one. It depends on the provider and on how a site sets it up."
+/>
+
+“Only in bulk” means that it makes thousands of attempts expensive, but doesn’t stop a single one. Read the last two columns together, and you see the dilemma: the ones that learn the most about you also stop bots best. Protection that asks for nothing can’t tell people and bots apart very well.
+
+For a comment box or a contact form on a small site, I would take a trap and the computing puzzle. Together they are no fortress, but they treat visitors decently. They also don’t lock out people who can’t see or hear well, a problem the web’s standards body has [described in detail](https://www.w3.org/TR/turingtest/).
+
+For our own newsletter, that wasn’t enough. Every sign-up sends a mail, so a slow bot with a list of other people’s addresses can do real damage. That form uses Cloudflare Turnstile, and it only loads once you start to fill it in.
+
+### And your data?
+
+A captcha is also a small data collector, and whoever puts one on their site has to answer for it. In the EU, even an IP address counts as personal data. So a site’s privacy policy should tell you which captcha it uses and what that captcha keeps.
+
+It makes a difference where the data goes. With Google, Cloudflare or hCaptcha, your visit reaches another company, one that sees visitors of many sites. A captcha that a site runs itself keeps everything in one place, but “self-hosted” doesn’t mean “stores nothing”. Cap is refreshingly open about that: its [compliance page](https://trycap.dev/guide/compliance.html) lists what it saves, from the IP address to the movement of your pointer, and how a site can switch each of them off.
+
+Why sites need any of this in the first place is in [Why websites want to know if you’re a robot](/articles/when-tracking-protects-you).
+
+<Advice>
+
+## What you can do
+
+- **Getting pictures all the time?** Try without the VPN for a moment, or sign in first. It isn’t fair, but it often helps.
+- **Can’t solve it?** Many captchas have a small headphone or reload symbol. A new picture is quicker than arguing with the old one.
+- **Never follow a captcha that gives you instructions for your computer.** A real one never asks you to press key combinations, paste something or download a file. If it does, it is [a trick to install malware](/articles/fake-captchas-that-install-malware). Close the page.
+
+</Advice>
+
+<Method>
+
+## Where the numbers come from
+
+The solving times and success rates are from the studies linked above. The figures for programs in the 2023 study were collected from earlier research, so they weren’t measured under the same conditions as those for people.
+
+The captchas on this page are simplified and written by us. They show the idea of each type, not the product of a particular company. The bots you can watch replay what such a program does, they don’t really recognise anything. Where an AI model needed half a minute or more, the replay is faster. The computing puzzle is the exception: your browser really does the work, with SHA-256. The graphics card is a replay again. It uses the speeds from Cap’s documentation, measured on a Ryzen 3700X processor and an RTX 5060 Ti graphics card. The provider measured them itself.
+
+</Method>

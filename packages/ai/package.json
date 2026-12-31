@@ -2,7 +2,7 @@
   "type": "module",
   "name": "@datadeal/ai",
   "dependencies": {
-    "@anthropic-ai/sdk": "1.10.0",
+    "@anthropic-ai/sdk": "1.25.0",
     "@datadeal/contracts": "workspace:*",
     "zod": "^4"
   },

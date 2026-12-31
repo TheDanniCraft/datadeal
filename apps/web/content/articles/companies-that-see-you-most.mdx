@@ -1,13 +1,21 @@
-You visit a news site, a shop and your bank. For you, those are three separate visits. For a company whose code runs on all three, they can be one. So I wanted to know which companies are in that position, and how often.
+In the morning you read the news. At lunch you look for a pair of shoes, and in the evening you check a train connection. For you, those are three separate visits to three separate websites.
 
-Our [December overview](/articles/state-of-tracking-december-2026) already listed the companies we met most, whatever they were there for. This article asks a narrower question. I only counted connections we classed as advertising or analytics, and I left out every company’s own websites: Google doesn’t get a point for being on YouTube.
+For some companies, they are not. Many websites load code from outside: to show ads, to count visitors, to measure whether a campaign worked. If the same company’s code runs on all three sites, that company was there all day, although you never opened its own website.
 
-## The short version
+I wanted to know who is in that position, and how often. Our [December overview](/articles/state-of-tracking-december-2026) already listed the companies we met most, whatever they were there for. Here, the question is narrower: I only counted advertising and analytics, and I left out every company’s own websites. Google doesn’t get a point for being on YouTube.
+
+Before the numbers, look at your own day. These are real websites, and what our scans found on them:
+
+<YourDay />
+
+<ShortVersion>
 
 - **Google** did advertising or analytics on **77 of 129** sites. Microsoft follows with 40, Meta with 35.
 - If you add Microsoft, Meta and Amazon to Google, you reach only **2 more sites**. Where one of them is, Google is almost always there too.
 - We counted **241 companies** in total. Half of them, 121, appeared on a single site.
 - “Reject all” works very differently from company to company. On the 33 sites where we could compare, Meta dropped from 18 sites to 1, Google from 22 to 7.
+
+</ShortVersion>
 
 <Ad />
 
@@ -15,6 +23,7 @@ Our [December overview](/articles/state-of-tracking-december-2026) already liste
 
 <FigureTable
   label="Companies doing advertising or analytics on the most sites"
+  total={129}
   columns={[
     "Company",
     "All sites (129)",
@@ -109,6 +118,8 @@ What the numbers show is opportunity. A company that appears on one site can lea
 
 There is good news in here too. On 25 of the sites where we could measure the visit before the choice, we counted no outside advertising or analytics company in any visit, among them [wikipedia.org](/report/wikipedia.org), [bahn.de](/report/bahn.de), [tk.de](/report/tk.de) and [python.org](/report/python.org).
 
+<Advice>
+
 ## What you can do
 
 - **Reject where you can.** For Meta and Microsoft, it made almost all the difference on the sites we compared.
@@ -116,8 +127,14 @@ There is good news in here too. On 25 of the sites where we could measure the vi
 - **Separate your logins.** If you stay signed in to Google or Facebook, use a different browser or profile for everything else. It makes it harder to connect your visits to your account.
 - **Look a site up.** Every [DataDeal report](/reports) lists the companies we saw there.
 
+</Advice>
+
+<Method>
+
 ## How we measured
 
 DataDeal opens each site’s homepage, and where it can a few other pages, in a fresh browser on a server in the EU, without an account or history. It records what happens before any choice, after “Reject all” and after “Accept all”, and groups every outside connection by the company behind it. For this article, a company counts once per site if at least one connection to it was classed as advertising or analytics. Fonts, video hosting, security checks and similar services are left out, unless we classed them that way. That is why Google has 77 sites here and 87 in the December overview.
 
 The figures come from the scans behind the 129 public reports, taken between 28 November and 9 December 2026. Some sites have been scanned again since, so a report may already show something newer. Company names were grouped by owner, for example TikTok under ByteDance and LinkedIn under Microsoft. The classification can be wrong in single cases, and each visit is short, so trackers that load later or only after a login are missing. The 129 sites are mostly big German names and not a random sample of the web. [The full methodology](/methodology) · [The live figures](/insights)
+
+</Method>

@@ -1,0 +1,114 @@
+In May 2023, people who wanted to log in to Discord were asked to pick out all the pictures of a Yoko.
+
+There is no such thing as a Yoko. It looked like [something between a snail and a yo-yo](https://www.vice.com/en/article/captcha-is-asking-users-to-identify-objects-that-dont-exist), and an AI had apparently drawn it. The company behind the captcha later called it a brief test.
+
+Captchas used to be five letters and a text box. What happened? The quickest way to understand it is to race against a bot.
+
+<CaptchaRace />
+
+<ShortVersion>
+
+- **Letters are finished.** Programs read them faster than you can type.
+- **Pictures are a draw.** Free AI models get through most of the time.
+- **Counting, ordering and turning** still trip AI models up. So that is where captchas are going.
+- **Nothing lasts.** A captcha works until bots have learned it. Then it is swapped for the next, odder one.
+
+</ShortVersion>
+
+<Ad />
+
+## Easy: the test that only stops people
+
+If you beat the bot on the easy level, you type very fast. For most people, it is over before they have finished the second word.
+
+That has been true for a long time. Google wrote in 2014 that its software solved [the hardest distorted letters with 99.8% accuracy](https://security.googleblog.com/2014/12/are-you-robot-introducing-no-captcha.html). In [a study from 2023](https://arxiv.org/abs/2307.12108), people got between 50 and 84% of such letters right.
+
+<Highlight>
+  A test that machines pass and people fail is testing for the wrong thing.
+</Highlight>
+
+You could make the letters even more crooked. But that hits people first. The bot is better at crooked.
+
+## Medium: the draw
+
+So captchas moved on to pictures. Find the buses, the bicycles, the traffic lights. For years, that was hard for a program.
+
+In September 2026, researchers tried it with [AI models that are free to download](https://arxiv.org/abs/2609.18518). They recognised the pictures in less than a second and got through 92.6% of 500 real sessions with Google’s reCAPTCHA. Not on the first try every time. On average, it took them almost five rounds. But a bot doesn’t get annoyed.
+
+That is the real problem with a draw. You solve one captcha and sigh. The bot solves them all night.
+
+## Hard: where bots still struggle
+
+Now the third level. Count the dots, click in this order, turn the fish.
+
+In [a study presented in 2026](https://arxiv.org/abs/2512.02318), the AI model GPT-5 needed about half a minute for a clicking order and got one in four right. For dice, it took a minute and a half and never got the sum. You need a few seconds.
+
+What these tasks have in common is that recognising things isn’t enough. You have to look at an exact spot, remember something and not lose count along the way. People do that without thinking. AI models are surprisingly bad at it, for now.
+
+### And when the AI gives up?
+
+Then somebody else takes over. Did you notice what the bot did after a wrong answer?
+
+There are companies that solve captchas for money. A program sends them the picture, and the answer comes back a little later. Often, there is a person at the other end. A security researcher who [worked for such a service](https://www.f5.com/labs/articles/cisotociso/i-was-a-human-captcha-solver) found it paid about 30 US cents for a thousand solved captchas.
+
+Today, these services use AI as well. [One of the big ones](https://2captcha.com/) says that AI models handle most of the work and only the unclear cases go to people. The price is around one euro per thousand simple pictures, and up to 50 euros for the hardest kind.
+
+<Highlight>
+  No captcha keeps out somebody who pays a person to solve it.
+</Highlight>
+
+But it can make that person expensive and slow. With a million fake accounts, it matters a lot whether each one costs a tenth of a cent or five cents.
+
+<Ad />
+
+## So why do they get so strange?
+
+Try it from the other side.
+
+<ArmsRace />
+
+You have just been through what captcha companies do for a living. hCaptcha, the one from the Yoko story, describes it openly: when programs start to solve a challenge more often, it is [quickly thrown out or changed](https://www.hcaptcha.com/post/hcaptcha-captchas-are-highly-effective-against-bots-and-agents-in-2026).
+
+That explains most of the fever dream:
+
+- **It has to be new.** A bot has seen millions of buses. It has never seen a boatycle.
+- **There has to be a lot of it.** If a challenge only has a thousand pictures, somebody collects them all and writes down the answers.
+- **It has to be cheap.** Nobody can photograph new buses every week. An AI can draw thousands of pictures overnight. The provider GeeTest has written about [how it tries that out](https://www.geetest.com/en/article/aigc-bot-mitigation-exploration), including what went wrong. Asked for an “electric mouse”, the AI drew the animal.
+
+So AI draws pictures to keep out other AI. And you sit in between, wondering what counts as a snail.
+
+## Where this is going
+
+The odd puzzles buy time, but not forever. Newer models already solve tasks that were considered safe [a year earlier](https://arxiv.org/abs/2602.09012). And every step makes it harder for people too, above all for those who see badly, count slowly or don’t speak the language well.
+
+That is why many websites are giving up on puzzles. There are two ways out, and they could hardly be more different:
+
+- **Watch you instead of asking you.** An invisible check looks at your browser, your history and your behaviour. It is comfortable, but you pay with data.
+- **Let your computer do some work.** That costs you a moment and a bot a lot of computing power, and nobody needs to know anything about you.
+
+You can try both, and every other kind, in [Every type of captcha, and how bots solve them](/articles/captchas-to-try).
+
+The next time you are asked for a Yoko, at least you know who it is meant for. Not you. You just happened to be standing at the same door.
+
+<Advice>
+
+## What you can do
+
+- **Don’t overthink it.** Most captchas accept a small mistake. If the wheel reaches a tiny bit into the next square, either answer is usually fine.
+- **Ask for a new one.** The reload symbol is faster than studying a picture you don’t understand.
+- **Too many of them?** A VPN or a very strict browser can make you look unusual. Signing in or switching the VPN off for a moment often helps.
+- **You have a website?** Start with the quiet methods. A hidden trap field and a computing puzzle stop a lot without bothering anyone.
+
+</Advice>
+
+<Method>
+
+## Where the times in the race come from
+
+- **Easy:** one second per captcha. The 2023 study lists programs that needed less than one.
+- **Medium:** four seconds per set of pictures and three per puzzle piece. In the 2026 study, recognising took under a second. The rest is my assumption for moving and clicking, because your captchas have no loading times either. With them, real sessions took the bot about a minute. One picture round goes wrong on purpose, since the bot in the study often needed several.
+- **Hard:** 31 seconds for the order, 92 for the dice and 46 for turning, which is how long GPT-5 took for similar tasks with examples. After a wrong answer, the bot waits 30 seconds for a solving service. [A study of such services](https://arxiv.org/abs/2306.07543) measured 20 to 40 seconds for pictures.
+
+The bot is a replay. It doesn’t really recognise anything, and no AI is asked. Newer models are likely to be faster and better than the one in the study.
+
+</Method>

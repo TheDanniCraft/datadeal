@@ -53,7 +53,17 @@ export function pageMetadata({
     title: path === "/" ? { absolute: title } : title,
     description,
     ...(index
-      ? { alternates: { canonical: url } }
+      ? {
+          alternates: {
+            canonical: url,
+            // Feed readers find the articles from any of their pages.
+            ...(path.startsWith("/articles") && {
+              types: {
+                "application/rss+xml": appOrigin() + "/articles/feed.xml",
+              },
+            }),
+          },
+        }
       : { robots: { index: false, follow: true } }),
     openGraph: {
       title,

@@ -1,0 +1,99 @@
+Every website you open leaves traces in your browser, and you can look at them. You don’t need special software or any technical knowledge, only a computer and about five minutes.
+
+Every browser has a set of tools built in that web developers use to find errors. They also show which cookies a site has stored and which other companies your browser is talking to. That is most of what DataDeal looks at when it scans a site.
+
+I recommend trying it at least once. Reading that a news site works with dozens of companies is one thing. Watching the list fill up by itself is another.
+
+This guide takes you through it in five steps. You need a computer, because phone browsers don’t have these tools built in.
+
+<ShortVersion>
+
+- Open the site in a **private window** and press **F12**.
+- Look at the cookies **before** you answer the banner. That is where the interesting part happens.
+- Then reject, look again, and repeat with “Accept all” in a new private window.
+- Learn five or six names. They cover most of what you will find.
+
+</ShortVersion>
+
+<Ad />
+
+## Step 1: Start clean
+
+Your normal browser is full of cookies from earlier visits, and you couldn’t tell them from new ones. So open a private window (in Chrome “New Incognito window”, in Firefox “New private window”). It has no old cookies, so everything you see comes from this visit. If you use an ad blocker, switch it off for this window, or you will be testing the blocker instead of the site.
+
+Before you type the address, press **F12**, or on a Mac **Cmd + Option + I**. A panel opens. In Safari, you first have to turn on the developer features in the advanced settings.
+
+## Step 2: Look before you click
+
+Now open the site and leave the banner alone. Don’t click anything.
+
+In Chrome and Edge, choose the tab **Application** and then **Cookies** on the left. In Firefox, the tab is called **Storage**. You see a table of every cookie the site has set so far. If there are entries under other addresses than the site’s own, those belong to other companies.
+
+This is the moment that says most about a site. A few entries are normal: the language, a security check, the banner itself. An ID from an advertising company is not something you agreed to yet.
+
+## Step 3: Read the names
+
+Cookie names look like noise, but the common ones are easy to learn. These are the ones we met most often:
+
+<FigureTable
+  label="Common cookies and what they are for"
+  total={116}
+  columns={["Cookie", "Sites"]}
+  rows={[
+    ["IDE – Google’s advertising network DoubleClick", "40"],
+    ["_ga – visitor ID of Google Analytics", "35"],
+    ["_gcl_au – Google Ads, measures clicks on ads", "34"],
+    ["_fbp – advertising ID of Meta (Facebook, Instagram)", "29"],
+    ["__cf_bm – Cloudflare’s bot check, harmless", "28"],
+    ["MUID – Microsoft’s advertising ID", "25"],
+    ["_uetsid, _uetvid – Microsoft’s ads on Bing", "23"],
+    ["_ttp – TikTok", "14"],
+    ["OptanonConsent – your answer in a OneTrust banner, harmless", "12"],
+  ]}
+  caption="Number of sites on which we found the cookie in at least one visit, out of 116."
+/>
+
+Then look at the column **Expires**. A date a year from now on a cookie called `_ga` means the site plans to recognise you for a long time. More on that in [How long cookies stay](/articles/how-long-cookies-last).
+
+<Ad />
+
+## Step 4: See who else is listening
+
+Cookies are only half of it. Switch to the tab **Network** and reload the page. Each line is a request your browser makes. In Chrome, right-click a column header and turn on **Domain**, then sort by it. In Firefox, the column is already there.
+
+You will see the site’s own address many times, and next to it often dozens of others. A few you may recognise:
+
+- `doubleclick.net`, `googlesyndication.com`: Google’s advertising
+- `google-analytics.com`, `googletagmanager.com`: Google’s analytics and its script loader
+- `facebook.net`, `facebook.com`: Meta’s pixel
+- `clarity.ms`, `bat.bing.com`: Microsoft
+- `criteo.com`, `adnxs.com`, `adsrvr.org`: advertising networks
+
+Not every outside address is a tracker. Images, fonts and videos often come from delivery networks. If you don’t know a name, search for it together with the word “tracker”.
+
+## Step 5: Say no, then say yes
+
+Go back to the cookie table and click **Reject** in the banner. Watch what happens. Do the advertising cookies that were there before disappear? Usually they don’t. Do new ones appear? On a well-behaved site, they shouldn’t.
+
+Then close the private window completely, open a new one, and do the same with **Accept all**. The difference between the two tables is what your click is worth. On a news site, it can be dozens of entries.
+
+If you want an easy pair to compare, try [wikipedia.org](/report/wikipedia.org) and any large news site.
+
+## Practise once
+
+The list of cookies can look intimidating. Three details are enough to get a feeling for it: the name, the domain and how long it stays.
+
+<CookieQuiz />
+
+## What you can’t see this way
+
+- **What companies do with the data.** You see that a request leaves your browser, not what happens on the other side.
+- **Tracking through the site’s own server.** Some sites pass data on behind the scenes. In your browser, it looks like ordinary traffic to the site.
+- **Fingerprinting.** It leaves no cookie. How it works is explained in [our article on browser fingerprinting](/articles/browser-fingerprinting).
+- **Whether it is legal.** A cookie before the click is a reason to ask questions, not a verdict.
+
+## Or let us do it
+
+If five minutes per site is too long, [look the site up](/reports). We make the same three visits, sort the cookies by company and purpose, and keep the evidence so you can check it. If your result looks different from ours, that is normal: ads change with every visit, and sites change over time. But if you find something we clearly got wrong, please report it on the site’s report page.
+
+The numbers in the table come from our scans between 28 November and 31 December 2026, mostly of big German websites. [How we scan and score](/methodology)
