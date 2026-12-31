@@ -29,6 +29,8 @@ const web = [
   "apps/web/lib/ads/visitor.ts",
   "apps/web/public/favicons/bild.png",
   "apps/web/mdx-components.tsx",
+  "apps/web/instrumentation.ts",
+  "apps/web/content/articles/demo-data.json",
   "apps/web/content/articles/news-sites-before-you-accept.mdx",
   "apps/web/content/articles/online-shops-few-cookies.mdx",
 ];
