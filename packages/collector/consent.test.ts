@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  acceptAllName,
   knownConsentControls,
   knownConsentRoots,
   otherConsentControl,
@@ -31,6 +32,17 @@ describe("consent controls", () => {
     expect(shortAcceptAllName.test("Alle akzeptieren")).toBe(true);
     expect(rejectName.test("Reject Optional Cookies")).toBe(true);
     expect(rejectName.test("Optionale Cookies ablehnen")).toBe(true);
+  });
+
+  it("matches further ways to accept everything on offer", () => {
+    for (const label of ["Alle Cookies zulassen", "Accept analytics cookies"])
+      expect(acceptAllName.test(label), label).toBe(true);
+    expect(shortAcceptAllName.test("Alle zulassen")).toBe(true);
+    for (const label of ["Nur notwendige zulassen", "Accept essential cookies"])
+      expect(
+        acceptAllName.test(label) || shortAcceptAllName.test(label),
+        label,
+      ).toBe(false);
   });
 
   it("handles Google Funding Choices in English and German", () => {

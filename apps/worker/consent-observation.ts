@@ -1,6 +1,7 @@
 import {
   isAccessInterstitial,
   isBlockPage,
+  isCaptchaAddress,
   describeWebStorage,
   inspectWebStorage,
   summarizeBrowserCookies,
@@ -23,7 +24,6 @@ import { getDomain, parse } from "tldts";
 import { requestFieldCollector } from "./request-fields";
 import {
   acceptAllName,
-  acceptName,
   consentControlInFrame,
   consentPatterns,
   consentSettleMs,
@@ -173,7 +173,7 @@ export async function withBrowserDeadline<T>(
 const scenarios = [
   ["default", null, null],
   ["rejected", rejectName, shortRejectName],
-  ["accepted", acceptName, shortAcceptAllName],
+  ["accepted", acceptAllName, shortAcceptAllName],
 ] as const;
 
 type ConsentCoverage = NonNullable<
@@ -210,7 +210,7 @@ async function documentState(
   page: Page,
   response: Response | null | undefined,
 ): Promise<"page" | "challenge" | "refused"> {
-  if (!response) return "refused";
+  if (!response || isCaptchaAddress(page.url())) return "refused";
   const [html, title, challengeMarkup] = await Promise.all([
     withTimeout(page.content(), readTimeoutMs).catch(() => ""),
     withTimeout(page.title(), readTimeoutMs),
@@ -233,6 +233,21 @@ async function documentState(
   )
     return "challenge";
   return response.ok() && !isBlockPage(html) ? "page" : "refused";
+}
+
+/**
+ * A connection cut after the first request leaves an empty document
+ * (britishairways.com). It would otherwise rate as a site without tracking.
+ */
+async function isBlankPage(page: Page) {
+  return withTimeout(
+    page.evaluate(
+      () =>
+        !document.body?.innerText.trim() &&
+        !document.querySelector("img, svg, canvas, video, iframe"),
+    ),
+    frameReadTimeoutMs,
+  ).catch(() => true);
 }
 
 async function isMeasuredDocument(
@@ -756,6 +771,7 @@ export async function observeConsentWithCoverage(
       // A choice can make the banner disappear by navigating to an error page.
       // A successful first response does not establish coverage of that final document.
       if (!(await isMeasuredDocument(page, latestDocument))) continue;
+      if (requests <= 1 && (await isBlankPage(page))) continue;
       const end = await storageSnapshot(context, page, homepage, matcher, true);
       const endSnapshotAt = new Date().toISOString();
       fingerprint.end(await readFingerprinting(page));

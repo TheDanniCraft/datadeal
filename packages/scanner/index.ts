@@ -31,7 +31,11 @@ import { captureDocument } from "./document-layout";
 import { extractPdfText, maxPdfBytes } from "./pdf-document";
 import { pdfDocumentHtml } from "./pdf-layout";
 import { isAccessInterstitial, isBlockPage } from "./access-interstitial";
-export { isAccessInterstitial, isBlockPage } from "./access-interstitial";
+export {
+  isAccessInterstitial,
+  isBlockPage,
+  isCaptchaAddress,
+} from "./access-interstitial";
 export { scanLanguage } from "./language";
 export * from "./browser-storage";
 import {
@@ -41,8 +45,13 @@ import {
   type Evidence,
   type Finding,
 } from "@datadeal/contracts";
+import { isReportOrigin } from "@datadeal/contracts/content-page";
 
-class RetryableResponseError extends Error {}
+class RetryableResponseError extends Error {
+  constructor(readonly status: number) {
+    super("Temporary HTTP response");
+  }
+}
 
 const officialPolicyPages = new Map([
   ["google.com", "https://policies.google.com/privacy?hl=en"],
@@ -61,6 +70,14 @@ export function isRetryableScanFailure(error: unknown): boolean {
     ["EAI_AGAIN", "ECONNRESET", "ECONNREFUSED", "ETIMEDOUT", "EPIPE"].includes(
       String((error as NodeJS.ErrnoException).code),
     )
+  );
+}
+
+/** The site answers, but refuses the scanner (after the retries, for 429). */
+export function isBlockedScanFailure(error: unknown) {
+  return (
+    (error instanceof RetryableResponseError && error.status === 429) ||
+    (error instanceof Error && error.message === accessChallengeMessage)
   );
 }
 
@@ -118,7 +135,8 @@ export function withBrowserFallback<T>(
   return browserFallback.run(read, run);
 }
 
-const accessChallenge = () => new Error("Site returned an access challenge");
+const accessChallengeMessage = "Site returned an access challenge";
+const accessChallenge = () => new Error(accessChallengeMessage);
 
 function looksChallenged(html: string, cfMitigated?: string | string[]) {
   return (
@@ -148,7 +166,8 @@ async function readablePage(
   origin: URL,
   signal: AbortSignal,
   redirects = 0,
-  canonicalOrigin?: string,
+  /** Set for homepages: they may move to another host of this site. */
+  site?: string,
   maxBytes = 1_000_000,
   format: "html" | "document" | "image" | "xml" | "text" = "html",
   publicDocument = false,
@@ -200,7 +219,8 @@ async function readablePage(
     });
     const final = new URL(page.url);
     if (
-      ![url.origin, origin.origin, canonicalOrigin].includes(final.origin) ||
+      (![url.origin, origin.origin].includes(final.origin) &&
+        !(site && isReportOrigin(final.origin, site))) ||
       (publicDocument && !publicDocumentUrl(final.href, origin))
     )
       throw new Error("Redirect outside scan scope");
@@ -224,6 +244,8 @@ async function readablePage(
         {
           agent: false,
           signal,
+          // Some shops send more than Node's 16 KB of headers (lidl.de).
+          maxHeaderSize: 65_536,
           family: pinned.family,
           lookup: (_hostname, _options, callback) =>
             callback(null, pinned.address, pinned.family),
@@ -248,28 +270,25 @@ async function readablePage(
   const code = response.statusCode ?? 0;
   if ([408, 429, 500, 502, 503, 504].includes(code)) {
     response.destroy();
-    throw new RetryableResponseError("Temporary HTTP response");
+    throw new RetryableResponseError(code);
   }
   if ([301, 302, 303, 307, 308].includes(code) && response.headers.location) {
     response.destroy();
     const next = new URL(response.headers.location, url);
-    if (next.origin === canonicalOrigin)
-      return readablePage(
-        next,
-        next,
-        signal,
-        redirects + 1,
-        undefined,
-        maxBytes,
-        format,
-        publicDocument,
-      );
+    // Some homepages still name their http:// address and upgrade it later.
+    if (site && next.protocol === "http:" && !next.port)
+      next.protocol = "https:";
+    // A login page on another host is not the site's homepage (commerzbank.de).
+    const moved =
+      site &&
+      isReportOrigin(next.origin, site) &&
+      !/\/(?:login|signin|sso)(?:\/|$)/i.test(next.pathname);
     return readablePage(
       next,
-      origin,
+      moved ? new URL(next.origin) : origin,
       signal,
       redirects + 1,
-      canonicalOrigin,
+      site,
       maxBytes,
       format,
       publicDocument,
@@ -284,6 +303,15 @@ async function readablePage(
     (contentType === "application/pdf" ||
       (contentType === "application/octet-stream" &&
         /\.pdf$/i.test(url.pathname)));
+  // Sites that turn automated clients away outright (402 Payment Required,
+  // or 401 without a login prompt). That is a clear no: no browser retry.
+  if (
+    (code === 402 || (code === 401 && !response.headers["www-authenticate"])) &&
+    (format === "html" || format === "document")
+  ) {
+    response.destroy();
+    throw accessChallenge();
+  }
   // Bot walls answer the page with 403 Forbidden or a 202 challenge stub
   // (Akamai, AWS WAF) instead of a challenge page.
   if (
@@ -389,14 +417,7 @@ export async function researchVendorPolicy(
 ): Promise<Evidence[]> {
   const host = domain.parse(vendor);
   const home = new URL("https://" + host);
-  const homepage = await readablePage(
-    home,
-    home,
-    signal,
-    0,
-    host.startsWith("www.") ? undefined : "https://www." + host,
-    2_000_000,
-  );
+  const homepage = await readablePage(home, home, signal, 0, host, 2_000_000);
   const rows: Evidence[] = [];
   for (const url of vendorPolicyLinks(load(homepage.html), homepage.url)) {
     const page = await readablePage(
@@ -443,7 +464,7 @@ export async function scan(
     home,
     homepageSignal,
     0,
-    host.startsWith("www.") ? undefined : "https://www." + host,
+    host,
     // Large news and streaming homepages inline several MB of markup.
     10_000_000,
   );

@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { Readable } from "node:stream";
 import { beforeEach, expect, it, vi } from "vitest";
-import { scan } from "./index";
+import { isBlockedScanFailure, scan } from "./index";
 
 const { request, lookup } = vi.hoisted(() => ({
   request: vi.fn(),
@@ -601,4 +601,54 @@ it("checks common same-origin privacy addresses without accepting a generic resp
   expect(request.mock.calls.map(([url]) => url.pathname)).not.toContain(
     "/datenschutz",
   );
+});
+
+it("follows a homepage to another host of the same site", async () => {
+  mockPages({
+    "https://example.com/": { location: "http://www.example.com/" },
+    "https://www.example.com/": { location: "https://open.example.com/" },
+    "https://open.example.com/": '<a href="/privacy">Privacy policy</a>',
+    "https://open.example.com/privacy":
+      "<p>We process inquiries submitted through the contact form.</p>",
+  });
+  const report = await scan(scanId, "example.com");
+  expect(report.domain).toBe("example.com");
+  expect(report.evidence.map(({ url }) => url)).toContain(
+    "https://open.example.com/privacy",
+  );
+  expect(
+    request.mock.calls.every(([url]) => (url as URL).protocol === "https:"),
+  ).toBe(true);
+});
+
+it.each([
+  ["example.com", "https://example.org/"],
+  ["one.github.io", "https://two.github.io/"],
+  ["example.com", "https://notexample.com/"],
+  ["example.com", "https://consent.example.com/"],
+  ["example.com", "https://my.example.com/lp/login?next=1"],
+  ["example.com", "https://www.example.com:8443/"],
+])("does not follow %s to %s", async (host, location) => {
+  mockPages({
+    ["https://" + host + "/"]: { location },
+    [location]: "<p>Another site</p>",
+  });
+  await expect(scan(scanId, host)).rejects.toThrow(
+    "Redirect outside scan scope",
+  );
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  [401, {}, true],
+  [402, {}, true],
+  [429, {}, true],
+  [401, { "www-authenticate": "Basic" }, false],
+  [503, {}, false],
+  [404, {}, false],
+])("counts a homepage answering %s %o as blocked: %s", async (...row) => {
+  const [status, headers, blocked] = row;
+  mockResponse(status, headers);
+  const error = await scan(scanId, "example.com").catch((e: unknown) => e);
+  expect(isBlockedScanFailure(error)).toBe(blocked);
 });

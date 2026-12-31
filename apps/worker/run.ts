@@ -18,6 +18,7 @@ import { alertMailer, connect, type ScanStage } from "@datadeal/database";
 import { siteConfig } from "@datadeal/config";
 import {
   configuredContentPageLimit,
+  isBlockedScanFailure,
   isRetryableScanFailure,
   withBrowserFallback,
   withCapturedPages,
@@ -288,9 +289,7 @@ export async function runWorker(
         const retry =
           isRetryableScanFailure(error) &&
           (await db.retryScan(job.id, job.owner));
-        const blocked =
-          error instanceof Error &&
-          error.message === "Site returned an access challenge";
+        const blocked = isBlockedScanFailure(error);
         const failed =
           !retry &&
           (await db.finish(
@@ -309,6 +308,9 @@ export async function runWorker(
                 : "scan_lease_lost",
             scanId: job.id,
             attempt: job.attempts,
+            reason:
+              (error as NodeJS.ErrnoException).code ??
+              (error instanceof Error ? error.message : "unknown"),
           }),
         );
         continue;

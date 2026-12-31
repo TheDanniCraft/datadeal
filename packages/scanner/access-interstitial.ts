@@ -9,6 +9,11 @@ export function isBlockPage(html: string) {
   );
 }
 
+/** The visit was sent to a CAPTCHA page (skyscanner.de/sttc/px/captcha-v2/). */
+export function isCaptchaAddress(url: string) {
+  return /\/captcha(?:-[^/]*)?\//i.test(URL.parse(url)?.pathname ?? "");
+}
+
 /** A CAPTCHA widget embedded in a real page is not a blocked visit. */
 export function isAccessInterstitial(
   title: string,

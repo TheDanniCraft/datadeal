@@ -1,9 +1,19 @@
 import type { Evidence, ScanReport } from "./index";
 
+/**
+ * Whether an address belongs to the scanned site: the domain itself or a host
+ * below it (open.spotify.com for spotify.com). Sign-in and consent hosts are
+ * not the site's own page, so they never stand in for it.
+ */
 export function isReportOrigin(origin: string, domain: string) {
+  if (origin === "https://" + domain) return true;
+  const url = URL.parse(origin);
+  const site = "." + domain.replace(/^www\./, "");
   return (
-    origin === "https://" + domain ||
-    (!domain.startsWith("www.") && origin === "https://www." + domain)
+    url?.protocol === "https:" &&
+    !url.port &&
+    ("." + url.hostname).endsWith(site) &&
+    !/^(?:accounts?|auth|consent|id|login|signin|sso)\./.test(url.hostname)
   );
 }
 

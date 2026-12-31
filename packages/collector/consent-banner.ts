@@ -1,5 +1,5 @@
 import {
-  acceptName,
+  acceptAllName,
   knownConsentControls,
   rejectName,
   shortAcceptAllName,
@@ -38,7 +38,7 @@ export type BannerPatterns = {
 
 export function bannerPatterns(): BannerPatterns {
   return {
-    accept: acceptName.source,
+    accept: acceptAllName.source,
     acceptShort: shortAcceptAllName.source,
     reject: rejectName.source,
     rejectShort: shortRejectName.source,

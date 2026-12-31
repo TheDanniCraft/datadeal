@@ -2,22 +2,23 @@
  * Consent-button rules shared by the Playwright worker and the browser
  * extension, so both collectors press the same controls.
  */
+/**
+ * "Accept additional cookies" is the widest choice on banners that offer no
+ * "Accept all" (nhs.uk). With both on the page, the match is ambiguous and
+ * nothing is pressed.
+ */
 export const acceptAllName =
-  /^(?:(?:accept|allow) all cookies|alle cookies (?:akzeptieren|erlauben))$/i;
+  /^(?:(?:accept|allow) all cookies|alle cookies (?:akzeptieren|erlauben|zulassen)|accept (?:additional|analytics|optional) cookies)$/i;
 /**
  * Short accept labels. Only pressed inside a consent banner, since "OK" or
  * "Akzeptieren" also appear in unrelated dialogs.
  */
 export const shortAcceptAllName =
-  /^(?:(?:accept|allow) all|(?:alle|alles) (?:akzeptieren|erlauben)|accept|agree|i agree|ok|okay|got it|accept and continue|consent|akzeptieren|zustimmen|alle zustimmen|allen zustimmen|einverstanden|einwilligen(?: und weiter)?|(?:akzeptieren|zustimmen) und (?:weiter|schließen))$/i;
+  /^(?:(?:accept|allow) all|(?:alle|alles) (?:akzeptieren|erlauben|zulassen)|accept|agree|i agree|ok|okay|got it|accept and continue|consent|akzeptieren|zustimmen|alle zustimmen|allen zustimmen|einverstanden|einwilligen(?: und weiter)?|(?:akzeptieren|zustimmen) und (?:weiter|schließen))$/i;
 export const rejectName =
   /^(?:(?:reject|decline) (?:all|optional|additional|analytics) cookies|accept only essential cookies|(?:alle|optionale) cookies ablehnen|nur notwendige cookies)$/i;
 export const shortRejectName =
   /^(?:(?:reject|decline) (?:all|optional)|reject|decline|do not consent|nicht einwilligen|(?:alle|alles) ablehnen|ablehnen|einwilligung ablehnen|nur (?:notwendige|erforderliche|essenzielle)(?: cookies)?(?: akzeptieren| zulassen| erlauben)?)$/i;
-export const acceptName = new RegExp(
-  `${acceptAllName.source}|^accept (?:additional|analytics) cookies$`,
-  "i",
-);
 /**
  * A control that sits next to "Accept all" in a real consent banner: reject,
  * settings and the like. The reject word may come last, as in German
@@ -37,13 +38,13 @@ export const subscriptionName =
 /**
  * The accept-all and reject-all buttons of the common consent platforms
  * (OneTrust, Didomi, Usercentrics, Cookiebot, Sourcepoint, Google Funding
- * Choices), whatever their label says.
+ * Choices) and of Steam, whatever their label says.
  */
 export const knownConsentControls = {
   accepted:
-    '#onetrust-accept-btn-handler, #didomi-notice-agree-button, [data-testid="uc-accept-all-button"], #CybotCookiebotDialogBodyLevelButtonLevelOptinAllowAll, #CybotCookiebotDialogBodyButtonAccept, button.sp_choice_type_11, .fc-consent-root .fc-cta-consent',
+    '#onetrust-accept-btn-handler, #didomi-notice-agree-button, [data-testid="uc-accept-all-button"], #CybotCookiebotDialogBodyLevelButtonLevelOptinAllowAll, #CybotCookiebotDialogBodyButtonAccept, button.sp_choice_type_11, .fc-consent-root .fc-cta-consent, #acceptAllButton',
   rejected:
-    '#onetrust-reject-all-handler, #didomi-notice-disagree-button, [data-testid="uc-deny-all-button"], #CybotCookiebotDialogBodyButtonDecline, button.sp_choice_type_13, .fc-consent-root .fc-cta-do-not-consent',
+    '#onetrust-reject-all-handler, #didomi-notice-disagree-button, [data-testid="uc-deny-all-button"], #CybotCookiebotDialogBodyButtonDecline, button.sp_choice_type_13, .fc-consent-root .fc-cta-do-not-consent, #rejectAllButton',
 } as const;
 
 /**
@@ -61,7 +62,7 @@ export type ConsentChoice = "rejected" | "accepted";
 export function consentPatterns(choice: ConsentChoice) {
   const [name, short] =
     choice === "accepted"
-      ? [acceptName, shortAcceptAllName]
+      ? [acceptAllName, shortAcceptAllName]
       : [rejectName, shortRejectName];
   return {
     name: name.source,
