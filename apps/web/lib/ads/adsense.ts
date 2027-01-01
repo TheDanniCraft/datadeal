@@ -6,11 +6,14 @@ export const adsenseClient = `ca-${adsensePublisher}`;
 /** Loads AdSense ads and Google's certified consent message (IAB TCF). */
 export const adsenseScriptUrl = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClient}`;
 
-export const adsenseScriptId = "datadeal-adsense";
-
 /** Off in development so local work stays free of Google requests. */
 export function adsenseEnabled() {
   return siteConfig().adsense.enabled;
+}
+
+/** Whether reports carry AdSense too, not only the other pages. */
+export function adsenseOnReports() {
+  return adsenseEnabled() && siteConfig().adsense.reports;
 }
 
 function slot(value: string | null) {

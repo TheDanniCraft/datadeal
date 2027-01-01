@@ -3,6 +3,7 @@
 import { Button } from "@heroui/react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
+import { adsenseScriptId } from "./tag-pages";
 
 type FundingChoices = {
   callbackQueue?: (() => void)[];
@@ -10,6 +11,11 @@ type FundingChoices = {
 };
 
 export function showGooglePrivacySettings() {
+  // Reports can go without the tag; the privacy page has it.
+  if (!document.getElementById(adsenseScriptId)) {
+    window.location.assign("/privacy#reports");
+    return;
+  }
   const scope = window as Window & { googlefc?: FundingChoices };
   scope.googlefc = scope.googlefc || {};
   scope.googlefc.callbackQueue = scope.googlefc.callbackQueue || [];

@@ -4,9 +4,10 @@ import { umamiConfig } from "../lib/umami";
 import {
   adsenseClient,
   adsenseEnabled,
-  adsenseScriptId,
+  adsenseOnReports,
   adsenseScriptUrl,
 } from "../lib/ads/adsense";
+import { AdsenseTag } from "../lib/ads/adsense-tag";
 import { PrivacySettingsLink } from "../lib/ads/privacy-settings";
 import { auth } from "../lib/auth";
 import { database } from "../lib/reports";
@@ -199,13 +200,7 @@ export default async function Layout({
         </footer>
         <ScanToastProvider />
         {ads && (
-          // After hydration: the tag inserts its own scripts into <head>.
-          <Script
-            id={adsenseScriptId}
-            src={adsenseScriptUrl}
-            strategy="afterInteractive"
-            crossOrigin="anonymous"
-          />
+          <AdsenseTag src={adsenseScriptUrl} reports={adsenseOnReports()} />
         )}
       </body>
     </html>

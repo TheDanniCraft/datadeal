@@ -46,6 +46,8 @@ export type SiteConfig = {
   adsense: {
     /** Loads the AdSense tag and Google's consent message for non-Pro visitors. */
     enabled: boolean;
+    /** Also loads them on reports. Off: Google advises against ad code on generated pages. */
+    reports: boolean;
     /** Numeric AdSense ad unit ids. A placement without an id renders nothing. */
     slots: { banner: string | null; rail: string | null };
   };
@@ -147,7 +149,11 @@ export const siteProfiles: Record<SiteProfile, SiteConfig> = {
       },
     },
     // Fill in the AdSense ad unit ids (Ads > By ad unit > Display ads).
-    adsense: { enabled: true, slots: { banner: null, rail: null } },
+    adsense: {
+      enabled: true,
+      reports: false,
+      slots: { banner: null, rail: null },
+    },
     creem: {
       mode: "live",
       monthlyProduct: "prod_6y6jXU9YZEv8QUJDxoayZe",
@@ -182,7 +188,11 @@ export const siteProfiles: Record<SiteProfile, SiteConfig> = {
       localSampleAds: true,
       rewardedAds: { enabled: false, unit: null, callbackAdUnit: null },
     },
-    adsense: { enabled: false, slots: { banner: null, rail: null } },
+    adsense: {
+      enabled: false,
+      reports: false,
+      slots: { banner: null, rail: null },
+    },
     creem: {
       mode: "test",
       monthlyProduct: "prod_5FSIhGqTUVTj17MTTKx2eq",

@@ -42,6 +42,7 @@ import {
 } from "../../../lib/visitor-summary";
 import { publicPolicyHighlights } from "../../../lib/policy-highlights";
 import {
+  adsenseOnReports,
   adsenseSlots,
   sampleDisplayUnit,
   sampleRewardedUnit,
@@ -430,7 +431,7 @@ export default async function ReportPage({
   // Google's sample GPT unit in local development; AdSense units otherwise.
   const sampleAdUnit = testAd ? sampleDisplayUnit : undefined;
   const adSlots =
-    report && !report.demo && !pro && !sampleAdUnit
+    report && !report.demo && !pro && !sampleAdUnit && adsenseOnReports()
       ? adsenseSlots()
       : undefined;
   const current = history[0]?.state;
