@@ -658,6 +658,87 @@ const art: Record<ArticleSlug, { tone: string; picture: ReactNode }> = {
       </>
     ),
   },
+  "websites-that-do-not-track-you": {
+    tone: "text-success",
+    picture: (
+      <>
+        <Panel x={56} y={30} w={208} h={132} />
+        <circle cx={74} cy={47} r={4} className="fill-foreground/20" />
+        <circle cx={87} cy={47} r={4} className="fill-foreground/20" />
+        <circle cx={100} cy={47} r={4} className="fill-foreground/20" />
+        <Text x={160} y={104} size={44} middle className="fill-current">
+          0
+        </Text>
+        <Text x={160} y={134} size={13} middle>
+          cookies, 0 strangers
+        </Text>
+      </>
+    ),
+  },
+  "which-websites-track-the-most": {
+    tone: "text-danger",
+    picture: (
+      <>
+        <Panel x={36} y={24} w={248} h={138} />
+        {(
+          [
+            ["News", 39],
+            ["Shops", 34],
+            ["Travel", 21],
+            ["Banks", 18],
+          ] as const
+        ).map(([name, cookies], index) => (
+          <g key={name}>
+            <Text x={54} y={53 + index * 29} size={12}>
+              {name}
+            </Text>
+            <rect
+              x={108}
+              y={42 + index * 29}
+              width={cookies * 3.2}
+              height={14}
+              rx={7}
+              className={index ? "fill-foreground/20" : "fill-current"}
+            />
+            <Text x={118 + cookies * 3.2} y={53 + index * 29} size={12}>
+              {cookies}
+            </Text>
+          </g>
+        ))}
+      </>
+    ),
+  },
+  "what-is-google-tag-manager": {
+    tone: "text-accent",
+    picture: (
+      <>
+        <path
+          d="M134 62v-16q0-8 8-8h36q8 0 8 8v16"
+          className="fill-none stroke-current"
+          strokeWidth={7}
+          strokeLinecap="round"
+        />
+        <Panel x={62} y={60} w={196} h={100} />
+        {(["Ads", "Stats", "Clicks"] as const).map((name, index) => (
+          <g key={name}>
+            <rect
+              x={76 + index * 58}
+              y={80}
+              width={52}
+              height={28}
+              rx={8}
+              className={index === 0 ? "fill-current" : "fill-foreground/15"}
+            />
+            <Text x={102 + index * 58} y={98} size={12} middle>
+              {name}
+            </Text>
+          </g>
+        ))}
+        <Line x={76} y={124} w={168} />
+        <Line x={76} y={139} w={104} />
+      </>
+    ),
+  },
   "what-is-doubleclick": {
     tone: "text-warning",
     picture: (

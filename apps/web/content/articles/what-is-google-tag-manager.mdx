@@ -1,0 +1,94 @@
+There is an address your browser contacts more often than almost any other, and nobody ever told you about it: **googletagmanager.com**. We found it on **121 of the 228 websites** in our reports. That is more than every second one.
+
+The name sounds like a tracker. Google says it isn’t one. Both are a little bit right, and the easiest way to see why is to pack a suitcase.
+
+<TagSuitcase />
+
+<ShortVersion>
+
+- Google Tag Manager is a **container**. By itself it does little. It loads what the website’s owner has packed into it.
+- Google says the Tag Manager itself **doesn’t collect information about visitors**. The things inside it often do.
+- On **108 of the 121 sites** with it, we also found advertising.
+- A German court decided in 2025 that it **needs your consent**.
+
+</ShortVersion>
+
+<Ad />
+
+## The suitcase
+
+Say you run a shop. The marketing team wants to count visitors, so somebody has to add a piece of code to the website. Next week they want ads on Instagram, which is another piece of code. Then one for TikTok. Each time, a developer has to touch the website, and the developer has better things to do.
+
+Google’s answer, [since October 2012](https://analytics.googleblog.com/2012/10/google-tag-manager.html), is one piece of code that is put in once. After that, marketing can add and remove things [in a web interface](https://support.google.com/tagmanager/answer/6102821), without asking anybody. Those things are called tags.
+
+It is practical, it is free, and it explains a lot about today’s web. Adding one more tracker used to be work. Now it is a click.
+
+<Highlight>
+  The Tag Manager doesn’t follow you. It holds the door open for those who do.
+</Highlight>
+
+## Does it track you or not?
+
+Google is clear about the container itself. Apart from ordinary server logs, which are deleted within 14 days, and some statistics on whether tags fire, it [doesn’t collect, keep or share anything](https://support.google.com/tagmanager/answer/9323295) about the visitors of a website, it says. Not even which pages they open.
+
+We can’t look into Google’s servers, so we can’t confirm that. What we can see is the connection. To fetch the container, your browser has to call Google, and every call carries your IP address.
+
+And then there is the content. This is what we found on the sites that use it:
+
+<FigureTable
+  label="Websites with and without a filter for Google Tag Manager"
+  columns={["", "With Tag Manager", "All sites"]}
+  rows={[
+    ["Websites", "121", "228"],
+    ["Also with advertising", "108 (89%)", "145 (64%)"],
+    ["Also with doubleclick.net", "101 (83%)", "115 (50%)"],
+    ["Cookies after “Accept all” (median)", "34", "27"],
+    ["Score out of 100 (median)", "43", "51"],
+  ]}
+  caption="DataDeal reports as of 1 January 2027. “All sites” includes those with Tag Manager."
+/>
+
+Be careful with the last line. The Tag Manager doesn’t make a site worse. Sites that want to measure a lot like to use it, and that is what the score shows.
+
+## The court in Hanover
+
+Many websites load the Tag Manager straight away, before you have answered the cookie banner. Their argument: it is only a tool, and it may even be the tool that makes sure your answer is respected.
+
+A newspaper publisher tried that argument in front of the administrative court in Hanover, and lost. On 19 March 2025 the court decided that the Tag Manager [isn’t technically necessary](https://www.it-recht-kanzlei.de/vg-hannover-cookie-consent-ablehnen-google-tag-manager.html) and therefore needs consent first. The same ruling said that a banner with “Accept all” also has to offer [an equally visible “Reject all”](https://heise.de/-10390520).
+
+It is one court, and we found nothing on whether the ruling is final. But it is a clear signal.
+
+<Ad />
+
+## “No” doesn’t always mean silence
+
+Websites can connect Google’s tags to your answer. Google calls this [consent mode](https://developers.google.com/tag-platform/security/concepts/consent-mode), and there are two versions of it.
+
+In the **basic** version, Google’s tags don’t load before you have agreed. Say no, and Google gets nothing.
+
+In the **advanced** version, they load straight away. If you say no, no cookies are set, but a message still goes to Google: the time, your browser, the page you came from, and that you declined. It is meant for estimates. You can’t tell from the banner which version you got.
+
+## The suitcase you can’t see
+
+There is a newer way to do it. With [server-side tagging](https://developers.google.com/tag-platform/tag-manager/server-side/intro), the container no longer runs in your browser but on a server of the website. Google recommends giving that server an address under the site’s own name.
+
+It has good sides: fewer scripts on your device, and the site decides what it passes on. But from outside, you see a connection to the shop you are visiting anyway. What happens behind it, nobody can check. Not you, not an ad blocker, and not us either.
+
+<Advice>
+
+## What you can do
+
+- **Say no in the banner.** Many sites only open the suitcase after a yes.
+- **Use an ad blocker.** uBlock Origin and others stop most of what comes out of the suitcase. [Which one fits your device](/articles/privacy-extensions).
+- **Block googletagmanager.com if you like.** Most pages keep working. If a button does nothing, allow it for that site.
+- **Look inside.** [Look up a website](/reports), and you see who is really behind the one line of code.
+
+</Advice>
+
+<Method>
+
+## Where this comes from
+
+The figures are from DataDeal’s published reports on 228 websites, as of 1 January 2027. A site counts if it connected to googletagmanager.com in at least one of our visits to its homepage. We choose which sites to scan, so this isn’t a random sample of the web. What the Tag Manager does and stores is Google’s own description.
+
+</Method>

@@ -1,0 +1,91 @@
+Some websites want your money. Some want your attention. Almost all of them want to know who you are. But who wants it most?
+
+We sorted **228 websites** by what they do: shops, news, banks, social networks and so on. Then we looked at what each kind does in your browser. Before you read the answer, try to guess it. It is harder than it looks.
+
+<TrackingDuel />
+
+<ShortVersion>
+
+- **News sites** do worst. Their typical score is **41 out of 100**, and after “Accept all” you have **39 cookies**.
+- **Shops** score better, but **17 of 40** fingerprint your browser. That is more than any other large group.
+- **Streaming sites** set the fewest cookies, and still every single one we rated tracks before you choose.
+- **Social networks** look surprisingly good. That is a trick of the light, and we explain it below.
+
+</ShortVersion>
+
+<Ad />
+
+## The whole table
+
+<FigureTable
+  label="What each kind of website does"
+  columns={["", "Sites", "Score", "Cookies", "Track before you choose"]}
+  rows={[
+    ["News and magazines", "41", "41", "39", "88%"],
+    ["Software and tech", "36", "49", "20", "97%"],
+    ["Shops", "40", "51", "34", "97%"],
+    ["Health", "13", "51", "16", "85%"],
+    ["Travel and transport", "17", "52", "21", "81%"],
+    ["Banking and finance", "15", "55", "18", "85%"],
+    ["Video, music and streaming", "13", "55", "13", "100%"],
+    ["Social networks", "16", "60", "14", "80%"],
+  ]}
+  caption="Score out of 100, higher is better. Cookies after “Accept all”. Both are medians. Kinds with fewer than ten sites are left out."
+/>
+
+The first thing to notice is the last column. In no group is it less than 80%. Whatever you do online, most sites start before you have said yes.
+
+## Why news sites come last
+
+It isn’t because journalists are curious. It is because of the bill.
+
+A shop earns money when you buy something. A news site mostly gives its articles away and [pays for them with ads](/articles/who-pays-for-the-internet). And modern ads come with [an auction](/articles/the-auction-behind-every-ad) in which many companies want to know who is looking. 37 of our 41 news sites work with advertising companies. Among banks, it is 9 of 15.
+
+We are not the first to see this. Researchers counted trackers on almost 30,000 websites around the time the GDPR came into force. News sites had [29 on average, government sites 7](https://www.hec.edu/en/dare/brands-behaviors/did-eu-data-laws-really-rein-online-tracking).
+
+That doesn’t mean every news site is the same. [netzpolitik.org](/report/netzpolitik.org) scores 82 and [Medium](/report/medium.com) 78. [n-tv](/report/n-tv.de) gets 21.
+
+<Highlight>
+  The more a website gives away for free, the closer it looks at you.
+</Highlight>
+
+## Shops want to recognise you
+
+Shops have something the others don’t: a cart. They want you to find it again, and they want to know whether the ad for the boots worked.
+
+What stands out is the fingerprint. 17 of 40 shops read out details of your browser that together can work like [a mark you can’t delete](/articles/browser-fingerprinting). Among news sites it is 8 of 41, among health sites none.
+
+To be fair: shops also do this against fraud. Somebody who orders with a stolen card would rather not be recognised. From outside, we can’t tell which of the two reasons it is. [Sometimes tracking protects you](/articles/when-tracking-protects-you).
+
+<Ad />
+
+## The good grade that isn’t one
+
+Social networks, the quiet ones? Instagram gets 88 from us. Anybody who has used Instagram will laugh.
+
+The reason is simple. We visit the homepage, without an account. And the homepage of a social network is mostly a login box. The collecting starts behind it, where you look, tap, pause and write. None of that is in our figures.
+
+The same goes for streaming services and banks: what happens after you log in stays hidden from us. A shop or a news site, on the other hand, shows its true face on the first page.
+
+So don’t read the table as “Instagram is good for your privacy”. Read it as “Instagram doesn’t need strangers. It knows you itself”.
+
+<Advice>
+
+## What you can take from this
+
+- **Be strictest with news sites.** That is where “Reject all” and [an ad blocker](/articles/privacy-extensions) make the biggest difference.
+- **Give shops a separate email address.** They recognise you by it even without cookies. [How aliases work](/articles/email-aliases-explained).
+- **With social networks, the settings matter,** not the cookie banner. Log out when you don’t need them, or use a separate browser profile.
+- **Don’t judge by the kind.** The differences within a group are bigger than those between groups. [Look the site up](/reports).
+
+</Advice>
+
+<Method>
+
+## How we counted
+
+The figures come from DataDeal’s published reports on 228 websites, as of 1 January 2027. Each site has one kind. We choose which sites to scan, with many from Germany among them, so this is not a random sample. In a group of 13 or 16 sites, a few more could change the picture.
+
+All visits came from Germany. “Track before you choose” is the share of the rated sites that stored a tracking ID or contacted a tracking company before we had answered the banner. Cookies are counted after “Accept all”, where we could test that. [How the score works](/methodology). You can sort the live figures yourself [in the insights](/insights).
+
+</Method>

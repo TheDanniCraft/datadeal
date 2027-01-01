@@ -7,6 +7,39 @@ import type { AuthorSlug } from "./authors";
  */
 export const articles = [
   {
+    slug: "websites-that-do-not-track-you",
+    title: "These websites leave you alone",
+    searchTitle: "Websites that don’t track you: our best-rated sites",
+    description:
+      "Very few websites got our best grade. Who they are, what a page without trackers looks like, and why we didn’t make the list ourselves.",
+    published: "2027-01-01",
+    author: "thedannicraft",
+    topic: "Study",
+    minutes: 4,
+  },
+  {
+    slug: "which-websites-track-the-most",
+    title: "Shops, news, banks: who tracks you the most?",
+    searchTitle: "Which websites track you the most? 228 compared",
+    description:
+      "We sorted 228 websites by what they do. News sites do worst, shops want to recognise you, and social networks only look harmless.",
+    published: "2027-01-01",
+    author: "thedannicraft",
+    topic: "Study",
+    minutes: 4,
+  },
+  {
+    slug: "what-is-google-tag-manager",
+    title: "One line of code, and half the web is in it",
+    searchTitle: "What is Google Tag Manager (googletagmanager.com)?",
+    description:
+      "googletagmanager.com is on more than half of the websites we checked. What it does, whether it tracks you, and what a German court said about it.",
+    published: "2027-01-01",
+    author: "thedannicraft",
+    topic: "Explainer",
+    minutes: 4,
+  },
+  {
     slug: "who-pays-for-the-internet",
     title: "Who pays for the internet?",
     searchTitle: "Who pays for the internet? Ads, affiliate links and data",
