@@ -2,7 +2,7 @@
   "type": "module",
   "name": "@datadeal/contracts",
   "dependencies": {
-    "croner": "11.2.1",
+    "croner": "11.2.2",
     "tldts": "7.6.10",
     "zod": "^4"
   },
