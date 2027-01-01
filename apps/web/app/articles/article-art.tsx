@@ -739,6 +739,127 @@ const art: Record<ArticleSlug, { tone: string; picture: ReactNode }> = {
       </>
     ),
   },
+  "internet-privacy-2026": {
+    tone: "text-accent",
+    picture: (
+      <>
+        <Panel x={70} y={28} w={180} h={134} />
+        <rect
+          x={70}
+          y={28}
+          width={180}
+          height={28}
+          rx={12}
+          className="fill-current"
+        />
+        <rect x={70} y={44} width={180} height={12} className="fill-current" />
+        <Text x={160} y={104} size={42} middle>
+          2026
+        </Text>
+        <Text x={160} y={136} size={13} middle className="fill-current">
+          89% track too early
+        </Text>
+      </>
+    ),
+  },
+  "what-is-legitimate-interest": {
+    tone: "text-warning",
+    picture: (
+      <>
+        <Panel x={48} y={28} w={224} h={132} />
+        <Text x={66} y={54} size={13}>
+          Consent
+        </Text>
+        <Text x={164} y={54} size={13} className="fill-current">
+          Our interest
+        </Text>
+        <rect
+          x={164}
+          y={62}
+          width={84}
+          height={3}
+          rx={1.5}
+          className="fill-current"
+        />
+        {[0, 1, 2].map((row) => (
+          <g key={row}>
+            <rect
+              x={66}
+              y={80 + row * 24}
+              width={30}
+              height={16}
+              rx={8}
+              className="fill-foreground/20"
+            />
+            <circle
+              cx={74}
+              cy={88 + row * 24}
+              r={6}
+              className="fill-foreground/50"
+            />
+            <rect
+              x={164}
+              y={80 + row * 24}
+              width={30}
+              height={16}
+              rx={8}
+              className="fill-current"
+            />
+            <circle
+              cx={186}
+              cy={88 + row * 24}
+              r={6}
+              className="fill-foreground"
+            />
+            <Line x={204} y={85 + row * 24} w={44} />
+            <Line x={104} y={85 + row * 24} w={36} />
+          </g>
+        ))}
+      </>
+    ),
+  },
+  "what-is-criteo": {
+    tone: "text-danger",
+    picture: (
+      <>
+        <Panel x={56} y={26} w={208} h={136} />
+        <Line x={74} y={44} w={120} />
+        <Line x={74} y={58} w={90} />
+        <rect
+          x={74}
+          y={76}
+          width={172}
+          height={70}
+          rx={10}
+          className="fill-foreground/10"
+        />
+        <path
+          d="M92 92q3-4 8-2 8 4 15-3 3-3 7 0l20 20q4 4 11 5l16 3q10 2 10 12v3H88v-22q0-9 4-16Z"
+          className="fill-current"
+        />
+        <path
+          d="m125 97 7-6m0 13 7-6m0 13 7-6"
+          className="stroke-foreground"
+          strokeWidth={3}
+          strokeLinecap="round"
+        />
+        <rect
+          x={85}
+          y={130}
+          width={97}
+          height={8}
+          rx={4}
+          className="fill-foreground"
+        />
+        <Text x={196} y={116} size={12}>
+          Still
+        </Text>
+        <Text x={196} y={131} size={12}>
+          here!
+        </Text>
+      </>
+    ),
+  },
   "what-is-doubleclick": {
     tone: "text-warning",
     picture: (

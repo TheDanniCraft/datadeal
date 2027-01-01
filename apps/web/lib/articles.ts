@@ -7,6 +7,39 @@ import type { AuthorSlug } from "./authors";
  */
 export const articles = [
   {
+    slug: "internet-privacy-2026",
+    title: "2026 on the internet: who tracked you, who had to pay",
+    searchTitle: "Online tracking statistics 2026: cookies, trackers, fines",
+    description:
+      "The year in numbers and seven moments: how many websites track you, which companies are everywhere, who was fined, and what happens to cookie banners in 2027.",
+    published: "2027-01-01",
+    author: "thedannicraft",
+    topic: "Study",
+    minutes: 5,
+  },
+  {
+    slug: "what-is-legitimate-interest",
+    title: "You said no to everything. Did you check the second tab?",
+    searchTitle: "What is “legitimate interest” in a cookie banner?",
+    description:
+      "Many cookie banners have a second list that is switched on from the start. What legitimate interest means, when it is fine, and how to object.",
+    published: "2027-01-01",
+    author: "thedannicraft",
+    topic: "Explainer",
+    minutes: 4,
+  },
+  {
+    slug: "what-is-criteo",
+    title: "Why the shoes you didn’t buy keep following you",
+    searchTitle: "What is Criteo, and how do you turn it off?",
+    description:
+      "Criteo is the company behind many ads for things you have already looked at. How it works, where we found it, and how to get rid of it.",
+    published: "2027-01-01",
+    author: "thedannicraft",
+    topic: "Explainer",
+    minutes: 4,
+  },
+  {
     slug: "websites-that-do-not-track-you",
     title: "These websites leave you alone",
     searchTitle: "Websites that don’t track you: our best-rated sites",

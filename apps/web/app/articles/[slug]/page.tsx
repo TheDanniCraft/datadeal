@@ -24,6 +24,9 @@ import LinksGiveAway from "../../../content/articles/what-your-links-give-away.m
 import QuietSites from "../../../content/articles/websites-that-do-not-track-you.mdx";
 import WhoTracksMost from "../../../content/articles/which-websites-track-the-most.mdx";
 import WhatIsTagManager from "../../../content/articles/what-is-google-tag-manager.mdx";
+import InternetPrivacy2026 from "../../../content/articles/internet-privacy-2026.mdx";
+import WhatIsLegitimateInterest from "../../../content/articles/what-is-legitimate-interest.mdx";
+import WhatIsCriteo from "../../../content/articles/what-is-criteo.mdx";
 import WhoPays from "../../../content/articles/who-pays-for-the-internet.mdx";
 import PrivacyExtensions from "../../../content/articles/privacy-extensions.mdx";
 import CookieNames from "../../../content/articles/cookie-names-explained.mdx";
@@ -107,6 +110,9 @@ import { LinkCleaner } from "./link-cleaner";
 import { StructuredData, breadcrumbs, publisher } from "../../structured-data";
 import { TagSuitcase } from "./tag-suitcase";
 import { TrackingDuel } from "./tracking-duel";
+import { ShoeHunt } from "./shoe-hunt";
+import { SecondTab } from "./second-tab";
+import { YearQuiz } from "./year-quiz";
 import { CatBill } from "./cat-bill";
 import { Jury } from "./jury";
 import { FilterLab } from "./filter-lab";
@@ -126,6 +132,9 @@ import { FigureTable } from "./figure-table";
 
 /** The interactive parts articles can use. */
 const demos = {
+  ShoeHunt,
+  SecondTab,
+  YearQuiz,
   TagSuitcase,
   TrackingDuel,
   AdAuction,
@@ -197,6 +206,9 @@ const bodies: Record<ArticleSlug, MDXContent> = {
   "websites-that-do-not-track-you": QuietSites,
   "which-websites-track-the-most": WhoTracksMost,
   "what-is-google-tag-manager": WhatIsTagManager,
+  "internet-privacy-2026": InternetPrivacy2026,
+  "what-is-legitimate-interest": WhatIsLegitimateInterest,
+  "what-is-criteo": WhatIsCriteo,
   "what-is-doubleclick": WhatIsDoubleClick,
   "be-private-online": BePrivate,
   "data-leaks-of-2026": DataLeaks,
