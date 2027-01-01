@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { appOrigin } from "@datadeal/config";
 import { PageHeader, sectionHeading } from "../../page-header";
 import {
   cookieBySlug,
@@ -13,6 +14,7 @@ import { currentCookieFigures } from "../../../lib/cookie-figures";
 import { lifetimeLabels } from "../../../lib/cookie-stats";
 import { textLink } from "../../../lib/link-style";
 import { pageMetadata } from "../../../lib/page-metadata";
+import { StructuredData, breadcrumbs } from "../../structured-data";
 import { PurposeChip } from "../purpose-chip";
 
 type Props = { params: Promise<{ name: string }> };
@@ -45,6 +47,15 @@ export default async function CookiePage({ params }: Props) {
   const related = cookies.filter(
     (other) => other.company === entry.company && other.slug !== entry.slug,
   );
+  // Others of the same kind, starting behind this one, so that every cookie is
+  // linked from several others.
+  const at = cookies.indexOf(entry);
+  const alike = [...cookies.slice(at + 1), ...cookies.slice(0, at)]
+    .filter(
+      (other) =>
+        other.purpose === entry.purpose && other.company !== entry.company,
+    )
+    .slice(0, 8);
   const facts: (readonly [string, string])[] = [
     ["Belongs to", entry.owner],
     ...(entry.stays ? [["Stays, says its maker", entry.stays] as const] : []),
@@ -74,6 +85,21 @@ export default async function CookiePage({ params }: Props) {
   ];
   return (
     <article className="grid max-w-3xl gap-10 py-10 md:gap-12 md:py-16">
+      <StructuredData
+        data={[
+          breadcrumbs(
+            ["Cookie database", "/cookies"],
+            [entry.name, cookiePath(entry.slug)],
+          ),
+          {
+            "@type": "DefinedTerm",
+            name: entry.name,
+            description: entry.summary,
+            url: appOrigin() + cookiePath(entry.slug),
+            inDefinedTermSet: `${appOrigin()}/cookies`,
+          },
+        ]}
+      />
       <div className="grid gap-6">
         <Link
           href="/cookies"
@@ -140,23 +166,47 @@ export default async function CookiePage({ params }: Props) {
         </section>
       )}
 
-      {related.length > 0 && (
-        <section className="grid gap-4">
-          <h2 className={sectionHeading}>More from {entry.company}</h2>
-          <ul className="flex flex-wrap gap-2">
-            {related.map((other) => (
-              <li key={other.slug}>
-                <Link
-                  href={cookiePath(other.slug)}
-                  className="inline-block rounded-full bg-surface px-3.5 py-1.5 font-mono text-sm no-underline transition-colors hover:bg-surface-secondary"
-                >
-                  {other.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <CookieLinks title={`More from ${entry.company}`} entries={related} />
+      <CookieLinks title="Cookies of the same kind" entries={alike} />
+
+      <p className="max-w-prose text-muted">
+        Want to read the next one yourself?{" "}
+        <Link className={textLink} href="/articles/cookie-names-explained">
+          How cookie names are built
+        </Link>{" "}
+        explains the pattern, and{" "}
+        <Link className={textLink} href="/articles/good-cookie-bad-cookie">
+          four questions
+        </Link>{" "}
+        tell a good cookie from a bad one.
+      </p>
     </article>
+  );
+}
+
+function CookieLinks({
+  title,
+  entries,
+}: {
+  title: string;
+  entries: readonly (typeof cookies)[number][];
+}) {
+  if (!entries.length) return null;
+  return (
+    <section className="grid gap-4">
+      <h2 className={sectionHeading}>{title}</h2>
+      <ul className="flex flex-wrap gap-2">
+        {entries.map((entry) => (
+          <li key={entry.slug}>
+            <Link
+              href={cookiePath(entry.slug)}
+              className="inline-block rounded-full bg-surface px-3.5 py-1.5 font-mono text-sm no-underline transition-colors hover:bg-surface-secondary"
+            >
+              {entry.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

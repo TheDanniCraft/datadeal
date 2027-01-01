@@ -12,7 +12,7 @@ import {
   type ArticleSlug,
 } from "../../../lib/articles";
 import { authorPath, authors } from "../../../lib/authors";
-import { pageMetadata } from "../../../lib/page-metadata";
+import { pageMetadata, searchTitle } from "../../../lib/page-metadata";
 import { textLink } from "../../../lib/link-style";
 import { adsenseSlots, sampleDisplayUnit } from "../../../lib/ads/adsense";
 import NewsSites from "../../../content/articles/news-sites-before-you-accept.mdx";
@@ -101,6 +101,7 @@ import { Guess } from "./guess";
 import { BlockerFinder } from "./blocker-finder";
 import { WantedPosters } from "./wanted-posters";
 import { LinkCleaner } from "./link-cleaner";
+import { StructuredData, breadcrumbs, publisher } from "../../structured-data";
 import { CatBill } from "./cat-bill";
 import { Jury } from "./jury";
 import { FilterLab } from "./filter-lab";
@@ -243,7 +244,9 @@ export async function generateMetadata({
   return {
     ...metadata,
     // Link previews keep the headline.
-    title: "searchTitle" in article ? article.searchTitle : article.title,
+    title: searchTitle(
+      "searchTitle" in article ? article.searchTitle : article.title,
+    ),
     authors: [
       {
         name: authors[article.author].name,
@@ -289,7 +292,6 @@ export default async function ArticlePage({
   const origin = appOrigin();
   // Tells search engines what the page is, who wrote it and when.
   const structured = {
-    "@context": "https://schema.org",
     "@type": "Article",
     headline: article.title,
     description: article.description,
@@ -301,18 +303,20 @@ export default async function ArticlePage({
       name: author.name,
       url: origin + authorPath(article.author),
     },
-    publisher: { "@type": "Organization", name: brand.name, url: origin },
+    publisher: publisher(),
     mainEntityOfPage: `${origin}/articles/${article.slug}`,
   };
   const siteKey = newsletterSiteKey();
   return (
     <article className="grid gap-12 py-10 md:gap-16 md:py-16">
-      <script
-        type="application/ld+json"
-        // A fixed object of our own text, so nothing in it can close the tag.
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(structured).replace(/</g, "\\u003c"),
-        }}
+      <StructuredData
+        data={[
+          structured,
+          breadcrumbs(
+            ["Articles", "/articles"],
+            [article.title, `/articles/${article.slug}`],
+          ),
+        ]}
       />
       <header className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
         <div className="grid content-center gap-5">

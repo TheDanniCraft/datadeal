@@ -1,8 +1,37 @@
 @import "tailwindcss";
 @import "@heroui/styles";
-@import "@heroui-pro/react/css";
+/* Only the Pro components in use: all of them are half the stylesheet. */
+@import "@heroui-pro/react/css/components/area-chart.css" layer(components);
+@import "@heroui-pro/react/css/components/bar-chart.css" layer(components);
+@import "@heroui-pro/react/css/components/chain-of-thought.css"
+  layer(components);
+@import "@heroui-pro/react/css/components/chart-tooltip.css" layer(components);
+@import "@heroui-pro/react/css/components/empty-state.css" layer(components);
+@import "@heroui-pro/react/css/components/hover-card.css" layer(components);
+@import "@heroui-pro/react/css/components/item-card.css" layer(components);
+@import "@heroui-pro/react/css/components/kpi.css" layer(components);
+@import "@heroui-pro/react/css/components/line-chart.css" layer(components);
+@import "@heroui-pro/react/css/components/loader.css" layer(components);
+@import "@heroui-pro/react/css/components/map.css" layer(components);
+@import "@heroui-pro/react/css/components/number-value.css" layer(components);
+@import "@heroui-pro/react/css/components/reasoning.css" layer(components);
+@import "@heroui-pro/react/css/components/segment.css" layer(components);
+@import "@heroui-pro/react/css/components/text-shimmer.css" layer(components);
+@import "@heroui-pro/react/css/components/timeline.css" layer(components);
+@import "@heroui-pro/react/css/components/trend-chip.css" layer(components);
 @import "@heroui-pro/react/themes/mouve";
 @import "../../../packages/ui/mouve.css";
+
+/* From @heroui-pro/react/css, which the line charts read. */
+@layer theme {
+  :root {
+    --chart-1: oklch(from var(--accent) calc(l - 0.24) c h);
+    --chart-2: oklch(from var(--accent) calc(l - 0.12) c h);
+    --chart-3: var(--accent);
+    --chart-4: oklch(from var(--accent) calc(l + 0.12) c h);
+    --chart-5: oklch(from var(--accent) calc(l + 0.24) c h);
+  }
+}
 
 section[id],
 details[id] {

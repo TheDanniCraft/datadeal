@@ -117,6 +117,8 @@ describe.skipIf(!url)("PostgreSQL scan queue", () => {
         expect(
           recent.find((row) => row.domain === label + "." + suffix),
         ).toMatchObject({ score: null, grade: "Unrated" });
+      const version = await db.publishedVersion();
+      expect(await db.publishedVersion()).toBe(version);
       await sql`insert into scans(id,domain,state,requested_at,report)
         select ${randomUUID()},domain,'completed',now()+interval '1 second', report - 'acceptAllScoring'
         from scans where domain=${"confirmed." + suffix} and report is not null limit 1`;
@@ -125,6 +127,11 @@ describe.skipIf(!url)("PostgreSQL scan queue", () => {
           (row) => row.domain === "confirmed." + suffix,
         )?.score,
       ).toBeNull();
+      // Kept answers go stale with a new report, and with a corrected one.
+      const added = await db.publishedVersion();
+      expect(added).not.toBe(version);
+      await sql`update scans set report = report where domain = ${"confirmed." + suffix}`;
+      expect(await db.publishedVersion()).not.toBe(added);
     } finally {
       await db.close();
       await sql.end();

@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { Avatar } from "@heroui/react/avatar";
 import { Chip } from "@heroui/react/chip";
 import { ScrollShadow } from "@heroui/react";
-import { ReportIcon } from "../report/[domain]/report-icon";
+import { Favicon } from "./favicon";
 
 export type ReportItem = {
   domain: string;
@@ -15,26 +14,6 @@ export type ReportItem = {
   /** "3 h ago", for the feed. */
   ago?: string;
 };
-
-function Favicon({ domain, size }: { domain: string; size: "sm" | "lg" }) {
-  const box = size === "lg" ? "size-10" : "size-6";
-  return (
-    <Avatar
-      aria-hidden="true"
-      className={`${box} shrink-0 rounded-none bg-transparent`}
-      size="sm"
-    >
-      <Avatar.Image
-        alt=""
-        className="size-full rounded-md bg-white object-contain p-0.5"
-        src={`/api/v1/domains/${domain}/favicon`}
-      />
-      <Avatar.Fallback className="bg-transparent text-muted">
-        <ReportIcon name="globe" />
-      </Avatar.Fallback>
-    </Avatar>
-  );
-}
 
 function Score({
   score,

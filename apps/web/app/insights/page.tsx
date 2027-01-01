@@ -7,6 +7,7 @@ import {
   parseTags,
 } from "@datadeal/database";
 import { database } from "../../lib/reports";
+import { remember } from "../../lib/remember";
 import { groupName, parseGroups } from "../../lib/insight-tags";
 import { currentFacts } from "../../lib/insight-fact-data";
 import {
@@ -33,8 +34,48 @@ export const dynamic = "force-dynamic";
 const sitesLabel = (count: number) =>
   count === 1 ? "1 site" : `${count} sites`;
 
-// Rebuilt after every scan by the worker; this only catches what it missed.
-const refreshAfterMs = 10 * 60_000;
+// Kept until a report changes, and looked at again every ten minutes. The
+// worker rebuilds the facts after each scan; this catches what it missed.
+const keptFor = { freshForMs: 10 * 60_000, keep: 30 };
+const answer = <T,>(load: (db: NonNullable<typeof database>) => Promise<T>) =>
+  remember(async () => load(database!), { ...keptFor, keep: 2 });
+
+const refreshed = answer((db) => db.refreshSiteFacts());
+const everySite = answer((db) =>
+  Promise.all([db.insights([]), db.insightBreakdown([])]),
+);
+const everyFact = answer(currentFacts);
+
+/** One group's figures; the key is the reports' version and the group's tags. */
+const groupFigures = remember(async (key: string) => {
+  const db = database!;
+  const tags: string[] = JSON.parse(key.slice(key.indexOf(" ") + 1));
+  const [insight, countries, breakdown, web] = await Promise.all([
+    db.insights(tags),
+    db.insightCountries(tags),
+    db.insightBreakdown(tags),
+    db.siteNetwork(tags),
+  ]);
+  return {
+    tags,
+    name: groupName(tags),
+    insight,
+    countries,
+    breakdown,
+    // Choosing a purpose, company or service draws only those links.
+    web: {
+      total: web.total,
+      network: layoutNetwork(
+        web.sites.map((site) => ({
+          ...site,
+          connections: site.connections.filter((connection) =>
+            matchesConnection(connection, connectionFilter(tags)),
+          ),
+        })),
+      ),
+    },
+  };
+}, keptFor);
 
 const bandName = (index: number) =>
   index === 9 ? "90–100" : `${index * 10}–${index * 10 + 9}`;
@@ -74,42 +115,12 @@ export default async function InsightsPage({
     return (
       <p className="py-16 text-muted">Insights are unavailable right now.</p>
     );
-  const db = database;
-  const updated = await db.siteFactsUpdatedAt();
-  if (!updated || Date.now() - updated.getTime() > refreshAfterMs)
-    await db.refreshSiteFacts().catch(() => undefined);
-
-  const [everything, overall, data] = await Promise.all([
-    db.insights([]),
-    db.insightBreakdown([]),
+  const version = await database.publishedVersion();
+  await refreshed(version).catch(() => undefined);
+  const [[everything, overall], data] = await Promise.all([
+    everySite(version),
     Promise.all(
-      groups.map(async (tags) => {
-        const [insight, countries, breakdown, web] = await Promise.all([
-          db.insights(tags),
-          db.insightCountries(tags),
-          db.insightBreakdown(tags),
-          db.siteNetwork(tags),
-        ]);
-        return {
-          tags,
-          name: groupName(tags),
-          insight,
-          countries,
-          breakdown,
-          // Choosing a purpose, company or service draws only those links.
-          web: {
-            total: web.total,
-            network: layoutNetwork(
-              web.sites.map((site) => ({
-                ...site,
-                connections: site.connections.filter((connection) =>
-                  matchesConnection(connection, connectionFilter(tags)),
-                ),
-              })),
-            ),
-          },
-        };
-      }),
+      groups.map((tags) => groupFigures(`${version} ${JSON.stringify(tags)}`)),
     ),
   ]);
   const total = everything.summary.sites;
@@ -118,7 +129,7 @@ export default async function InsightsPage({
 
   // Facts about all sites, when no filter is set.
   const facts =
-    single && !first.tags.length ? (await currentFacts(db)).facts : [];
+    single && !first.tags.length ? (await everyFact(version)).facts : [];
 
   const small = data.filter(
     (group) => group.insight.summary.sites < insightMinimum,

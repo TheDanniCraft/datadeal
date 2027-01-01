@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { DomainSearch } from "../search";
 import { database } from "../../lib/reports";
+import { publishedReports } from "../../lib/published-reports";
 import { link } from "../../lib/link-style";
 import { PageHeader, PageIntro, sectionHeading } from "../page-header";
 import {
@@ -59,9 +60,7 @@ function Shelf({
 export default async function ReportsPage() {
   await connection();
   const now = Date.now();
-  const reports = (
-    (await database?.recentPublishedDomains({ limit: 200 })) ?? []
-  ).flatMap(({ score, ...report }) =>
+  const reports = (await publishedReports()).flatMap(({ score, ...report }) =>
     score === null ? [] : [{ ...report, score }],
   );
   const item = ({ domain, score, grade }: (typeof reports)[number]) => ({

@@ -19,6 +19,7 @@ import {
   siteDomain,
 } from "@datadeal/contracts";
 import { database, demoMode, lookup } from "../../../lib/reports";
+import { StructuredData, breadcrumbs } from "../../structured-data";
 import { ReportContent } from "./report-content";
 import { ReportProblem, ReportTrust } from "./report-trust";
 import { PdfDownload } from "./pdf-download";
@@ -521,6 +522,12 @@ export default async function ReportPage({
       : undefined;
   return (
     <article className="privacy-report mx-auto w-full max-w-[50rem] py-6 sm:py-9">
+      <StructuredData
+        data={breadcrumbs(
+          ["All reports", "/reports"],
+          [host, `/report/${encodeURIComponent(host)}`],
+        )}
+      />
       {(rewardedAdUnit() || liveRewardsConfigured()) && (
         <Suspense fallback={null}>
           <RewardFromQuery signedIn={Boolean(session)} />

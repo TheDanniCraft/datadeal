@@ -636,6 +636,18 @@ export function connect(url: string, { reusePool = false } = {}) {
      * The latest published report of recently scanned sites, newest first.
      * Reserved test domains (example.com, .test, …) never show up here.
      */
+    /**
+     * Changes whenever a published report is added, changed or withdrawn, so
+     * that answers worked out from all of them can be kept until then. Reads
+     * no report: xmin is the transaction that last wrote the row.
+     */
+    async publishedVersion() {
+      const [row] = await sql<{ version: string }[]>`
+        select count(*) || '-' || coalesce(
+          md5(string_agg(id::text || xmin::text, ',' order by id)), '') as version
+        from scans where state in ('completed', 'partially_completed')`;
+      return row.version;
+    },
     async recentPublishedDomains({ days = 90, limit = 20 } = {}) {
       const rows = await sql<
         { domain: string; scanId: string; scannedAt: Date; snapshot: unknown }[]
@@ -648,7 +660,7 @@ export function connect(url: string, { reusePool = false } = {}) {
             and state in ('completed', 'partially_completed')
             and domain !~ '(^|\\.)(example\\.(com|org|net)|test|invalid|localhost|example)$'
           order by domain, requested_at desc, id desc
-        ) latest order by requested_at desc, domain limit ${Math.min(200, limit)}`;
+        ) latest order by requested_at desc, domain limit ${Math.min(5000, limit)}`;
       return rated(rows);
     },
     /**

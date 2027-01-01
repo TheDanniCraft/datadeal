@@ -39,6 +39,7 @@ const footerColumns = [
       ["/articles", "Articles"],
       ["/cookies", "Cookie database"],
       ["/data-flow", "Data flow"],
+      ["/learn", "How to read a report"],
       ["/methodology", "Methodology"],
     ],
   ],
@@ -76,7 +77,8 @@ function BrandMark() {
 }
 
 const inter = localFont({
-  src: "./fonts/Inter.ttf",
+  // Inter.ttf without the scripts this site never writes, as WOFF2.
+  src: "./fonts/Inter.woff2",
   weight: "100 900",
   variable: "--font-ui",
   display: "swap",

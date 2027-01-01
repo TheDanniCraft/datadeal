@@ -64,7 +64,10 @@ const search: Record<string, [title: string, description: string]> = {
     "Plans and prices",
     "Privacy ratings and key findings are free. Compare DataDeal Free, Pro and points for advanced reports.",
   ],
-  terms: ["Terms", "The terms for using DataDeal, its reports and points."],
+  terms: [
+    "Terms",
+    "The terms for using DataDeal: what reports can and can’t tell you, how points and Pro work, and what we ask of you.",
+  ],
   "advertising-disclosure": [
     "Advertising disclosure",
     "Where ads appear on DataDeal, what stays free to read and how to control ad privacy settings.",
@@ -73,7 +76,10 @@ const search: Record<string, [title: string, description: string]> = {
     "Privacy policy",
     "What data DataDeal processes, why, for how long and which rights you have.",
   ],
-  imprint: ["Imprint", "Legal provider information and contact for DataDeal."],
+  imprint: [
+    "Imprint",
+    "Who is responsible for DataDeal and how to reach us: provider information and contact as required by German law.",
+  ],
   about: [
     "About DataDeal",
     "Who runs DataDeal, how it judges websites, and why a privacy site shows ads: what it costs and who pays for it.",

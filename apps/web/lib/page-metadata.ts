@@ -22,6 +22,10 @@ export type SharePage = (typeof sharePages)[number];
 export const isSharePage = (page: string): page is SharePage =>
   sharePages.some((name) => name === page);
 
+/** Search engines cut titles at about 60 characters: the name goes first. */
+export const searchTitle = (title: string, whole = false) =>
+  whole || `${title} · ${brand.name}`.length > 60 ? { absolute: title } : title;
+
 /**
  * What search results and link previews say about a page. The canonical URL
  * leaves out filters and other query parameters. Pages with `index: false`
@@ -50,7 +54,7 @@ export function pageMetadata({
   };
   const url = appOrigin() + (path === "/" ? "" : path);
   return {
-    title: path === "/" ? { absolute: title } : title,
+    title: searchTitle(title, path === "/"),
     description,
     ...(index
       ? {

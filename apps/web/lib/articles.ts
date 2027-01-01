@@ -415,7 +415,7 @@ export const articles = [
     title: "What “Reject all” really does",
     searchTitle: "What does “Reject all” mean, and what does it do?",
     description:
-      "We compared what 43 sites do after “Reject all” and after “Accept all”. Rejecting keeps more than half of the cookies away, but it doesn’t undo tracking that started before you clicked.",
+      "We compared what 43 sites do after “Reject all” and after “Accept all”. Rejecting keeps more than half of the cookies away, but not the early tracking.",
     published: "2026-12-20",
     author: "thedannicraft",
     topic: "Study",

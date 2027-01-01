@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { appOrigin, brand } from "@datadeal/config";
 import { DomainSearch } from "./search";
 import { RecentReportList } from "./recent-report-list";
-import { database } from "../lib/reports";
+import { publishedReports } from "../lib/published-reports";
 import { link } from "../lib/link-style";
 import { pageMetadata } from "../lib/page-metadata";
 import { articles } from "../lib/articles";
 import { ArticleList } from "./articles/article-list";
+import { StructuredData, publisher } from "./structured-data";
 import { HomeAbout } from "./home-about";
 
 export const metadata = pageMetadata({
@@ -19,11 +21,24 @@ export const metadata = pageMetadata({
 export default async function Home() {
   await connection();
   // Only rated sites: an unrated report says little on a landing page.
-  const recent = (
-    (await database?.recentPublishedDomains({ limit: 40 })) ?? []
-  ).filter(({ score }) => score !== null);
+  const recent = (await publishedReports())
+    .slice(0, 40)
+    .filter(({ score }) => score !== null);
   return (
     <>
+      <StructuredData
+        data={[
+          {
+            "@type": "WebSite",
+            "@id": `${appOrigin()}/#website`,
+            name: brand.name,
+            url: appOrigin(),
+            inLanguage: "en",
+            publisher: { "@id": `${appOrigin()}/#organization` },
+          },
+          publisher(),
+        ]}
+      />
       <section className="pt-12 pb-8 md:pt-16 md:pb-12">
         <p className="mb-3 text-xs font-semibold tracking-widest text-accent uppercase">
           Website privacy reports
@@ -70,10 +85,16 @@ export default async function Home() {
           </Link>
         </div>
         <ArticleList
-          articles={articles.slice(0, 3)}
+          articles={articles.slice(0, 6)}
           heading="h3"
           threeColumns
         />
+        <p className="text-muted">
+          Found a strange name in your browser’s cookie list?{" "}
+          <Link className={link} href="/cookies">
+            Look it up in the cookie database
+          </Link>
+        </p>
       </section>
       <HomeAbout />
     </>

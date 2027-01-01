@@ -54,6 +54,8 @@ const config: NextConfig = {
       {
         source: "/:path*",
         headers: [
+          // Browsers ignore this over plain HTTP, so local work isn't affected.
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           // No script/frame/connect/img allowlist on purpose: AdSense, Google's

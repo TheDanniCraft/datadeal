@@ -4,6 +4,7 @@ import { cookies } from "../../lib/cookies";
 import { currentCookieFigures } from "../../lib/cookie-figures";
 import { textLink } from "../../lib/link-style";
 import { pageMetadata } from "../../lib/page-metadata";
+import { StructuredData, breadcrumbs } from "../structured-data";
 import { CookieList } from "./cookie-list";
 
 export const metadata = pageMetadata({
@@ -29,6 +30,7 @@ export default async function CookiesPage() {
     .sort((a, b) => b.sites - a.sites || a.name.localeCompare(b.name));
   return (
     <section className="grid gap-10 py-10 md:gap-12 md:py-16">
+      <StructuredData data={breadcrumbs(["Cookie database", "/cookies"])} />
       <PageHeader title="Cookie database">
         <p className="max-w-prose text-lg leading-relaxed text-muted">
           Found a strange name in your browser’s cookie list? Look it up. Each
