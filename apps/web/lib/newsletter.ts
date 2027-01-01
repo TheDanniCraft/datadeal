@@ -4,7 +4,13 @@ import { articles } from "./articles";
 import { turnstileSecret } from "./turnstile";
 
 type Env = Record<string, string | undefined>;
-type Announced = { slug: string; title: string; description: string };
+type Announced = {
+  slug: string;
+  title: string;
+  description: string;
+  topic: string;
+  minutes: number;
+};
 
 /** useSend's API for the newsletter, or null while it is switched off. */
 function service(env: Env, site: SiteConfig) {
@@ -66,29 +72,31 @@ export async function subscribe(
   if (!response.ok) throw new Error("Sign-up failed");
 }
 
-/** The mail about one new article, or about several at once. */
+/** The mail about new articles: the newest one large, the others below it. */
 export function announcement(fresh: readonly Announced[], origin: string) {
-  const [first] = fresh;
-  const single = fresh.length === 1;
-  const subject = single ? first.title : `${fresh.length} new articles`;
+  const [first, ...others] = fresh;
+  const subject = others.length
+    ? `${first.title}${/[.?!]$/.test(first.title) ? " And" : ", and"} ${others.length} more`
+    : first.title;
+  const preview = others.length
+    ? others.map(({ title }) => title).join(" · ")
+    : first.description;
   return {
     subject,
-    previewText: single
-      ? first.description
-      : fresh.map((article) => article.title).join(" · "),
+    previewText: preview,
     html: mailHtml({
-      preview: single ? first.description : first.title,
+      preview,
       heading: subject,
-      paragraphs: [
-        single ? first.description : "There is something new to read:",
-      ],
-      details: single ? undefined : fresh.map((article) => article.title),
-      action: {
-        label: single ? "Read the article" : "See the articles",
-        // Counts visits from the newsletter as a whole, without a number for
-        // each reader.
-        href: `${origin}/articles${single ? `/${first.slug}` : ""}?utm_source=newsletter`,
-      },
+      paragraphs: [],
+      // Counts visits from the newsletter as a whole, and every reader gets the
+      // same pictures: nothing here tells readers apart.
+      stories: fresh.map((article) => ({
+        title: article.title,
+        text: article.description,
+        href: `${origin}/articles/${article.slug}?utm_source=newsletter`,
+        image: `${origin}/article-art/${article.slug}.png`,
+        label: `${article.topic} · ${article.minutes} min read`,
+      })),
       footer:
         "You get this mail because you signed up for new articles on DataDeal.",
       // useSend puts each reader's own link here and refuses mails without it.

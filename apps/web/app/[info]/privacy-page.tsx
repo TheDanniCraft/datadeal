@@ -185,6 +185,12 @@ export function PrivacyPage() {
                 .
               </p>
               <p>
+                When you open a mail, your mail program may load its pictures
+                from our website, which then receives an IP address as on any
+                visit. Every reader gets the same pictures and links, so we
+                don’t learn from them who opened a mail.
+              </p>
+              <p>
                 Every mail has a link to unsubscribe. We then keep the address
                 marked as unsubscribed, so that it doesn’t get mail again by
                 mistake. To have it deleted, write to us.

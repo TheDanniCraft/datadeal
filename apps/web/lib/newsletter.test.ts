@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { existsSync } from "node:fs";
 import { siteProfiles } from "@datadeal/config";
+import { articles } from "./articles";
 import {
   announceNewArticles,
   announcement,
@@ -13,8 +15,20 @@ const site = {
 };
 const env = { USESEND_API_KEY: "test", TURNSTILE_SECRET_KEY: "test" };
 const published = [
-  { slug: "one", title: "First & best", description: "About one." },
-  { slug: "two", title: "Second", description: "About two." },
+  {
+    slug: "one",
+    title: "First & best",
+    description: "About one.",
+    topic: "Guide",
+    minutes: 4,
+  },
+  {
+    slug: "two",
+    title: "Second",
+    description: "About two.",
+    topic: "Explainer",
+    minutes: 5,
+  },
 ];
 const store = (claimed: string[]) => ({
   claimUnannouncedArticles: vi.fn(async () => claimed),
@@ -75,9 +89,23 @@ it("sends nothing when everything was announced", async () => {
 
 it("puts several articles into one mail", () => {
   const mail = announcement(published, "https://datadeal.app");
-  expect(mail.subject).toBe("2 new articles");
-  expect(mail.html).toContain("Second");
-  expect(mail.html).toContain("/articles?utm_source=newsletter");
+  expect(mail.subject).toBe("First & best, and 1 more");
+  for (const { slug } of published) {
+    expect(mail.html).toContain(
+      `href="https://datadeal.app/articles/${slug}?utm_source=newsletter"`,
+    );
+    expect(mail.html).toContain(
+      `src="https://datadeal.app/article-art/${slug}.png"`,
+    );
+  }
+});
+
+it("has a picture for every article", () => {
+  for (const { slug } of articles)
+    expect(
+      existsSync(new URL(`../public/article-art/${slug}.png`, import.meta.url)),
+      slug,
+    ).toBe(true);
 });
 
 it("gives articles back when the mail was refused", async () => {
