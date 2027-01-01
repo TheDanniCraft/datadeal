@@ -25,6 +25,7 @@
     "packages/*"
   ],
   "overrides": {
+    "tar": "^8.2.4",
     "parse5": "8.1.1"
   },
   "trustedDependencies": [
