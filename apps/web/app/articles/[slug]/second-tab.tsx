@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button, Label, Switch, Tabs } from "@heroui/react";
 import { TryIt } from "./try-it";
+import { Answer } from "./answer";
 
 const lists = {
   consent: [
@@ -63,18 +64,18 @@ export function SecondTab() {
       </Tabs>
       <div aria-live="polite" className="grid gap-4">
         {saved && (
-          <p>
-            <strong>
-              {agreed + left === 0
-                ? "A real no."
-                : `${agreed + left} still on.`}
-            </strong>{" "}
+          <Answer
+            status={agreed + left === 0 ? "success" : "danger"}
+            title={
+              agreed + left === 0 ? "A real no" : `${agreed + left} still on`
+            }
+          >
             {agreed > 0
               ? "You switched something on yourself. That one counts as a yes."
               : left > 0
                 ? "You refused the first list. The second tab was on from the start, and nobody mentioned it."
                 : "You found the second tab. Many people never open it."}
-          </p>
+          </Answer>
         )}
         <Button
           className="justify-self-start"

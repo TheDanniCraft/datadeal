@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@heroui/react";
 import { TryIt } from "./try-it";
+import { Answer, Mark, Tally, marked } from "./answer";
 
 type Side = readonly [name: string, cookies: number];
 const rounds: readonly (readonly [Side, Side, string])[] = [
@@ -32,7 +33,8 @@ const rounds: readonly (readonly [Side, Side, string])[] = [
 export function TrackingDuel() {
   const [round, setRound] = useState(0);
   const [picked, setPicked] = useState<number>();
-  const [right, setRight] = useState(0);
+  const [results, setResults] = useState<readonly boolean[]>([]);
+  const right = results.filter(Boolean).length;
   const over = round === rounds.length;
   if (over)
     return (
@@ -44,13 +46,14 @@ export function TrackingDuel() {
             : "Don’t worry. We were wrong too, before we counted."
         }
       >
+        <Tally results={results} />
         <Button
           variant="secondary"
           className="justify-self-start"
           onPress={() => {
             setRound(0);
             setPicked(undefined);
-            setRight(0);
+            setResults([]);
           }}
         >
           Play again
@@ -72,13 +75,19 @@ export function TrackingDuel() {
             fullWidth
             variant="secondary"
             isDisabled={picked !== undefined}
-            className={`h-auto flex-col gap-1 rounded-2xl px-4 py-5 disabled:opacity-100 ${picked !== undefined && index === winner ? "text-danger" : ""}`}
+            className={`h-auto flex-col gap-1 rounded-2xl px-4 py-5 disabled:opacity-100 ${picked !== undefined && (index === winner || index === picked) ? marked(index === winner) : ""}`}
             onPress={() => {
               setPicked(index);
-              if (index === winner) setRight((count) => count + 1);
+              setResults([...results, index === winner]);
             }}
           >
-            <span className="text-base font-semibold">{name}</span>
+            <span className="flex items-center gap-2 text-base font-semibold">
+              {picked !== undefined &&
+                (index === winner || index === picked) && (
+                  <Mark right={index === winner} />
+                )}
+              {name}
+            </span>
             <span className="text-2xl font-semibold tabular-nums">
               {picked === undefined ? "?" : cookies}
             </span>
@@ -88,10 +97,12 @@ export function TrackingDuel() {
       <div aria-live="polite" className="grid min-h-24 content-start gap-4">
         {picked !== undefined && (
           <>
-            <p>
-              <strong>{picked === winner ? "Right." : "Wrong."}</strong>{" "}
+            <Answer
+              status={picked === winner ? "success" : "danger"}
+              title={picked === winner ? "Right" : "Wrong"}
+            >
               {verdict}
-            </p>
+            </Answer>
             <Button
               className="justify-self-start"
               onPress={() => {

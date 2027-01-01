@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@heroui/react";
 import { TryIt } from "./try-it";
+import { Answer, Mark, marked } from "./answer";
 
 /** Whether DataDeal's report on the site saw Criteo, as of 1 January 2027. */
 const sites = [
@@ -38,7 +39,7 @@ export function ShoeHunt() {
               variant={!open && chosen ? "primary" : "secondary"}
               aria-pressed={chosen}
               isDisabled={open}
-              className="h-auto flex-col gap-1 rounded-2xl px-3 py-4 disabled:opacity-100"
+              className={`h-auto flex-col gap-1 rounded-2xl px-3 py-4 disabled:opacity-100 ${open ? marked(chosen === found) : ""}`}
               onPress={() =>
                 setPicked(
                   chosen
@@ -47,11 +48,12 @@ export function ShoeHunt() {
                 )
               }
             >
-              <span className="font-semibold">{name}</span>
+              <span className="flex items-center gap-1.5 font-semibold">
+                {open && <Mark right={chosen === found} />}
+                {name}
+              </span>
               {open && (
-                <span
-                  className={`text-xs font-normal ${found ? "text-danger" : "text-muted"}`}
-                >
+                <span className="text-xs font-normal text-muted">
                   {found ? "👟 Criteo" : "no shoes"}
                 </span>
               )}
@@ -61,12 +63,14 @@ export function ShoeHunt() {
       </div>
       <div aria-live="polite" className="grid gap-4">
         {open ? (
-          <p>
-            <strong>{right} of 8 right.</strong>{" "}
+          <Answer
+            status={right === 8 ? "success" : right > 4 ? "warning" : "danger"}
+            title={`${right} of 8 right`}
+          >
             {right === 8
               ? "You have been followed by shoes before."
               : "You can’t tell from the outside. That is rather the point."}
-          </p>
+          </Answer>
         ) : (
           <Button
             className="justify-self-start"

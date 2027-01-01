@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@heroui/react";
 import { TryIt } from "./try-it";
+import { Answer, Choices, Tally } from "./answer";
 
 const addresses: {
   address: string;
@@ -67,13 +68,18 @@ export function AddressQuiz() {
     >
       <div
         aria-live="polite"
-        className={`grid min-h-52 place-content-center justify-items-center gap-3 rounded-2xl border bg-background p-5 text-center sm:min-h-48 ${shown ? (correct ? "border-success" : "border-danger") : "border-border"}`}
+        className="grid min-h-40 place-content-center justify-items-center gap-3 rounded-2xl border border-border bg-background p-5 text-center"
       >
         {over ? (
           <>
             <p className="text-3xl! font-semibold tabular-nums">
               {right} of {addresses.length}
             </p>
+            <Tally
+              results={answers.map(
+                (answer, i) => answer === addresses[i]!.watches,
+              )}
+            />
             <p className="max-w-sm text-muted">
               {right === addresses.length
                 ? "All right. You could read a network log for fun."
@@ -86,40 +92,47 @@ export function AddressQuiz() {
               {current.address}
             </p>
             {shown && (
-              <>
-                <p
-                  className={`font-semibold ${correct ? "text-success" : "text-danger"}`}
-                >
-                  {correct ? "Right: " : "No: "}
-                  {current.watches ? "a watcher" : "a helper"}, from{" "}
-                  {current.owner}
-                </p>
-                <p className="max-w-sm text-muted">{current.why}</p>
-              </>
+              <p className="text-muted">
+                {current.watches ? "A watcher" : "A helper"}, from{" "}
+                {current.owner}
+              </p>
             )}
           </>
+        )}
+      </div>
+      {!over && (
+        <Choices
+          options={[
+            [true, "It watches"],
+            [false, "It helps"],
+          ]}
+          picked={shown ? answers[index] : undefined}
+          isRight={(watches) => watches === current.watches}
+          onPick={(watches) => {
+            setAnswers([...answers, watches]);
+            setShown(true);
+          }}
+        />
+      )}
+      <div aria-live="polite" className="empty:hidden">
+        {shown && (
+          <Answer
+            status={correct ? "success" : "danger"}
+            title={correct ? "Right" : "Wrong"}
+          >
+            {current.why}
+          </Answer>
         )}
       </div>
       <div className="flex min-h-12 flex-wrap items-center gap-3">
         {over ? (
           <Button onPress={() => setAnswers([])}>Play again</Button>
-        ) : shown ? (
-          <Button onPress={() => setShown(false)}>
-            {answers.length === addresses.length ? "See the result" : "Next"}
-          </Button>
         ) : (
-          [true, false].map((watches) => (
-            <Button
-              key={String(watches)}
-              variant="secondary"
-              onPress={() => {
-                setAnswers([...answers, watches]);
-                setShown(true);
-              }}
-            >
-              {watches ? "It watches" : "It helps"}
+          shown && (
+            <Button onPress={() => setShown(false)}>
+              {answers.length === addresses.length ? "See the result" : "Next"}
             </Button>
-          ))
+          )
         )}
         {!over && (
           <p className="ml-auto text-sm! text-muted tabular-nums">

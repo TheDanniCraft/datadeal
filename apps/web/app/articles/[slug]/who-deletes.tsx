@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@heroui/react";
 import { TryIt } from "./try-it";
+import { Mark, marked } from "./answer";
 
 type Side = "collects" | "deletes";
 
@@ -64,7 +65,7 @@ export function WhoDeletes() {
           return (
             <li
               key={name}
-              className="flex min-h-20 flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-background px-4 py-3 sm:px-5"
+              className={`flex min-h-20 flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-background px-4 py-3 sm:px-5 ${answer ? marked(answer === side) : ""}`}
             >
               <div className="min-w-0 flex-1 basis-52">
                 <p className="font-semibold">{name}</p>
@@ -78,10 +79,9 @@ export function WhoDeletes() {
                 )}
               </div>
               {answer ? (
-                <p
-                  className={`text-sm! font-semibold ${answer === side ? "text-success" : "text-danger"}`}
-                >
-                  {answer === side ? "Right" : "Wrong"}: {side}
+                <p className="flex items-center gap-2 font-semibold">
+                  <Mark right={answer === side} />
+                  {answer === side ? "Right" : "Wrong"}: it {side}
                 </p>
               ) : (
                 <div className="flex gap-2">

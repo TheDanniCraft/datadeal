@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button, Label, Switch } from "@heroui/react";
 import { TryIt } from "./try-it";
+import { Answer } from "./answer";
 
 const purposes = ["Statistics", "Personal ads", "Social media", "Partners"];
 
@@ -93,18 +94,20 @@ export function BannerGame() {
         )}
         {(view === "yes" || view === "no") && (
           <>
-            <p className="text-lg font-semibold">
-              {view === "no"
-                ? `You said no. It took ${count}.`
-                : on.length < purposes.length || clicks > 1
-                  ? `You agreed after ${count}, at least to a part.`
-                  : "You agreed, with a single click."}
-            </p>
-            <p className="text-sm text-muted">
+            <Answer
+              status={view === "no" ? "success" : "danger"}
+              title={
+                view === "no"
+                  ? `You said no. It took ${count}.`
+                  : on.length < purposes.length || clicks > 1
+                    ? `You agreed after ${count}, at least to a part.`
+                    : "You agreed, with a single click."
+              }
+            >
               {view === "no"
                 ? "Saying yes would have taken one. On a fair banner, so does saying no."
                 : "That is what a banner like this is built for. Saying no takes six clicks here."}
-            </p>
+            </Answer>
             <Button
               variant="secondary"
               className="justify-self-start"

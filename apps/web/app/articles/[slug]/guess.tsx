@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Button, Label, Meter, Slider } from "@heroui/react";
 import { TryIt } from "./try-it";
+import { Answer } from "./answer";
 
 /** Lets the reader estimate a figure before the article gives it away. */
 export function Guess({
@@ -24,6 +25,7 @@ export function Guess({
   const [guess, setGuess] = useState(Math.round(total / 2));
   const [open, setOpen] = useState(false);
   const off = Math.abs(guess - answer);
+  const close = off <= total / 12;
   return (
     <TryIt title={question} intro="Make a guess before you read on.">
       <Slider
@@ -64,18 +66,20 @@ export function Guess({
                 <Meter.Fill />
               </Meter.Track>
             </Meter>
-            <div>
-              <strong>
-                {off === 0
-                  ? "Exactly right. "
-                  : off <= total / 12
-                    ? "Very close. "
+            <Answer
+              status={close ? "success" : "warning"}
+              title={
+                off === 0
+                  ? "Exactly right"
+                  : close
+                    ? "Very close"
                     : guess < answer
-                      ? "It is more than you thought. "
-                      : "It is less than you thought. "}
-              </strong>
+                      ? "It is more than you thought"
+                      : "It is less than you thought"
+              }
+            >
               {children}
-            </div>
+            </Answer>
           </div>
         )}
       </div>

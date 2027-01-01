@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@heroui/react";
 import { textLink } from "../../../lib/link-style";
 import { Findings, TryIt } from "./try-it";
+import { Answer, Choices, Tally } from "./answer";
 
 type Verdict = "good" | "bad" | "ugly";
 
@@ -65,17 +66,18 @@ const suspects: readonly {
   },
 ];
 
-const verdicts: Record<Verdict, { label: string; tone: string }> = {
-  good: { label: "The good", tone: "text-success" },
-  bad: { label: "The bad", tone: "text-danger" },
-  ugly: { label: "The ugly", tone: "text-warning" },
+const verdicts: Record<Verdict, string> = {
+  good: "this is one of the good",
+  bad: "this is one of the bad",
+  ugly: "this is an ugly one, so both answers count",
 };
 
 /** Six cookies on wanted posters: let them go or lock them up? */
 export function WantedPosters() {
   const [index, setIndex] = useState(0);
   const [jailed, setJailed] = useState<boolean>();
-  const [right, setRight] = useState(0);
+  const [results, setResults] = useState<readonly boolean[]>([]);
+  const right = results.filter(Boolean).length;
   const suspect = suspects[index];
   if (!suspect)
     return (
@@ -83,12 +85,13 @@ export function WantedPosters() {
         title="The town is quiet again"
         intro={`You were right about ${right} of ${suspects.length}. For the ugly ones, both answers count.`}
       >
+        <Tally results={results} />
         <div>
           <Button
             variant="secondary"
             onPress={() => {
               setIndex(0);
-              setRight(0);
+              setResults([]);
             }}
           >
             Back to the saloon
@@ -96,12 +99,11 @@ export function WantedPosters() {
         </div>
       </TryIt>
     );
-  const decide = (jail: boolean) => {
-    setJailed(jail);
-    if (suspect.verdict === "ugly" || jail === (suspect.verdict === "bad"))
-      setRight((count) => count + 1);
-  };
-  const { label, tone } = verdicts[suspect.verdict];
+  const ugly = suspect.verdict === "ugly";
+  const isRight = (jail: boolean) =>
+    ugly ? jail === jailed : jail === (suspect.verdict === "bad");
+  const correct = jailed !== undefined && isRight(jailed);
+  const label = verdicts[suspect.verdict];
   return (
     <TryIt
       title="Wanted"
@@ -119,27 +121,33 @@ export function WantedPosters() {
           ]}
         />
       </div>
-      <div aria-live="polite" className="grid min-h-36 content-start gap-4">
-        {jailed === undefined ? (
-          <div className="flex flex-wrap gap-3">
-            <Button variant="secondary" onPress={() => decide(false)}>
-              Let it go
-            </Button>
-            <Button variant="secondary" onPress={() => decide(true)}>
-              Lock it up
-            </Button>
-          </div>
-        ) : (
+      <Choices
+        options={[
+          [false, "Let it go"],
+          [true, "Lock it up"],
+        ]}
+        picked={jailed}
+        isRight={isRight}
+        onPick={(jail) => {
+          setJailed(jail);
+          setResults([
+            ...results,
+            ugly || jail === (suspect.verdict === "bad"),
+          ]);
+        }}
+      />
+      <div aria-live="polite" className="grid gap-4 empty:hidden">
+        {jailed !== undefined && (
           <>
-            <div className="grid gap-1">
-              <p className={"text-lg! font-semibold " + tone}>{label}</p>
-              <p>
-                {suspect.why}{" "}
-                <a className={textLink} href={`/cookies/${suspect.name}`}>
-                  Its file
-                </a>
-              </p>
-            </div>
+            <Answer
+              status={correct ? "success" : "danger"}
+              title={`${correct ? "Right" : "Wrong"}: ${label}`}
+            >
+              {suspect.why}{" "}
+              <a className={textLink} href={`/cookies/${suspect.name}`}>
+                Its file
+              </a>
+            </Answer>
             <div>
               <Button
                 onPress={() => {

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@heroui/react";
 import { Findings, TryIt } from "./try-it";
+import { Answer, Choices, Tally } from "./answer";
 
 const cookies = [
   {
@@ -61,6 +62,9 @@ export function CookieQuiz() {
             : "The name says little. Ask who set it, how long it stays and whether that company is on other sites too."
         }
       >
+        <Tally
+          results={answers.map((answer, at) => answer === cookies[at].tracks)}
+        />
         <Button
           variant="secondary"
           className="justify-self-start"
@@ -86,34 +90,31 @@ export function CookieQuiz() {
           ["Stays", cookie.stays],
         ]}
       />
-      <div aria-live="polite" className="grid gap-4">
-        {open ? (
+      <Choices
+        options={[
+          [true, "Tracker"],
+          [false, "Harmless"],
+        ]}
+        picked={open ? answers[index] : undefined}
+        isRight={(tracks) => tracks === cookie.tracks}
+        onPick={answer}
+      />
+      <div aria-live="polite" className="grid gap-4 empty:hidden">
+        {open && (
           <>
-            <p>
-              <strong>
-                {answers[index] === cookie.tracks
-                  ? "Right. "
-                  : "Not this time. "}
-              </strong>
+            <Answer
+              status={answers[index] === cookie.tracks ? "success" : "danger"}
+              title={answers[index] === cookie.tracks ? "Right" : "Wrong"}
+            >
               {cookie.why}
-            </p>
+            </Answer>
             <Button
-              variant="secondary"
               className="justify-self-start"
               onPress={() => setOpen(false)}
             >
               {index + 1 < cookies.length ? "Next cookie" : "Show my result"}
             </Button>
           </>
-        ) : (
-          <div className="flex flex-wrap gap-3">
-            <Button variant="secondary" onPress={() => answer(true)}>
-              Tracker
-            </Button>
-            <Button variant="secondary" onPress={() => answer(false)}>
-              Harmless
-            </Button>
-          </div>
         )}
       </div>
     </TryIt>

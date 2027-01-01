@@ -28,7 +28,7 @@ const verdicts: Record<
   },
   failed: {
     text: "Try again",
-    tone: "text-warning",
+    tone: "text-danger",
     mark: <path d="m8 8 8 8m0-8-8 8" />,
   },
 };

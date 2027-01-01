@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button, Switch } from "@heroui/react";
 import { TryIt } from "./try-it";
+import { Answer } from "./answer";
 
 const own = "you@mail.example";
 const shops = [
@@ -94,22 +95,36 @@ export function AliasGame() {
           </ul>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-4">
-        <p aria-live="polite" className="min-h-12 flex-1 basis-64 text-muted">
-          {blamed === undefined
-            ? aliases
-              ? "Compare the addresses."
-              : "All four know the same address. Good luck."
-            : solved
-              ? `Got it: ${shops[leak]!.name}. You switched off one address, and the other three still work.`
-              : aliases
-                ? `${shops[blamed]!.name} is innocent. Look at who the spam is addressed to.`
-                : `${shops[blamed]!.name}? Maybe. Maybe not. You can’t tell, and the spam keeps coming. Now flip the switch.`}
-        </p>
+      <div className="grid justify-items-start gap-4">
+        <div aria-live="polite" className="w-full">
+          {blamed === undefined ? (
+            <p className="text-muted">
+              {aliases
+                ? "Compare the addresses."
+                : "All four know the same address. Good luck."}
+            </p>
+          ) : solved ? (
+            <Answer status="success" title={`Got it: ${shops[leak]!.name}`}>
+              You switched off one address, and the other three still work.
+            </Answer>
+          ) : aliases ? (
+            <Answer
+              status="danger"
+              title={`Wrong: ${shops[blamed]!.name} is innocent`}
+            >
+              Look at who the spam is addressed to.
+            </Answer>
+          ) : (
+            <Answer
+              status="warning"
+              title={`${shops[blamed]!.name}? Maybe. Maybe not.`}
+            >
+              You can’t tell, and the spam keeps coming. Now flip the switch.
+            </Answer>
+          )}
+        </div>
         {solved && (
           <Button
-            size="sm"
-            variant="ghost"
             onPress={() => {
               setRound(round + 1);
               setBlamed(undefined);

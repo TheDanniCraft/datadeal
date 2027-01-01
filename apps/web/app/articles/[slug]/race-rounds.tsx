@@ -97,7 +97,7 @@ function LettersRound({
           if (value === word) onSolved();
         }}
       />
-      <p className="text-sm! text-muted">
+      <p className="text-sm! font-medium text-danger">
         {typed.length === word.length ? "Not quite. Look again." : " "}
       </p>
     </>
@@ -140,7 +140,7 @@ function PicturesRound({
         ))}
       </div>
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm! text-muted">
+        <p className="text-sm! font-medium text-danger">
           {wrong ? "Not all of them, or one too many." : ""}
         </p>
         <Button
@@ -208,7 +208,7 @@ function OrderRound({
           if (right && clicked.length === round.wanted.length - 1) onSolved();
         }}
       />
-      <p className="text-sm! text-muted">
+      <p className="text-sm! font-medium text-danger">
         {wrong ? "Wrong one. From the start, please." : "\u00a0"}
       </p>
     </>
@@ -243,7 +243,7 @@ function DiceRound({
           if (value === answer) onSolved();
         }}
       />
-      <p className="text-sm! text-muted">
+      <p className="text-sm! font-medium text-danger">
         {typed.length === 2 ? "Not quite. Count again." : "\u00a0"}
       </p>
     </>
@@ -295,7 +295,7 @@ function ArrowRound({
           <Arrow />
         </Button>
       </div>
-      <p className="text-center text-sm! text-muted">
+      <p className="text-center text-sm! font-medium text-danger">
         {wrong ? "Not quite the same direction." : "\u00a0"}
       </p>
     </>

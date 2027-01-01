@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@heroui/react";
 import { TryIt } from "./try-it";
+import { Answer, Choices, Tally } from "./answer";
 
 const ways = [
   "A fake job interview",
@@ -44,70 +45,71 @@ export function HowTheyGotIn() {
   const [answers, setAnswers] = useState<Partial<Record<string, Way>>>({});
   const given = Object.keys(answers).length;
   const right = cases.filter(({ name, way }) => answers[name] === way).length;
-  const current = cases[given];
-  const last = cases[given - 1];
+  const [open, setOpen] = useState(false);
+  const current = cases[given - (open ? 1 : 0)];
+  const picked = current && answers[current.name];
 
   return (
     <TryIt
       title="How did they get in?"
       intro="Four real leaks, four ways in. Each way belongs to one of them."
     >
-      <div
-        aria-live="polite"
-        className="grid min-h-72 content-start gap-5 rounded-2xl border border-border bg-background p-4 sm:min-h-56 sm:p-5"
-      >
-        {last && (
-          <div>
-            <p
-              className={`font-semibold ${answers[last.name] === last.way ? "text-success" : "text-danger"}`}
-            >
-              {answers[last.name] === last.way ? "Right" : "No"}. {last.name}:{" "}
-              {last.way.toLowerCase()}
-            </p>
-            <p className="text-sm! text-muted">{last.text}</p>
-          </div>
-        )}
-        {current ? (
-          <div className="grid gap-3">
-            <p className="text-lg! font-semibold">
-              {current.name}{" "}
-              <span className="font-normal text-muted">{current.when}</span>
-            </p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {ways.map((way) => (
-                <Button
-                  key={way}
-                  variant="secondary"
-                  className="w-full"
-                  onPress={() =>
-                    setAnswers({ ...answers, [current.name]: way })
-                  }
+      {current ? (
+        <>
+          <p className="text-lg! font-semibold">
+            {current.name}{" "}
+            <span className="font-normal text-muted">{current.when}</span>
+          </p>
+          <Choices
+            className="grid gap-2 sm:grid-cols-2 [&>*]:w-full"
+            options={ways.map((way) => [way, way] as const)}
+            picked={picked}
+            isRight={(way) => way === current.way}
+            onPick={(way) => {
+              setAnswers({ ...answers, [current.name]: way });
+              setOpen(true);
+            }}
+          />
+          <div aria-live="polite" className="grid gap-4 empty:hidden">
+            {picked && (
+              <>
+                <Answer
+                  status={picked === current.way ? "success" : "danger"}
+                  title={picked === current.way ? "Right" : "Wrong"}
                 >
-                  {way}
+                  {current.text}
+                </Answer>
+                <Button
+                  className="justify-self-start"
+                  onPress={() => setOpen(false)}
+                >
+                  {given === cases.length ? "See the result" : "Next leak"}
                 </Button>
-              ))}
-            </div>
+              </>
+            )}
           </div>
-        ) : (
-          <div className="grid gap-3">
-            <p className="text-lg! font-semibold">
-              {right} of {cases.length} right
-            </p>
-            <p className="text-muted">
-              Did you notice? Nobody had to break the encryption. In all four
-              cases, somebody came in through a side door.
-            </p>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="justify-self-start"
-              onPress={() => setAnswers({})}
-            >
-              Start over
-            </Button>
-          </div>
-        )}
-      </div>
+        </>
+      ) : (
+        <div className="grid gap-4">
+          <p className="text-lg! font-semibold">
+            {right} of {cases.length} right
+          </p>
+          <Tally
+            results={cases.map(({ name, way }) => answers[name] === way)}
+          />
+          <p className="text-muted">
+            Did you notice? Nobody had to break the encryption. In all four
+            cases, somebody came in through a side door.
+          </p>
+          <Button
+            variant="secondary"
+            className="justify-self-start"
+            onPress={() => setAnswers({})}
+          >
+            Play again
+          </Button>
+        </div>
+      )}
     </TryIt>
   );
 }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@heroui/react";
 import { TryIt } from "./try-it";
+import { Answer, Mark, marked } from "./answer";
 
 /** A made-up privacy policy, sentence by sentence. Some hide something. */
 const policy: readonly (readonly [text: string, catches?: string])[] = [
@@ -54,13 +55,15 @@ export function PolicyHunt() {
                     if (!open) setPicked([...picked, index]);
                   }}
                   className={`w-full cursor-pointer rounded-lg px-3 py-2 text-start transition-colors focus-visible:outline-2 focus-visible:outline-focus ${
-                    open
-                      ? catches
-                        ? "bg-warning/15 font-medium"
-                        : "text-muted line-through decoration-1"
-                      : "hover:bg-foreground/5"
+                    open ? marked(!!catches) : "hover:bg-foreground/5"
                   }`}
                 >
+                  {open && (
+                    <Mark
+                      right={!!catches}
+                      className="me-2 inline size-5 align-[-4px]"
+                    />
+                  )}
                   {text}
                 </button>
               </li>
@@ -85,14 +88,25 @@ export function PolicyHunt() {
           </Button>
         )}
       </div>
-      <p aria-live="polite" className="min-h-12 text-muted">
-        {last !== undefined &&
-          (policy[last][1] ??
-            (last === 0
-              ? "Empty, but harmless. It promises nothing, so it hides nothing."
-              : "This one is fine. It tells you something you can use."))}
-        {over && picked.length === total && " All four without a mistake!"}
-      </p>
+      <div aria-live="polite" className="empty:hidden">
+        {last !== undefined && (
+          <Answer
+            status={policy[last][1] ? "success" : "danger"}
+            title={
+              !policy[last][1]
+                ? "No, this one is fine"
+                : over && picked.length === total
+                  ? "All four without a mistake"
+                  : "Found one"
+            }
+          >
+            {policy[last][1] ??
+              (last === 0
+                ? "Empty, but harmless. It promises nothing, so it hides nothing."
+                : "It tells you something you can use.")}
+          </Answer>
+        )}
+      </div>
     </TryIt>
   );
 }

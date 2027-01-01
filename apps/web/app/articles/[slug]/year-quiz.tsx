@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@heroui/react";
 import { TryIt } from "./try-it";
+import { Answer, Choices, Tally } from "./answer";
 
 const statements = [
   [
@@ -36,7 +37,8 @@ const statements = [
 export function YearQuiz() {
   const [round, setRound] = useState(0);
   const [answer, setAnswer] = useState<boolean>();
-  const [right, setRight] = useState(0);
+  const [results, setResults] = useState<readonly boolean[]>([]);
+  const right = results.filter(Boolean).length;
   if (round === statements.length)
     return (
       <TryIt
@@ -47,12 +49,13 @@ export function YearQuiz() {
             : "No problem. The rest of the article is for you."
         }
       >
+        <Tally results={results} />
         <Button
           variant="secondary"
           className="justify-self-start"
           onPress={() => {
             setRound(0);
-            setRight(0);
+            setResults([]);
           }}
         >
           Play again
@@ -66,28 +69,27 @@ export function YearQuiz() {
       intro={`Statement ${round + 1} of ${statements.length}`}
     >
       <p className="text-xl! leading-snug font-semibold text-balance">{text}</p>
-      <div aria-live="polite" className="grid min-h-24 content-start gap-4">
-        {answer === undefined ? (
-          <div className="flex gap-3">
-            {[true, false].map((value) => (
-              <Button
-                key={String(value)}
-                variant="secondary"
-                onPress={() => {
-                  setAnswer(value);
-                  if (value === happened) setRight(right + 1);
-                }}
-              >
-                {value ? "It happened" : "Made up"}
-              </Button>
-            ))}
-          </div>
-        ) : (
+      <Choices
+        options={[
+          [true, "It happened"],
+          [false, "Made up"],
+        ]}
+        picked={answer}
+        isRight={(value) => value === happened}
+        onPick={(value) => {
+          setAnswer(value);
+          setResults([...results, value === happened]);
+        }}
+      />
+      <div aria-live="polite" className="grid gap-4 empty:hidden">
+        {answer !== undefined && (
           <>
-            <p>
-              <strong>{answer === happened ? "Right." : "Wrong."}</strong>{" "}
+            <Answer
+              status={answer === happened ? "success" : "danger"}
+              title={answer === happened ? "Right" : "Wrong"}
+            >
               {explanation}
-            </p>
+            </Answer>
             <Button
               className="justify-self-start"
               onPress={() => {
