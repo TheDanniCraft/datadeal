@@ -5,6 +5,7 @@ import {
   mkdir,
   mkdtemp,
   readdir,
+  readFile,
   rm,
   writeFile,
 } from "node:fs/promises";
@@ -35,6 +36,15 @@ const web = [
   "apps/web/content/articles/news-sites-before-you-accept.mdx",
   "apps/web/content/articles/online-shops-few-cookies.mdx",
 ];
+// The layout's own font and the app's icons, whatever they are called: the build
+// needs them, and only a server build would notice one missing.
+const app = join(repository, "apps/web/app");
+for (const [, font] of (
+  await readFile(join(app, "layout.tsx"), "utf8")
+).matchAll(/src: "\.\/(fonts\/[^"]+)"/g))
+  web.push(`apps/web/app/${font}`);
+for (const name of await readdir(app))
+  if (/\.(?:ico|png|svg|jpg)$/.test(name)) web.push(`apps/web/app/${name}`);
 const worker = [
   "apps/worker/index.ts",
   "apps/worker/browser-egress.mts",

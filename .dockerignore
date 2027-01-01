@@ -18,7 +18,10 @@
 !apps/web/app/**/*.module.css
 !apps/web/app/globals.css
 !apps/web/app/favicon.ico
+!apps/web/app/icon.png
+!apps/web/app/apple-icon.png
 !apps/web/app/fonts/Inter.ttf
+!apps/web/app/fonts/Inter.woff2
 !apps/web/app/fonts/Inter-Regular.ttf
 !apps/web/app/fonts/Inter-Bold.ttf
 !apps/web/app/fonts/Inter-OFL.txt
