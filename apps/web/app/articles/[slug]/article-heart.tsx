@@ -54,10 +54,10 @@ function Note({ text }: { text: string }) {
 }
 
 const confetti = [
-  ["#ff9a6b", 58, -34],
+  ["#ff6fb5", 58, -34],
   ["#ffc53d", 40, 34],
   ["#7c6cff", 12, -50],
-  ["#ff4f7b", -36, -42],
+  ["#ff2d78", -36, -42],
   ["#3ecf8e", -58, -8],
   ["#ffc53d", -40, 32],
   ["#7c6cff", 4, 46],
@@ -249,9 +249,9 @@ export function ArticleHeart({ slug }: { slug: string }) {
                     x2="1"
                     y2="1"
                   >
-                    <stop offset="0" stopColor="#ff9a6b" />
-                    <stop offset="0.45" stopColor="#ff4f7b" />
-                    <stop offset="1" stopColor="#d81b60" />
+                    <stop offset="0" stopColor="#ff6fb5" />
+                    <stop offset="0.45" stopColor="#ff2d78" />
+                    <stop offset="1" stopColor="#e3123f" />
                   </linearGradient>
                   <clipPath id={`${id}level`}>
                     <rect
@@ -280,7 +280,7 @@ export function ArticleHeart({ slug }: { slug: string }) {
       <p className="relative text-xl leading-8 font-semibold tabular-nums">
         <span
           aria-live="polite"
-          className={given ? "text-[#ff4f7b]" : "text-muted"}
+          className={given ? "text-[#ff2d78]" : "text-muted"}
         >
           {total.toLocaleString("en")}
         </span>
