@@ -293,6 +293,75 @@ const art: Record<ArticleSlug, { tone: string; picture: ReactNode }> = {
       </>
     ),
   },
+  "who-pays-for-the-internet": {
+    tone: "text-warning",
+    picture: (
+      <>
+        <Panel x={34} y={30} w={130} h={120} />
+        <path
+          d="M64 76 L68 50 L86 64 H112 L130 50 L134 76 Q138 122 99 124 Q60 122 64 76 Z"
+          className="fill-current"
+        />
+        <circle cx={85} cy={86} r={5} className="fill-background" />
+        <circle cx={113} cy={86} r={5} className="fill-background" />
+        <path d="M95 97 H103 L99 102 Z" className="fill-background" />
+        <path
+          d="M99 102 Q94 110 88 106 M99 102 Q104 110 110 106 M76 98 L54 94 M76 103 L55 107 M122 98 L144 94 M122 103 L143 107"
+          fill="none"
+          strokeWidth={2}
+          strokeLinecap="round"
+          className="stroke-background"
+        />
+        <path
+          d="M186 24 H280 V150 L268 142 L256 150 L244 142 L233 150 L221 142 L210 150 L198 142 L186 150 Z"
+          className="fill-foreground"
+        />
+        <rect
+          x={200}
+          y={42}
+          width={44}
+          height={7}
+          rx={3.5}
+          className="fill-background/40"
+        />
+        <rect
+          x={200}
+          y={60}
+          width={66}
+          height={5}
+          rx={2.5}
+          className="fill-background/25"
+        />
+        <rect
+          x={200}
+          y={73}
+          width={66}
+          height={5}
+          rx={2.5}
+          className="fill-background/25"
+        />
+        <rect
+          x={200}
+          y={86}
+          width={50}
+          height={5}
+          rx={2.5}
+          className="fill-background/25"
+        />
+        <rect
+          x={200}
+          y={106}
+          width={66}
+          height={22}
+          rx={6}
+          className="fill-danger"
+        />
+        <Text x={233} y={122} size={14} middle>
+          €€€
+        </Text>
+      </>
+    ),
+  },
   "what-your-links-give-away": {
     tone: "text-accent",
     picture: (

@@ -21,6 +21,7 @@ import RejectAll from "../../../content/articles/what-reject-all-does.mdx";
 import GoodCookie from "../../../content/articles/good-cookie-bad-cookie.mdx";
 import ManifestV3 from "../../../content/articles/manifest-v3-and-ad-blockers.mdx";
 import LinksGiveAway from "../../../content/articles/what-your-links-give-away.mdx";
+import WhoPays from "../../../content/articles/who-pays-for-the-internet.mdx";
 import PrivacyExtensions from "../../../content/articles/privacy-extensions.mdx";
 import CookieNames from "../../../content/articles/cookie-names-explained.mdx";
 import GermanAndEnglish from "../../../content/articles/german-and-english-websites.mdx";
@@ -100,6 +101,7 @@ import { Guess } from "./guess";
 import { BlockerFinder } from "./blocker-finder";
 import { WantedPosters } from "./wanted-posters";
 import { LinkCleaner } from "./link-cleaner";
+import { CatBill } from "./cat-bill";
 import { Jury } from "./jury";
 import { FilterLab } from "./filter-lab";
 import { OutsideAddresses } from "./outside-addresses";
@@ -128,6 +130,7 @@ const demos = {
   BlockerFinder,
   WantedPosters,
   LinkCleaner,
+  CatBill,
   Jury,
   FilterLab,
   OutsideAddresses,
@@ -178,6 +181,7 @@ const bodies: Record<ArticleSlug, MDXContent> = {
   "good-cookie-bad-cookie": GoodCookie,
   "manifest-v3-and-ad-blockers": ManifestV3,
   "what-your-links-give-away": LinksGiveAway,
+  "who-pays-for-the-internet": WhoPays,
   "privacy-extensions": PrivacyExtensions,
   "cookie-names-explained": CookieNames,
   "german-and-english-websites": GermanAndEnglish,

@@ -7,6 +7,17 @@ import type { AuthorSlug } from "./authors";
  */
 export const articles = [
   {
+    slug: "who-pays-for-the-internet",
+    title: "Who pays for the internet?",
+    searchTitle: "Who pays for the internet? Ads, affiliate links and data",
+    description:
+      "Even cat pictures have to be stored somewhere. Who pays the bill: ads, affiliate links, data, readers or donors, and whether ads really need tracking.",
+    published: "2027-01-01",
+    author: "thedannicraft",
+    topic: "Explainer",
+    minutes: 6,
+  },
+  {
     slug: "what-your-links-give-away",
     title: "The link you shared has your name on it",
     searchTitle: "Tracking links: what igsh, si, fbclid and utm give away",
