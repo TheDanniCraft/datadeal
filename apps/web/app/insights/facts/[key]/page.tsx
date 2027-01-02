@@ -23,12 +23,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { key } = await params;
   const fact = await findFact(key);
-  if (!fact) return { title: "Insights" };
+  // A fact that no longer holds has nothing to show in a search result.
+  if (!fact) return { title: "Insights", robots: { index: false } };
   const title = `${fact.figure} ${fact.text}`;
   const image = appOrigin() + factPath(fact.key) + "/image";
   return {
     title: fact.figure + " · Insights",
     description: title,
+    // The same figure is on the insights page, which is the one to index.
+    alternates: { canonical: appOrigin() + "/insights" },
     openGraph: {
       title,
       description: `Based on ${fact.sites} websites scanned by DataDeal.`,
